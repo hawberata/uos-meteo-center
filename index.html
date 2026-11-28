@@ -142,25 +142,39 @@
 
         <!-- CONTROL PANEL -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                <div class="lg:col-span-5">
-                    <label class="block text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1.5">
-                        <i class="fa-solid fa-tower-observation mr-1 text-blue-600"></i> Select Weather Station
-                    </label>
-                    <select id="stationSelect" onchange="onStationChange()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3.5 py-2 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500">
-                    </select>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <!-- CLICKABLE MULTI-STATION SELECTOR -->
+                <div class="lg:col-span-7">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+                        <label class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                            <i class="fa-solid fa-tower-observation mr-1 text-blue-600"></i> Click Stations to Compare or Average (1, 2, 3, or All)
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <span id="selectedCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300">1 Selected</span>
+                            <button type="button" onclick="selectAllStations()" class="px-2 py-0.5 text-[11px] font-bold rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                                Select All
+                            </button>
+                            <button type="button" onclick="selectFirstStationOnly()" class="px-2 py-0.5 text-[11px] font-bold rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                                Single
+                            </button>
+                        </div>
+                    </div>
+                    <div id="stationPillContainer" class="flex flex-wrap gap-2">
+                        <!-- Dynamically populated clickable station pills -->
+                    </div>
                 </div>
 
-                <div class="lg:col-span-7">
+                <!-- SAMPLING INTERVAL -->
+                <div class="lg:col-span-5">
                     <label class="block text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1.5">
                         <i class="fa-solid fa-stopwatch mr-1 text-blue-600"></i> Sampling Interval (Smart Low-Call Mode)
                     </label>
                     <div class="grid grid-cols-5 gap-1.5">
-                        <button onclick="setIntervalMode('5min')" id="int-5min" class="int-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">5-Min</button>
-                        <button onclick="setIntervalMode('hourly')" id="int-hourly" class="int-btn active-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">1-Hour</button>
-                        <button onclick="setIntervalMode('daily')" id="int-daily" class="int-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Daily</button>
-                        <button onclick="setIntervalMode('weekly')" id="int-weekly" class="int-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Weekly</button>
-                        <button onclick="setIntervalMode('monthly')" id="int-monthly" class="int-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Monthly</button>
+                        <button onclick="setIntervalMode('5min')" id="int-5min" class="int-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">5-Min</button>
+                        <button onclick="setIntervalMode('hourly')" id="int-hourly" class="int-btn active-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">1-Hour</button>
+                        <button onclick="setIntervalMode('daily')" id="int-daily" class="int-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Daily</button>
+                        <button onclick="setIntervalMode('weekly')" id="int-weekly" class="int-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Weekly</button>
+                        <button onclick="setIntervalMode('monthly')" id="int-monthly" class="int-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Monthly</button>
                     </div>
                 </div>
             </div>
@@ -328,14 +342,14 @@
                     <h2 class="text-base font-bold flex items-center gap-2 mb-1">
                         <i class="fa-solid fa-map-location-dot text-blue-600"></i> Station Network Map
                     </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-2.5">Click any station marker to isolate its readings</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-2.5">Click any station marker to toggle it on/off in your selection</p>
                     <div id="miniMap" class="border border-slate-300 dark:border-slate-700"></div>
                 </div>
 
                 <div class="bg-slate-50 dark:bg-slate-800/70 rounded-lg p-3 border border-slate-200 dark:border-slate-800 text-xs space-y-1.5">
-                    <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Selected View:</span><span id="meta-name" class="font-bold">Hawber Station</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">WU Station ID:</span><span id="meta-id" class="font-mono text-blue-600 dark:text-blue-400">IKANIS1</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Coordinates:</span><span id="meta-coords" class="font-mono">35.5500° N, 45.4800° E</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Selected View:</span><span id="meta-name" class="font-bold text-right">Hawber Station</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">WU Station ID:</span><span id="meta-id" class="font-mono text-blue-600 dark:text-blue-400 text-right">IKANIS1</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Coordinates:</span><span id="meta-coords" class="font-mono text-right">35.5500° N, 45.4800° E</span></div>
                     <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Loaded Rows:</span><span id="meta-count" class="font-bold text-emerald-600 dark:text-emerald-400">0 intervals</span></div>
                 </div>
             </div>
@@ -404,12 +418,15 @@
             <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div>
                     <h2 class="text-base md:text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
-                        <i class="fa-solid fa-layer-group text-indigo-600"></i> Multi-Period & Multi-Year Climatic Comparison Suite
+                        <i class="fa-solid fa-layer-group text-indigo-600"></i> Multi-Period & Same-Station Time-Series Comparison Suite
                     </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Compare 2 or 3 separate years, hydrological seasons, or custom date ranges across all parameters</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Compare the same station across 2 different time series, or compare 3 years / hydrological seasons across all parameters</p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="applyYearPresets('sameStation2')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-700 dark:text-purple-300 border border-purple-500/40 transition">
+                        <i class="fa-solid fa-code-compare mr-1"></i> Same Station: 2 Time Series
+                    </button>
                     <button onclick="applyYearPresets('calendar')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 transition">
                         <i class="fa-solid fa-calendar-check mr-1"></i> Full Years (2026 vs 2025 vs 2024)
                     </button>
@@ -424,16 +441,16 @@
 
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                 <div class="md:col-span-4">
-                    <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Station / Network</label>
+                    <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Station (Single Station or Network)</label>
                     <select id="compStationSelect" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold">
                     </select>
                 </div>
 
                 <div class="md:col-span-3">
-                    <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Number of Periods</label>
+                    <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Number of Time Series</label>
                     <select id="compCountSelect" onchange="toggleThirdPeriodInput()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold">
-                        <option value="2">Compare 2 Periods / Years</option>
-                        <option value="3" selected>Compare 3 Periods / Years</option>
+                        <option value="2">2 Time Series (Same Station / Custom)</option>
+                        <option value="3" selected>3 Time Series / Years</option>
                     </select>
                 </div>
 
@@ -454,14 +471,14 @@
                 </div>
             </div>
 
-            <!-- 3 Period Date Range Selectors -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <!-- 2 or 3 Period Date Range Selectors -->
+            <div id="compPeriodsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                 <div class="p-3 rounded-xl bg-blue-500/5 border-2 border-blue-500/30 space-y-2">
                     <div class="flex justify-between items-center">
                         <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400 uppercase flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Period 1 (Primary)
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Time Series 1 (Primary)
                         </span>
-                        <input type="text" id="p1Label" value="2026" class="w-28 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-0.5 text-xs font-bold text-right" placeholder="Label">
+                        <input type="text" id="p1Label" value="2026" class="w-32 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-0.5 text-xs font-bold text-right" placeholder="Label">
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
@@ -478,9 +495,9 @@
                 <div class="p-3 rounded-xl bg-amber-500/5 border-2 border-amber-500/30 space-y-2">
                     <div class="flex justify-between items-center">
                         <span class="text-xs font-extrabold text-amber-600 dark:text-amber-400 uppercase flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Period 2 (Reference)
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Time Series 2 (Reference)
                         </span>
-                        <input type="text" id="p2Label" value="2025" class="w-28 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-0.5 text-xs font-bold text-right" placeholder="Label">
+                        <input type="text" id="p2Label" value="2025" class="w-32 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-0.5 text-xs font-bold text-right" placeholder="Label">
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
@@ -497,9 +514,9 @@
                 <div id="p3InputBox" class="p-3 rounded-xl bg-emerald-500/5 border-2 border-emerald-500/30 space-y-2">
                     <div class="flex justify-between items-center">
                         <span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Period 3 (Baseline)
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Time Series 3 (Baseline)
                         </span>
-                        <input type="text" id="p3Label" value="2024" class="w-28 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-0.5 text-xs font-bold text-right" placeholder="Label">
+                        <input type="text" id="p3Label" value="2024" class="w-32 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-0.5 text-xs font-bold text-right" placeholder="Label">
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
@@ -515,7 +532,7 @@
             </div>
         </div>
 
-        <!-- 3 GRAPHICAL SUMMARY TEXT BOXES WITH ICONS (ABOVE THE CHARTS) -->
+        <!-- GRAPHICAL SUMMARY TEXT BOXES WITH ICONS (ABOVE THE CHARTS) -->
         <div id="compSummaryCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
         </div>
 
@@ -564,7 +581,7 @@
             <!-- PAGE 1 -->
             <div id="compPage1" class="space-y-2">
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    Synchronized timeline comparing your selected parameter across Period 1 (Blue), Period 2 (Amber), and Period 3 (Emerald) with non-overlapping right-side statistics panel.
+                    Synchronized timeline comparing your selected parameter across Time Series 1 (Blue), Time Series 2 (Amber), and Time Series 3 (Emerald) with non-overlapping right-side statistics panel.
                 </p>
                 <div class="relative w-full h-[410px]">
                     <canvas id="compOverlayChart"></canvas>
@@ -605,7 +622,7 @@
             <!-- PAGE 3 -->
             <div id="compPage3" class="hidden space-y-3">
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    Complete statistical breakdown across all weather station sensors, including net difference (Δ) between Period 1 and Period 2.
+                    Complete statistical breakdown across all weather station sensors, including net difference (Δ) between Time Series 1 and Time Series 2.
                 </p>
                 <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
                     <table class="w-full text-left border-collapse text-xs">
@@ -971,6 +988,7 @@
         ];
 
         let STATIONS = JSON.parse(localStorage.getItem("uos_stations")) || DEFAULT_STATIONS;
+        let selectedStationIds = new Set([STATIONS[0].id]); // Clickable multi-station selection
         let currentInterval = "hourly";
         let globalDataset = [];
         let chartInstance = null;
@@ -988,8 +1006,8 @@
 
         // Pending PDF Request Context
         let pendingPdfContext = {
-            mode: "dashboard",     // 'dashboard' or 'compare'
-            reportType: "grid",    // 'grid' or 'single'
+            mode: "dashboard",
+            reportType: "grid",
             canvasId: "weatherChart",
             filePrefix: "Report"
         };
@@ -1008,8 +1026,9 @@
                 document.getElementById("customApiKeyInput").value = customWuKey;
                 document.getElementById("activeKeyStatus").textContent = `Using Personal Key (${customWuKey.slice(0, 6)}...) + 3 Backup Keys`;
             }
-            populateStationDropdown();
+            populateStationControls();
             initMap();
+            updateStationMetaUI();
             applyYearPresets('calendar', false);
             setQuickRange(0);
             startLiveTimerIfNeeded();
@@ -1106,34 +1125,121 @@
         }
 
         // ============================================================================
-        // STATION MANAGEMENT
+        // CLICKABLE MULTI-STATION SELECTOR & STATION MANAGEMENT
         // ============================================================================
-        function populateStationDropdown() {
-            const sel = document.getElementById("stationSelect");
-            const compSel = document.getElementById("compStationSelect");
-            const currentVal = (sel && sel.value) ? sel.value : STATIONS[0].id;
-            if (sel) sel.innerHTML = "";
-            if (compSel) compSel.innerHTML = "";
+        function getSelectedStations() {
+            const active = STATIONS.filter(s => selectedStationIds.has(s.id));
+            return active.length > 0 ? active : [STATIONS[0]];
+        }
 
-            STATIONS.forEach(st => {
-                const opt = document.createElement("option");
-                opt.value = st.id;
-                opt.textContent = `${st.name} (${st.id})`;
-                if (sel) sel.appendChild(opt);
-                if (compSel) compSel.appendChild(opt.cloneNode(true));
-            });
-
-            const allOpt = document.createElement("option");
-            allOpt.value = "ALL";
-            allOpt.textContent = `📊 All ${STATIONS.length} Stations (Areal Mean)`;
-            if (sel) sel.appendChild(allOpt);
-            if (compSel) compSel.appendChild(allOpt.cloneNode(true));
-
-            if (sel && [...sel.options].some(o => o.value === currentVal)) {
-                sel.value = currentVal;
-                if (compSel) compSel.value = currentVal;
+        function populateStationControls() {
+            // Ensure at least one valid station is selected
+            const validIds = new Set(STATIONS.map(s => s.id));
+            selectedStationIds = new Set([...selectedStationIds].filter(id => validIds.has(id)));
+            if (selectedStationIds.size === 0 && STATIONS.length > 0) {
+                selectedStationIds.add(STATIONS[0].id);
             }
+
+            // 1. Render clickable pills for Live Dashboard
+            const pillContainer = document.getElementById("stationPillContainer");
+            if (pillContainer) {
+                pillContainer.innerHTML = "";
+                STATIONS.forEach(st => {
+                    const isSelected = selectedStationIds.has(st.id);
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.onclick = () => toggleStationSelection(st.id);
+                    btn.className = isSelected
+                        ? "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 border-2 shadow-sm bg-blue-600/10 dark:bg-blue-500/20 text-slate-900 dark:text-white"
+                        : "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700/70";
+                    if (isSelected) {
+                        btn.style.borderColor = st.color;
+                    }
+                    btn.innerHTML = `
+                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${st.color}"></span>
+                        <span>${st.name}</span>
+                        <span class="font-mono text-[10px] opacity-70">${st.id}</span>
+                        ${isSelected ? '<i class="fa-solid fa-check text-[10px] text-blue-600 dark:text-blue-400"></i>' : ''}
+                    `;
+                    pillContainer.appendChild(btn);
+                });
+            }
+
+            const countBadge = document.getElementById("selectedCountBadge");
+            if (countBadge) {
+                const n = selectedStationIds.size;
+                countBadge.textContent = n === STATIONS.length
+                    ? `All ${n} Selected`
+                    : `${n} Station${n > 1 ? 's' : ''} Selected`;
+            }
+
+            // 2. Populate Comparison View dropdown
+            const compSel = document.getElementById("compStationSelect");
+            if (compSel) {
+                const prevComp = compSel.value || STATIONS[0].id;
+                compSel.innerHTML = "";
+                STATIONS.forEach(st => {
+                    const opt = document.createElement("option");
+                    opt.value = st.id;
+                    opt.textContent = `${st.name} (${st.id})`;
+                    compSel.appendChild(opt);
+                });
+                const allOpt = document.createElement("option");
+                allOpt.value = "ALL";
+                allOpt.textContent = `📊 All ${STATIONS.length} Stations (Areal Mean)`;
+                compSel.appendChild(allOpt);
+
+                if ([...compSel.options].some(o => o.value === prevComp)) {
+                    compSel.value = prevComp;
+                }
+            }
+
             renderModalStationList();
+        }
+
+        function toggleStationSelection(stationId) {
+            if (selectedStationIds.has(stationId)) {
+                if (selectedStationIds.size === 1) return; // Always keep at least 1 station active
+                selectedStationIds.delete(stationId);
+            } else {
+                selectedStationIds.add(stationId);
+            }
+            populateStationControls();
+            refreshMapMarkers();
+            updateStationMetaUI();
+            loadWeatherData();
+        }
+
+        function selectAllStations() {
+            selectedStationIds = new Set(STATIONS.map(s => s.id));
+            populateStationControls();
+            refreshMapMarkers();
+            updateStationMetaUI();
+            loadWeatherData();
+        }
+
+        function selectFirstStationOnly() {
+            selectedStationIds = new Set([STATIONS[0].id]);
+            populateStationControls();
+            refreshMapMarkers();
+            updateStationMetaUI();
+            loadWeatherData();
+        }
+
+        function updateStationMetaUI() {
+            const active = getSelectedStations();
+            if (active.length === 1) {
+                const st = active[0];
+                if (mapInstance) mapInstance.setView([st.lat, st.lon], 13);
+                document.getElementById("meta-name").textContent = st.name;
+                document.getElementById("meta-id").textContent = st.id;
+                document.getElementById("meta-coords").textContent = `${st.lat.toFixed(4)}° N, ${st.lon.toFixed(4)}° E`;
+            } else {
+                if (mapInstance) mapInstance.setView([35.56, 45.41], 11);
+                document.getElementById("meta-name").textContent = `${active.length} Selected Stations (Areal Mean)`;
+                document.getElementById("meta-id").textContent = active.map(s => s.id).join(", ");
+                document.getElementById("meta-coords").textContent = "Sulaimani Basin Subset";
+            }
         }
 
         function toggleStationModal() {
@@ -1177,24 +1283,28 @@
 
             document.getElementById("newStName").value = "";
             document.getElementById("newStId").value = "";
-            populateStationDropdown();
+            populateStationControls();
             refreshMapMarkers();
             loadWeatherData();
         }
 
         function removeStation(index) {
-            STATIONS.splice(index, 1);
+            const removed = STATIONS.splice(index, 1)[0];
+            if (removed) selectedStationIds.delete(removed.id);
             localStorage.setItem("uos_stations", JSON.stringify(STATIONS));
-            populateStationDropdown();
+            populateStationControls();
             refreshMapMarkers();
+            updateStationMetaUI();
             loadWeatherData();
         }
 
         function resetDefaultStations() {
             STATIONS = [...DEFAULT_STATIONS];
+            selectedStationIds = new Set([STATIONS[0].id]);
             localStorage.setItem("uos_stations", JSON.stringify(STATIONS));
-            populateStationDropdown();
+            populateStationControls();
             refreshMapMarkers();
+            updateStationMetaUI();
             loadWeatherData();
         }
 
@@ -1230,19 +1340,19 @@
             if (!markerLayer) return;
             markerLayer.clearLayers();
             STATIONS.forEach(st => {
+                const isSelected = selectedStationIds.has(st.id);
                 const circle = L.circleMarker([st.lat, st.lon], {
-                    radius: 9,
+                    radius: isSelected ? 10 : 7,
                     fillColor: st.color,
-                    color: "#ffffff",
-                    weight: 2,
+                    color: isSelected ? "#ffffff" : "#94a3b8",
+                    weight: isSelected ? 3 : 1.5,
                     opacity: 1,
-                    fillOpacity: 0.9
+                    fillOpacity: isSelected ? 0.95 : 0.4
                 }).addTo(markerLayer);
 
-                circle.bindTooltip(`<b>${st.name}</b><br>ID: ${st.id}`, { direction: "top" });
+                circle.bindTooltip(`<b>${st.name}</b><br>ID: ${st.id}<br>${isSelected ? '✅ Selected (Click to remove)' : 'Click to add'}`, { direction: "top" });
                 circle.on('click', () => {
-                    document.getElementById("stationSelect").value = st.id;
-                    onStationChange();
+                    toggleStationSelection(st.id);
                 });
             });
         }
@@ -1271,25 +1381,6 @@
             } else {
                 loadWeatherData();
             }
-        }
-
-        function onStationChange() {
-            const val = document.getElementById("stationSelect").value;
-            if (val !== "ALL") {
-                const st = STATIONS.find(s => s.id === val);
-                if (st) {
-                    mapInstance.setView([st.lat, st.lon], 13);
-                    document.getElementById("meta-name").textContent = st.name;
-                    document.getElementById("meta-id").textContent = st.id;
-                    document.getElementById("meta-coords").textContent = `${st.lat.toFixed(4)}° N, ${st.lon.toFixed(4)}° E`;
-                }
-            } else {
-                mapInstance.setView([35.56, 45.41], 11);
-                document.getElementById("meta-name").textContent = `All ${STATIONS.length} Active Stations`;
-                document.getElementById("meta-id").textContent = STATIONS.map(s => s.id).join(", ");
-                document.getElementById("meta-coords").textContent = "Sulaimani Basin Network";
-            }
-            loadWeatherData();
         }
 
         // ============================================================================
@@ -1592,30 +1683,20 @@
             progBar.style.width = "5%";
 
             try {
-                const selected = document.getElementById("stationSelect").value;
+                const activeStations = getSelectedStations();
                 const startVal = document.getElementById("startDate").value;
                 const endVal = document.getElementById("endDate").value;
                 globalDataset = [];
 
-                if (selected === "ALL") {
-                    for (let i = 0; i < STATIONS.length; i++) {
-                        const st = STATIONS[i];
-                        const data = await fetchStationRangeData(st.id, st.name, startVal, endVal, currentInterval, (done, total) => {
-                            const pct = Math.round(((i + (done / total)) / STATIONS.length) * 100);
-                            progBar.style.width = `${pct}%`;
-                            progPct.textContent = `${pct}%`;
-                            progText.textContent = `Fetching ${st.name} (${done}/${total})...`;
-                        });
-                        globalDataset = globalDataset.concat(data);
-                    }
-                } else {
-                    const st = STATIONS.find(s => s.id === selected) || STATIONS[0];
-                    globalDataset = await fetchStationRangeData(st.id, st.name, startVal, endVal, currentInterval, (done, total) => {
-                        const pct = Math.round((done / total) * 100);
+                for (let i = 0; i < activeStations.length; i++) {
+                    const st = activeStations[i];
+                    const data = await fetchStationRangeData(st.id, st.name, startVal, endVal, currentInterval, (done, total) => {
+                        const pct = Math.round(((i + (done / total)) / activeStations.length) * 100);
                         progBar.style.width = `${pct}%`;
                         progPct.textContent = `${pct}%`;
                         progText.textContent = `Fetching ${st.name} (${done}/${total})...`;
                     });
+                    globalDataset = globalDataset.concat(data);
                 }
 
                 document.getElementById("meta-count").textContent = `${globalDataset.length.toLocaleString()} intervals`;
@@ -1648,7 +1729,7 @@
         function updateKPIs() {
             if (globalDataset.length === 0) return;
 
-            const selected = document.getElementById("stationSelect").value;
+            const isMultiSelected = selectedStationIds.size > 1;
             const valid = (prop) => globalDataset.map(d => d[prop]).filter(v => v !== null && !isNaN(v));
             const mean = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
 
@@ -1691,11 +1772,11 @@
             const activeStationIds = Object.keys(stationTotals);
             const sumAllStations = Object.values(stationTotals).reduce((a, b) => a + b, 0);
 
-            if (selected === "ALL" && activeStationIds.length > 0) {
+            if (isMultiSelected && activeStationIds.length > 1) {
                 const arealAverage = sumAllStations / activeStationIds.length;
                 document.getElementById("kpi-precip-title").textContent = `Areal Mean (${activeStationIds.length} Stn)`;
                 document.getElementById("kpi-precip").textContent = `${arealAverage.toFixed(2)} mm`;
-                document.getElementById("kpi-precip-sub").textContent = `Divided by ${activeStationIds.length} active stations`;
+                document.getElementById("kpi-precip-sub").textContent = `Avg across ${activeStationIds.length} selected stations`;
             } else {
                 document.getElementById("kpi-precip-title").textContent = "Total Precip";
                 document.getElementById("kpi-precip").textContent = `${sumAllStations.toFixed(2)} mm`;
@@ -1720,7 +1801,8 @@
         function updateChart() {
             const ctx = document.getElementById("weatherChart").getContext("2d");
             const param = document.getElementById("paramSelect").value;
-            const selectedStation = document.getElementById("stationSelect").value;
+            const activeStations = getSelectedStations();
+            const isMulti = activeStations.length > 1;
             const isDark = document.documentElement.classList.contains("dark");
             const textColor = isDark ? "#cbd5e1" : "#334155";
             const gridColor = isDark ? "rgba(148, 163, 184, 0.1)" : "rgba(15, 23, 42, 0.08)";
@@ -1749,12 +1831,12 @@
                 };
             };
 
-            if (selectedStation === "ALL") {
+            if (isMulti) {
                 labels = [...new Set(globalDataset.map(d => d.timeLocal))].sort();
                 let sumAllPrecip = 0;
                 let activeStCount = 0;
 
-                STATIONS.forEach(st => {
+                activeStations.forEach(st => {
                     const stData = globalDataset.filter(d => d.stationId === st.id);
                     if (stData.length === 0) return;
                     activeStCount++;
@@ -1789,11 +1871,11 @@
 
                 if (param === "precipTotal" && activeStCount > 0) {
                     const arealMean = (sumAllPrecip / activeStCount).toFixed(2);
-                    statsBoxLines.unshift({ color: "#3b82f6", text: `Areal Mean Total: ${arealMean} mm` });
+                    statsBoxLines.unshift({ color: "#3b82f6", text: `Areal Mean (${activeStCount} Stn): ${arealMean} mm` });
                 }
             } else {
                 labels = globalDataset.map(d => d.timeLocal);
-                const st = STATIONS.find(s => s.id === selectedStation) || STATIONS[0];
+                const st = activeStations[0];
 
                 if (param === "temp") {
                     const hiStats = calcParamStats(globalDataset, "tempHigh");
@@ -2043,24 +2125,56 @@
         }
 
         // ============================================================================
-        // MULTI-YEAR & MULTI-PERIOD COMPARISON ENGINE
+        // MULTI-YEAR & SAME-STATION 2-TIME-SERIES COMPARISON ENGINE
         // ============================================================================
         function toggleThirdPeriodInput() {
             const count = document.getElementById("compCountSelect").value;
             const p3Box = document.getElementById("p3InputBox");
+            const grid = document.getElementById("compPeriodsGrid");
             if (count === "2") {
-                p3Box.classList.add("opacity-40", "pointer-events-none");
+                p3Box.classList.add("hidden");
+                grid.className = "grid grid-cols-1 md:grid-cols-2 gap-4 pt-2";
             } else {
-                p3Box.classList.remove("opacity-40", "pointer-events-none");
+                p3Box.classList.remove("hidden");
+                grid.className = "grid grid-cols-1 md:grid-cols-3 gap-4 pt-2";
             }
         }
 
         function applyYearPresets(type, autoRun = true) {
-            const today = toLocalYMD(new Date());
-            if (type === "calendar") {
+            const today = new Date();
+            const todayStr = toLocalYMD(today);
+
+            if (type === "sameStation2") {
+                // Ensure a single station is selected (if currently ALL, pick first station)
+                const compSel = document.getElementById("compStationSelect");
+                if (compSel && compSel.value === "ALL") {
+                    compSel.value = STATIONS[0].id;
+                }
+                document.getElementById("compCountSelect").value = "2";
+                toggleThirdPeriodInput();
+
+                const p1Start = new Date(today);
+                p1Start.setDate(today.getDate() - 30);
+                const p2End = new Date(today);
+                p2End.setFullYear(today.getFullYear() - 1);
+                const p2Start = new Date(p2End);
+                p2Start.setDate(p2End.getDate() - 30);
+
+                document.getElementById("p1Label").value = `Series 1 (${today.getFullYear()})`;
+                document.getElementById("p1Start").value = toLocalYMD(p1Start);
+                document.getElementById("p1End").value = todayStr;
+
+                document.getElementById("p2Label").value = `Series 2 (${p2End.getFullYear()})`;
+                document.getElementById("p2Start").value = toLocalYMD(p2Start);
+                document.getElementById("p2End").value = toLocalYMD(p2End);
+                document.getElementById("compIntervalSelect").value = "daily";
+            } else if (type === "calendar") {
+                document.getElementById("compCountSelect").value = "3";
+                toggleThirdPeriodInput();
+
                 document.getElementById("p1Label").value = "Year 2026";
                 document.getElementById("p1Start").value = "2026-01-01";
-                document.getElementById("p1End").value = today;
+                document.getElementById("p1End").value = todayStr;
 
                 document.getElementById("p2Label").value = "Year 2025";
                 document.getElementById("p2Start").value = "2025-01-01";
@@ -2071,6 +2185,9 @@
                 document.getElementById("p3End").value = "2024-12-31";
                 document.getElementById("compIntervalSelect").value = "monthly";
             } else if (type === "hydro") {
+                document.getElementById("compCountSelect").value = "3";
+                toggleThirdPeriodInput();
+
                 document.getElementById("p1Label").value = "Hydro 2025–2026";
                 document.getElementById("p1Start").value = "2025-10-01";
                 document.getElementById("p1End").value = "2026-05-31";
@@ -2164,6 +2281,7 @@
                 rawRecords: records
             };
         }
+
         async function runComparisonAnalysis() {
             const count = parseInt(document.getElementById("compCountSelect").value, 10);
             const selectedSt = document.getElementById("compStationSelect").value;
@@ -2171,7 +2289,7 @@
 
             const periodsConfig = [
                 {
-                    label: document.getElementById("p1Label").value || "Period 1",
+                    label: document.getElementById("p1Label").value || "Time Series 1",
                     start: document.getElementById("p1Start").value,
                     end: document.getElementById("p1End").value,
                     color: "#2563eb",
@@ -2180,7 +2298,7 @@
                     textCol: "text-blue-600 dark:text-blue-400"
                 },
                 {
-                    label: document.getElementById("p2Label").value || "Period 2",
+                    label: document.getElementById("p2Label").value || "Time Series 2",
                     start: document.getElementById("p2Start").value,
                     end: document.getElementById("p2End").value,
                     color: "#f59e0b",
@@ -2192,7 +2310,7 @@
 
             if (count === 3) {
                 periodsConfig.push({
-                    label: document.getElementById("p3Label").value || "Period 3",
+                    label: document.getElementById("p3Label").value || "Time Series 3",
                     start: document.getElementById("p3Start").value,
                     end: document.getElementById("p3End").value,
                     color: "#10b981",
@@ -2236,7 +2354,7 @@
                             const overall = Math.round(((pIdx + (done / tot)) / periodsConfig.length) * 100);
                             progBar.style.width = `${overall}%`;
                             progPct.textContent = `${overall}%`;
-                            progText.textContent = `Fetching ${pCfg.label} (${done}/${tot})...`;
+                            progText.textContent = `Fetching ${pCfg.label} — ${st.name} (${done}/${tot})...`;
                         });
                     }
 
@@ -2265,7 +2383,9 @@
         function renderComparisonSummaryCards() {
             const container = document.getElementById("compSummaryCardsGrid");
             container.innerHTML = "";
-            container.className = `grid grid-cols-1 md:grid-cols-${compResults.length} gap-5`;
+            container.className = compResults.length === 2
+                ? "grid grid-cols-1 md:grid-cols-2 gap-5"
+                : "grid grid-cols-1 md:grid-cols-3 gap-5";
 
             compResults.forEach((p, idx) => {
                 const s = p.stats;
@@ -2288,7 +2408,7 @@
                         <div class="flex justify-between items-start mb-3">
                             <div>
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${p.bgLight} ${p.textCol}">
-                                    Period ${idx + 1} Summary
+                                    Time Series ${idx + 1} Summary
                                 </span>
                                 <h3 class="text-lg font-extrabold mt-1 text-slate-900 dark:text-white">${p.label}</h3>
                                 <p class="text-[11px] font-mono text-slate-400">${p.start} → ${p.end}</p>
@@ -2620,7 +2740,6 @@
             }
         }
 
-        // Helper: Build Dynamic Interval Table Head & Body based on user's checked parameters
         function buildDynamicIntervalTableColumns(tableParamsSet) {
             const cols = [{ header: "Timestamp", getter: r => r.timeLocal }];
             if (tableParamsSet.has("temp")) {
@@ -2656,7 +2775,6 @@
             return cols;
         }
 
-        // Helper: Append Station-Separated & Parameter-Sorted Interval Tables to jsPDF Document
         function appendIntervalTablesToPdf(doc, records, cfg, sectionLabel = "") {
             if (!cfg.includeIntervalLog || !records || records.length === 0) return;
 
@@ -2723,15 +2841,12 @@
             }
         }
 
-        // Helper: Build Dashboard Parameter Summary Rows filtered by user's checklist
-        // Automatically divides total precipitation by the number of active stations when isMultiStationMean = true
         function buildDashboardSummaryRowsFiltered(records, tableParamsSet, isMultiStationMean = false) {
             const valid = (p) => records.map(d => d[p]).filter(v => v !== null && !isNaN(v));
             const mean = (arr) => arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2) : "--";
             const max = (arr) => arr.length ? Math.max(...arr).toFixed(2) : "--";
             const min = (arr) => arr.length ? Math.min(...arr).toFixed(2) : "--";
 
-            // Count active stations in the passed records and compute station precipitation totals
             const stationTotals = {};
             records.forEach(r => {
                 if (!stationTotals[r.stationId]) stationTotals[r.stationId] = 0;
@@ -2778,20 +2893,18 @@
             return rows;
         }
 
-        // Helper: Append Per-Station Executive Summary Tables in PDF
         function appendDashboardStationSummaryTables(doc, startY, cfg) {
             let currentY = startY;
-            const selected = document.getElementById("stationSelect").value;
+            const activeStations = getSelectedStations();
             const activeStIds = [...new Set(globalDataset.map(r => r.stationId))];
             const activeCount = activeStIds.length || 1;
-            const isMultiStation = (selected === "ALL" || activeCount > 1);
+            const isMultiStation = (activeStations.length > 1 || activeCount > 1);
 
             if (isMultiStation && cfg.separateStations) {
-                // 1. Overall Areal Network Summary first (divides precipitation total by active station count)
                 const arealRows = buildDashboardSummaryRowsFiltered(globalDataset, cfg.tableParams, true);
                 doc.setFontSize(10.5);
                 doc.setTextColor(30, 58, 138);
-                doc.text(`1. Network-Wide Executive Summary (${activeCount} Stations Areal Mean)`, 14, currentY);
+                doc.text(`1. Selected Stations Executive Summary (${activeCount} Stations Areal Mean)`, 14, currentY);
 
                 doc.autoTable({
                     startY: currentY + 2.5,
@@ -2803,8 +2916,7 @@
                     margin: { left: 14, right: 14 }
                 });
 
-                // 2. Individual Station Summaries below (each showing its own Station Total)
-                STATIONS.forEach((st, idx) => {
+                activeStations.forEach((st, idx) => {
                     const stRecords = globalDataset.filter(r => r.stationId === st.id);
                     if (stRecords.length === 0) return;
                     let yPos = doc.lastAutoTable.finalY + 8;
@@ -2836,7 +2948,7 @@
                 doc.setTextColor(30, 58, 138);
                 doc.text(
                     isMultiStation
-                        ? `1. Network-Wide Executive Summary (${activeCount} Stations Areal Mean)`
+                        ? `1. Selected Stations Executive Summary (${activeCount} Stations Areal Mean)`
                         : "1. Executive Parameter Summary Table (Min / Mean / Max / Total)",
                     14,
                     currentY
@@ -3022,7 +3134,6 @@
             return url;
         }
 
-        // DASHBOARD 3x3 ALL-PARAMETERS PDF REPORT (WITH USER CHECKLIST & SORTED STATION TABLES)
         async function exportDashboardAllParamsPDF(cfg) {
             const badge = document.getElementById("statusBadge");
             const oldHtml = badge.innerHTML;
@@ -3032,7 +3143,8 @@
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
 
-                const selectedStation = document.getElementById("stationSelect").value;
+                const activeStations = getSelectedStations();
+                const isMulti = activeStations.length > 1;
                 const stName = document.getElementById("meta-name")?.textContent || "Sulaimani Network";
                 const startD = document.getElementById("startDate")?.value || "";
                 const endD = document.getElementById("endDate")?.value || "";
@@ -3048,7 +3160,6 @@
                     return { max: max.toFixed(1), min: min.toFixed(1), avg: (sum / vals.length).toFixed(1), sum: sum.toFixed(2) };
                 };
 
-                // Render up to 9 charts per page in a 3x3 grid
                 for (let i = 0; i < gridParams.length; i++) {
                     if (i > 0 && i % 9 === 0) doc.addPage();
 
@@ -3071,12 +3182,12 @@
                     let datasets = [];
                     let statsLines = [];
 
-                    if (selectedStation === "ALL") {
+                    if (isMulti) {
                         labels = [...new Set(globalDataset.map(d => d.timeLocal))].sort();
                         let sumAllPrecip = 0;
                         let activeStCount = 0;
 
-                        STATIONS.forEach(st => {
+                        activeStations.forEach(st => {
                             const stData = globalDataset.filter(d => d.stationId === st.id);
                             if (!stData.length) return;
                             activeStCount++;
@@ -3111,7 +3222,7 @@
                         }
                     } else {
                         labels = globalDataset.map(d => d.timeLocal);
-                        const st = STATIONS.find(s => s.id === selectedStation) || STATIONS[0];
+                        const st = activeStations[0];
                         if (param === "temp") {
                             const hiS = calcStats(globalDataset, "tempHigh");
                             const avS = calcStats(globalDataset, "temp");
@@ -3190,7 +3301,6 @@
                     doc.addImage(imgUrl, "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1);
                 }
 
-                // Page 2+: Configured Summary & Station-Sorted Interval Tables
                 doc.addPage();
                 appendDashboardStationSummaryTables(doc, 15, cfg);
                 appendIntervalTablesToPdf(doc, globalDataset, cfg);
@@ -3201,7 +3311,6 @@
             }
         }
 
-        // COMPARISON 3x3 ALL-PARAMETERS PDF REPORT (WITH USER CHECKLIST & SORTED STATION TABLES)
         async function exportComparisonAllParamsPDF(cfg) {
             const badge = document.getElementById("statusBadge");
             const oldHtml = badge.innerHTML;
@@ -3299,7 +3408,6 @@
                     doc.addImage(imgUrl, "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1);
                 }
 
-                // Page 2+: Complete Comparison Matrix & Configured Interval Tables
                 doc.addPage();
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(12);
@@ -3368,6 +3476,7 @@
             const wb = XLSX.utils.book_new();
             const start = document.getElementById("startDate").value;
             const end = document.getElementById("endDate").value;
+            const activeStations = getSelectedStations();
 
             const summaryRows = [
                 ["Meteorological Center — University of Sulaimani (Dept. of Earth Sciences & Petroleum)"],
@@ -3378,7 +3487,7 @@
             ];
 
             let activeStCount = 0;
-            STATIONS.forEach(st => {
+            activeStations.forEach(st => {
                 const recs = globalDataset.filter(r => r.stationId === st.id);
                 if (recs.length === 0) return;
                 activeStCount++;
@@ -3394,7 +3503,7 @@
                 const arealStats = computePeriodSummary(globalDataset, true);
                 summaryRows.push([]);
                 summaryRows.push([
-                    "AREAL_MEAN", `Network Areal Mean (${activeStCount} Stations)`, arealStats.count,
+                    "AREAL_MEAN", `Selected Stations Areal Mean (${activeStCount} Stations)`, arealStats.count,
                     arealStats.tempAvg, arealStats.tempMax, arealStats.tempMin, arealStats.dewAvg,
                     arealStats.humAvg, arealStats.precipTotal, arealStats.precipRateMax,
                     arealStats.windAvg, arealStats.windMaxGust, arealStats.pressAvg,
@@ -3535,4 +3644,4 @@
         }
     </script>
 </body>
-</html>
+    </html>
