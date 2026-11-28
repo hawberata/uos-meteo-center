@@ -46,8 +46,13 @@
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
 
-    <!-- TOP HEADER -->
-    <header class="border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 sticky top-0 z-50 px-4 md:px-6 py-3.5 shadow-sm backdrop-blur">
+    <!-- FLOATING RESTORE HEADER BUTTON (ONLY VISIBLE WHEN HEADER IS HIDDEN) -->
+    <button id="showHeaderFloatingBtn" onclick="toggleHeaderVisibility()" class="hidden fixed top-3 right-3 z-50 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-full shadow-lg border border-blue-400/50 transition flex items-center gap-1.5" title="Show Top Navigation Panel">
+        <i class="fa-solid fa-eye"></i> Show Header
+    </button>
+
+    <!-- TOP HEADER (UNPINNED BY DEFAULT SO IT DOES NOT STAY STUCK WHILE SCROLLING) -->
+    <header id="mainHeader" class="border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 z-50 px-4 md:px-6 py-3.5 shadow-sm backdrop-blur transition-all">
         <div class="max-w-7xl mx-auto flex flex-col xl:flex-row justify-between items-center gap-4">
             
             <!-- Left: Department Logo & University Branding -->
@@ -82,7 +87,7 @@
                 </div>
             </div>
 
-            <!-- Right: Mode Switcher, Live Refresh Rate Bar (DEFAULT OFF), Status, Stations, API Key, Theme -->
+            <!-- Right: Mode Switcher, Live Refresh Rate Bar, Status, Stations, Pin/Hide Header, Theme -->
             <div class="flex flex-wrap items-center justify-center gap-2">
                 
                 <!-- View Switcher -->
@@ -117,6 +122,16 @@
                     <i class="fa-solid fa-key text-amber-500"></i> Stations & API Key
                 </button>
 
+                <!-- PIN / UNPIN HEADER BUTTON -->
+                <button onclick="toggleHeaderPin()" id="pinHeaderBtn" class="p-2 w-9 h-9 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center justify-center" title="Pin Header to Top (Currently Unpinned)">
+                    <i id="pinHeaderIcon" class="fa-solid fa-thumbtack"></i>
+                </button>
+
+                <!-- HIDE HEADER BUTTON -->
+                <button onclick="toggleHeaderVisibility()" class="p-2 w-9 h-9 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center justify-center" title="Hide Top Header Panel">
+                    <i class="fa-solid fa-eye-slash"></i>
+                </button>
+
                 <button onclick="toggleTheme()" id="themeBtn" class="p-2 w-9 h-9 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center justify-center" title="Toggle Light/Dark Mode">
                     <i id="themeIcon" class="fa-solid fa-moon"></i>
                 </button>
@@ -142,39 +157,48 @@
 
         <!-- CONTROL PANEL -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <!-- CLICKABLE MULTI-STATION SELECTOR -->
-                <div class="lg:col-span-7">
-                    <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
-                        <label class="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
-                            <i class="fa-solid fa-tower-observation mr-1 text-blue-600"></i> Click Stations to Compare or Average (1, 2, 3, or All)
-                        </label>
-                        <div class="flex items-center gap-1.5">
-                            <span id="selectedCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300">1 Selected</span>
-                            <button type="button" onclick="selectAllStations()" class="px-2 py-0.5 text-[11px] font-bold rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-                                Select All
-                            </button>
-                            <button type="button" onclick="selectFirstStationOnly()" class="px-2 py-0.5 text-[11px] font-bold rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-                                Single
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                <!-- MULTI-STATION DROPDOWN MENU (COLLAPSES AFTER SELECTION) -->
+                <div class="lg:col-span-5 relative" id="liveStationDropdownWrapper">
+                    <label class="block text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1.5">
+                        <i class="fa-solid fa-tower-observation mr-1 text-blue-600"></i> Select Weather Station(s)
+                    </label>
+                    <button type="button" id="liveStationDropdownBtn" onclick="toggleStationDropdown('live')" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3.5 py-2 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 flex justify-between items-center gap-2 transition hover:border-blue-400">
+                        <span id="liveStationBtnLabel" class="truncate">Hawber Station (IKANIS1)</span>
+                        <i class="fa-solid fa-chevron-down text-xs text-slate-400 flex-shrink-0"></i>
+                    </button>
+
+                    <!-- Dropdown Popover -->
+                    <div id="liveStationDropdownMenu" class="hidden absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl z-40 p-3 space-y-2.5">
+                        <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Choose 1, 2, 3, or All</span>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="selectAllStations('live')" class="px-2 py-0.5 text-[11px] font-bold rounded bg-blue-500/15 text-blue-700 dark:text-blue-300 hover:bg-blue-500/25">All</button>
+                                <button type="button" onclick="selectFirstStationOnly('live')" class="px-2 py-0.5 text-[11px] font-bold rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300">Single</button>
+                            </div>
+                        </div>
+                        <div id="liveStationChecklist" class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                            <!-- Dynamically populated checkboxes -->
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+                            <button type="button" onclick="closeStationDropdown('live', true)" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg shadow transition">
+                                Apply & Close
                             </button>
                         </div>
-                    </div>
-                    <div id="stationPillContainer" class="flex flex-wrap gap-2">
-                        <!-- Dynamically populated clickable station pills -->
                     </div>
                 </div>
 
                 <!-- SAMPLING INTERVAL -->
-                <div class="lg:col-span-5">
+                <div class="lg:col-span-7">
                     <label class="block text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-1.5">
                         <i class="fa-solid fa-stopwatch mr-1 text-blue-600"></i> Sampling Interval (Smart Low-Call Mode)
                     </label>
                     <div class="grid grid-cols-5 gap-1.5">
-                        <button onclick="setIntervalMode('5min')" id="int-5min" class="int-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">5-Min</button>
-                        <button onclick="setIntervalMode('hourly')" id="int-hourly" class="int-btn active-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">1-Hour</button>
-                        <button onclick="setIntervalMode('daily')" id="int-daily" class="int-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Daily</button>
-                        <button onclick="setIntervalMode('weekly')" id="int-weekly" class="int-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Weekly</button>
-                        <button onclick="setIntervalMode('monthly')" id="int-monthly" class="int-btn px-2 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Monthly</button>
+                        <button onclick="setIntervalMode('5min')" id="int-5min" class="int-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">5-Min</button>
+                        <button onclick="setIntervalMode('hourly')" id="int-hourly" class="int-btn active-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">1-Hour</button>
+                        <button onclick="setIntervalMode('daily')" id="int-daily" class="int-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Daily</button>
+                        <button onclick="setIntervalMode('weekly')" id="int-weekly" class="int-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Weekly</button>
+                        <button onclick="setIntervalMode('monthly')" id="int-monthly" class="int-btn px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 transition">Monthly</button>
                     </div>
                 </div>
             </div>
@@ -420,7 +444,7 @@
                     <h2 class="text-base md:text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
                         <i class="fa-solid fa-layer-group text-indigo-600"></i> Multi-Period & Same-Station Time-Series Comparison Suite
                     </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Compare the same station across 2 different time series, or compare 3 years / hydrological seasons across all parameters</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Select 1, 2, 3, or all stations and compare across 2 or 3 years / custom time series</p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -440,10 +464,32 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                <div class="md:col-span-4">
-                    <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Station (Single Station or Network)</label>
-                    <select id="compStationSelect" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold">
-                    </select>
+                <!-- MULTI-STATION DROPDOWN FOR COMPARISON VIEW -->
+                <div class="md:col-span-4 relative" id="compStationDropdownWrapper">
+                    <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Station(s) to Compare / Average</label>
+                    <button type="button" id="compStationDropdownBtn" onclick="toggleStationDropdown('comp')" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 flex justify-between items-center gap-2 transition hover:border-indigo-400">
+                        <span id="compStationBtnLabel" class="truncate">Hawber Station (IKANIS1)</span>
+                        <i class="fa-solid fa-chevron-down text-xs text-slate-400 flex-shrink-0"></i>
+                    </button>
+
+                    <!-- Dropdown Popover -->
+                    <div id="compStationDropdownMenu" class="hidden absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl z-40 p-3 space-y-2.5">
+                        <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Choose 1, 2, 3, or All</span>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="selectAllStations('comp')" class="px-2 py-0.5 text-[11px] font-bold rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/25">All</button>
+                                <button type="button" onclick="selectFirstStationOnly('comp')" class="px-2 py-0.5 text-[11px] font-bold rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300">Single</button>
+                            </div>
+                        </div>
+                        <div id="compStationChecklist" class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                            <!-- Dynamically populated checkboxes -->
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+                            <button type="button" onclick="closeStationDropdown('comp', false)" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg shadow transition">
+                                Done
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="md:col-span-3">
@@ -943,6 +989,35 @@
         Chart.register(inChartStatsBoxPlugin);
 
         // ============================================================================
+        // HEADER PIN & HIDE CONTROLS
+        // ============================================================================
+        let headerPinned = false;
+
+        function toggleHeaderPin() {
+            headerPinned = !headerPinned;
+            const header = document.getElementById("mainHeader");
+            const btn = document.getElementById("pinHeaderBtn");
+            if (headerPinned) {
+                header.classList.add("sticky", "top-0");
+                btn.classList.add("bg-blue-600", "text-white", "border-blue-500");
+                btn.classList.remove("bg-slate-200", "dark:bg-slate-800", "text-slate-600", "dark:text-slate-300");
+                btn.title = "Unpin Header (Currently Pinned)";
+            } else {
+                header.classList.remove("sticky", "top-0");
+                btn.classList.remove("bg-blue-600", "text-white", "border-blue-500");
+                btn.classList.add("bg-slate-200", "dark:bg-slate-800", "text-slate-600", "dark:text-slate-300");
+                btn.title = "Pin Header to Top (Currently Unpinned)";
+            }
+        }
+
+        function toggleHeaderVisibility() {
+            const header = document.getElementById("mainHeader");
+            const restoreBtn = document.getElementById("showHeaderFloatingBtn");
+            const isHidden = header.classList.toggle("hidden");
+            restoreBtn.classList.toggle("hidden", !isHidden);
+        }
+
+        // ============================================================================
         // MULTI-KEY ROTATION POOL
         // ============================================================================
         const BUILTIN_WU_KEYS = [
@@ -988,7 +1063,10 @@
         ];
 
         let STATIONS = JSON.parse(localStorage.getItem("uos_stations")) || DEFAULT_STATIONS;
-        let selectedStationIds = new Set([STATIONS[0].id]); // Clickable multi-station selection
+        let selectedStationIds = new Set([STATIONS[0].id]);      // Live Dashboard multi-select
+        let compSelectedStationIds = new Set([STATIONS[0].id]);  // Comparison View multi-select
+        let liveSelectionDirty = false;
+
         let currentInterval = "hourly";
         let globalDataset = [];
         let chartInstance = null;
@@ -1032,6 +1110,21 @@
             applyYearPresets('calendar', false);
             setQuickRange(0);
             startLiveTimerIfNeeded();
+
+            // Close dropdowns when clicking outside
+            document.addEventListener("click", (e) => {
+                const liveWrap = document.getElementById("liveStationDropdownWrapper");
+                const liveMenu = document.getElementById("liveStationDropdownMenu");
+                if (liveWrap && liveMenu && !liveMenu.classList.contains("hidden") && !liveWrap.contains(e.target)) {
+                    closeStationDropdown('live', liveSelectionDirty);
+                }
+
+                const compWrap = document.getElementById("compStationDropdownWrapper");
+                const compMenu = document.getElementById("compStationDropdownMenu");
+                if (compWrap && compMenu && !compMenu.classList.contains("hidden") && !compWrap.contains(e.target)) {
+                    closeStationDropdown('comp', false);
+                }
+            });
         });
 
         // ============================================================================
@@ -1125,101 +1218,144 @@
         }
 
         // ============================================================================
-        // CLICKABLE MULTI-STATION SELECTOR & STATION MANAGEMENT
+        // MULTI-STATION DROPDOWN SELECTORS (LIVE & COMPARISON)
         // ============================================================================
         function getSelectedStations() {
             const active = STATIONS.filter(s => selectedStationIds.has(s.id));
             return active.length > 0 ? active : [STATIONS[0]];
         }
 
+        function getCompSelectedStations() {
+            const active = STATIONS.filter(s => compSelectedStationIds.has(s.id));
+            return active.length > 0 ? active : [STATIONS[0]];
+        }
+
+        function formatDropdownButtonText(activeList) {
+            if (activeList.length === 1) {
+                return `${activeList[0].name} (${activeList[0].id})`;
+            }
+            if (activeList.length === STATIONS.length) {
+                return `📊 All ${STATIONS.length} Stations (Areal Mean)`;
+            }
+            return `📊 ${activeList.length} Stations: ${activeList.map(s => s.name).join(", ")}`;
+        }
+
+        function toggleStationDropdown(target) {
+            const menuId = target === 'live' ? "liveStationDropdownMenu" : "compStationDropdownMenu";
+            const menu = document.getElementById(menuId);
+            if (!menu) return;
+            const willOpen = menu.classList.contains("hidden");
+            if (willOpen) {
+                menu.classList.remove("hidden");
+            } else {
+                closeStationDropdown(target, target === 'live' && liveSelectionDirty);
+            }
+        }
+
+        function closeStationDropdown(target, triggerFetch = false) {
+            const menuId = target === 'live' ? "liveStationDropdownMenu" : "compStationDropdownMenu";
+            const menu = document.getElementById(menuId);
+            if (menu) menu.classList.add("hidden");
+
+            if (target === 'live' && triggerFetch) {
+                liveSelectionDirty = false;
+                refreshMapMarkers();
+                updateStationMetaUI();
+                loadWeatherData();
+            }
+        }
+
         function populateStationControls() {
-            // Ensure at least one valid station is selected
             const validIds = new Set(STATIONS.map(s => s.id));
             selectedStationIds = new Set([...selectedStationIds].filter(id => validIds.has(id)));
-            if (selectedStationIds.size === 0 && STATIONS.length > 0) {
-                selectedStationIds.add(STATIONS[0].id);
-            }
+            if (selectedStationIds.size === 0 && STATIONS.length > 0) selectedStationIds.add(STATIONS[0].id);
 
-            // 1. Render clickable pills for Live Dashboard
-            const pillContainer = document.getElementById("stationPillContainer");
-            if (pillContainer) {
-                pillContainer.innerHTML = "";
-                STATIONS.forEach(st => {
-                    const isSelected = selectedStationIds.has(st.id);
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.onclick = () => toggleStationSelection(st.id);
-                    btn.className = isSelected
-                        ? "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-2 border-2 shadow-sm bg-blue-600/10 dark:bg-blue-500/20 text-slate-900 dark:text-white"
-                        : "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700/70";
-                    if (isSelected) {
-                        btn.style.borderColor = st.color;
-                    }
-                    btn.innerHTML = `
-                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${st.color}"></span>
-                        <span>${st.name}</span>
-                        <span class="font-mono text-[10px] opacity-70">${st.id}</span>
-                        ${isSelected ? '<i class="fa-solid fa-check text-[10px] text-blue-600 dark:text-blue-400"></i>' : ''}
-                    `;
-                    pillContainer.appendChild(btn);
-                });
-            }
+            compSelectedStationIds = new Set([...compSelectedStationIds].filter(id => validIds.has(id)));
+            if (compSelectedStationIds.size === 0 && STATIONS.length > 0) compSelectedStationIds.add(STATIONS[0].id);
 
-            const countBadge = document.getElementById("selectedCountBadge");
-            if (countBadge) {
-                const n = selectedStationIds.size;
-                countBadge.textContent = n === STATIONS.length
-                    ? `All ${n} Selected`
-                    : `${n} Station${n > 1 ? 's' : ''} Selected`;
-            }
-
-            // 2. Populate Comparison View dropdown
-            const compSel = document.getElementById("compStationSelect");
-            if (compSel) {
-                const prevComp = compSel.value || STATIONS[0].id;
-                compSel.innerHTML = "";
-                STATIONS.forEach(st => {
-                    const opt = document.createElement("option");
-                    opt.value = st.id;
-                    opt.textContent = `${st.name} (${st.id})`;
-                    compSel.appendChild(opt);
-                });
-                const allOpt = document.createElement("option");
-                allOpt.value = "ALL";
-                allOpt.textContent = `📊 All ${STATIONS.length} Stations (Areal Mean)`;
-                compSel.appendChild(allOpt);
-
-                if ([...compSel.options].some(o => o.value === prevComp)) {
-                    compSel.value = prevComp;
-                }
-            }
+            // Render Live Dropdown Checklist
+            renderDropdownChecklist("liveStationChecklist", "liveStationBtnLabel", selectedStationIds, 'live');
+            // Render Comparison Dropdown Checklist
+            renderDropdownChecklist("compStationChecklist", "compStationBtnLabel", compSelectedStationIds, 'comp');
 
             renderModalStationList();
         }
 
-        function toggleStationSelection(stationId) {
+        function renderDropdownChecklist(listId, btnLabelId, idSet, target) {
+            const container = document.getElementById(listId);
+            const btnLabel = document.getElementById(btnLabelId);
+            if (!container) return;
+
+            container.innerHTML = "";
+            STATIONS.forEach(st => {
+                const checked = idSet.has(st.id);
+                const row = document.createElement("label");
+                row.className = "flex items-center justify-between gap-2 p-2 rounded-lg cursor-pointer transition text-xs " +
+                    (checked
+                        ? "bg-blue-500/10 dark:bg-blue-500/20 font-bold text-slate-900 dark:text-white"
+                        : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300");
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate">
+                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="onDropdownStationToggle('${target}', '${st.id}')" class="rounded text-blue-600 focus:ring-blue-500">
+                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${st.color}"></span>
+                        <span class="truncate">${st.name}</span>
+                    </div>
+                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0">${st.id}</span>
+                `;
+                container.appendChild(row);
+            });
+
+            if (btnLabel) {
+                const activeList = STATIONS.filter(s => idSet.has(s.id));
+                btnLabel.textContent = formatDropdownButtonText(activeList.length ? activeList : [STATIONS[0]]);
+            }
+        }
+
+        function onDropdownStationToggle(target, stationId) {
+            const idSet = target === 'live' ? selectedStationIds : compSelectedStationIds;
+            if (idSet.has(stationId)) {
+                if (idSet.size === 1) {
+                    // Prevent deselecting the last remaining station
+                    populateStationControls();
+                    return;
+                }
+                idSet.delete(stationId);
+            } else {
+                idSet.add(stationId);
+            }
+
+            if (target === 'live') liveSelectionDirty = true;
+            populateStationControls();
+        }
+
+        function selectAllStations(target) {
+            if (target === 'live') {
+                selectedStationIds = new Set(STATIONS.map(s => s.id));
+                liveSelectionDirty = true;
+            } else {
+                compSelectedStationIds = new Set(STATIONS.map(s => s.id));
+            }
+            populateStationControls();
+        }
+
+        function selectFirstStationOnly(target) {
+            if (target === 'live') {
+                selectedStationIds = new Set([STATIONS[0].id]);
+                liveSelectionDirty = true;
+            } else {
+                compSelectedStationIds = new Set([STATIONS[0].id]);
+            }
+            populateStationControls();
+        }
+
+        function toggleStationFromMap(stationId) {
             if (selectedStationIds.has(stationId)) {
-                if (selectedStationIds.size === 1) return; // Always keep at least 1 station active
+                if (selectedStationIds.size === 1) return;
                 selectedStationIds.delete(stationId);
             } else {
                 selectedStationIds.add(stationId);
             }
-            populateStationControls();
-            refreshMapMarkers();
-            updateStationMetaUI();
-            loadWeatherData();
-        }
-
-        function selectAllStations() {
-            selectedStationIds = new Set(STATIONS.map(s => s.id));
-            populateStationControls();
-            refreshMapMarkers();
-            updateStationMetaUI();
-            loadWeatherData();
-        }
-
-        function selectFirstStationOnly() {
-            selectedStationIds = new Set([STATIONS[0].id]);
             populateStationControls();
             refreshMapMarkers();
             updateStationMetaUI();
@@ -1290,7 +1426,10 @@
 
         function removeStation(index) {
             const removed = STATIONS.splice(index, 1)[0];
-            if (removed) selectedStationIds.delete(removed.id);
+            if (removed) {
+                selectedStationIds.delete(removed.id);
+                compSelectedStationIds.delete(removed.id);
+            }
             localStorage.setItem("uos_stations", JSON.stringify(STATIONS));
             populateStationControls();
             refreshMapMarkers();
@@ -1301,6 +1440,7 @@
         function resetDefaultStations() {
             STATIONS = [...DEFAULT_STATIONS];
             selectedStationIds = new Set([STATIONS[0].id]);
+            compSelectedStationIds = new Set([STATIONS[0].id]);
             localStorage.setItem("uos_stations", JSON.stringify(STATIONS));
             populateStationControls();
             refreshMapMarkers();
@@ -1352,7 +1492,7 @@
 
                 circle.bindTooltip(`<b>${st.name}</b><br>ID: ${st.id}<br>${isSelected ? '✅ Selected (Click to remove)' : 'Click to add'}`, { direction: "top" });
                 circle.on('click', () => {
-                    toggleStationSelection(st.id);
+                    toggleStationFromMap(st.id);
                 });
             });
         }
@@ -2125,7 +2265,7 @@
         }
 
         // ============================================================================
-        // MULTI-YEAR & SAME-STATION 2-TIME-SERIES COMPARISON ENGINE
+        // MULTI-YEAR & MULTI-STATION COMPARISON ENGINE
         // ============================================================================
         function toggleThirdPeriodInput() {
             const count = document.getElementById("compCountSelect").value;
@@ -2145,10 +2285,10 @@
             const todayStr = toLocalYMD(today);
 
             if (type === "sameStation2") {
-                // Ensure a single station is selected (if currently ALL, pick first station)
-                const compSel = document.getElementById("compStationSelect");
-                if (compSel && compSel.value === "ALL") {
-                    compSel.value = STATIONS[0].id;
+                if (compSelectedStationIds.size > 1) {
+                    const firstId = [...compSelectedStationIds][0] || STATIONS[0].id;
+                    compSelectedStationIds = new Set([firstId]);
+                    populateStationControls();
                 }
                 document.getElementById("compCountSelect").value = "2";
                 toggleThirdPeriodInput();
@@ -2204,7 +2344,7 @@
             if (autoRun) runComparisonAnalysis();
         }
 
-        function computePeriodSummary(records, isAllStations) {
+        function computePeriodSummary(records, isMultiStation) {
             const valid = (p) => records.map(r => r[p]).filter(v => v !== null && !isNaN(v));
             const mean = (arr) => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : null;
             const max = (arr) => arr.length ? Number(Math.max(...arr).toFixed(2)) : null;
@@ -2217,10 +2357,10 @@
             });
             const activeStCount = Object.keys(stMap).length || 1;
             const rawSumPrecip = Object.values(stMap).reduce((a, b) => a + b, 0);
-            const totalPrecip = isAllStations ? Number((rawSumPrecip / activeStCount).toFixed(2)) : Number(rawSumPrecip.toFixed(2));
+            const totalPrecip = isMultiStation ? Number((rawSumPrecip / activeStCount).toFixed(2)) : Number(rawSumPrecip.toFixed(2));
 
             let series = records;
-            if (isAllStations && records.length > 0) {
+            if (isMultiStation && records.length > 0) {
                 const byTime = {};
                 records.forEach(r => {
                     if (!byTime[r.timeLocal]) byTime[r.timeLocal] = [];
@@ -2233,8 +2373,8 @@
                     const gMax = (p) => { const a = gValid(p); return a.length ? Number(Math.max(...a).toFixed(2)) : null; };
                     const gMin = (p) => { const a = gValid(p); return a.length ? Number(Math.min(...a).toFixed(2)) : null; };
                     return {
-                        stationId: "ALL",
-                        stationName: "Areal Network Mean",
+                        stationId: "MULTI",
+                        stationName: `Areal Mean (${activeStCount} Stns)`,
                         timeLocal: t,
                         temp: gMean("temp"),
                         tempHigh: gMax("tempHigh"),
@@ -2284,7 +2424,8 @@
 
         async function runComparisonAnalysis() {
             const count = parseInt(document.getElementById("compCountSelect").value, 10);
-            const selectedSt = document.getElementById("compStationSelect").value;
+            const activeStations = getCompSelectedStations();
+            const isMulti = activeStations.length > 1;
             const intervalMode = document.getElementById("compIntervalSelect").value;
 
             const periodsConfig = [
@@ -2337,28 +2478,18 @@
                     const pCfg = periodsConfig[pIdx];
                     let periodRecords = [];
 
-                    if (selectedSt === "ALL") {
-                        for (let sIdx = 0; sIdx < STATIONS.length; sIdx++) {
-                            const st = STATIONS[sIdx];
-                            const d = await fetchStationRangeData(st.id, st.name, pCfg.start, pCfg.end, intervalMode, (done, tot) => {
-                                const overall = Math.round((((pIdx * STATIONS.length) + sIdx + (done / tot)) / (periodsConfig.length * STATIONS.length)) * 100);
-                                progBar.style.width = `${overall}%`;
-                                progPct.textContent = `${overall}%`;
-                                progText.textContent = `Comparing ${pCfg.label} — ${st.name} (${done}/${tot})...`;
-                            });
-                            periodRecords = periodRecords.concat(d);
-                        }
-                    } else {
-                        const st = STATIONS.find(s => s.id === selectedSt) || STATIONS[0];
-                        periodRecords = await fetchStationRangeData(st.id, st.name, pCfg.start, pCfg.end, intervalMode, (done, tot) => {
-                            const overall = Math.round(((pIdx + (done / tot)) / periodsConfig.length) * 100);
+                    for (let sIdx = 0; sIdx < activeStations.length; sIdx++) {
+                        const st = activeStations[sIdx];
+                        const d = await fetchStationRangeData(st.id, st.name, pCfg.start, pCfg.end, intervalMode, (done, tot) => {
+                            const overall = Math.round((((pIdx * activeStations.length) + sIdx + (done / tot)) / (periodsConfig.length * activeStations.length)) * 100);
                             progBar.style.width = `${overall}%`;
                             progPct.textContent = `${overall}%`;
-                            progText.textContent = `Fetching ${pCfg.label} — ${st.name} (${done}/${tot})...`;
+                            progText.textContent = `Comparing ${pCfg.label} — ${st.name} (${done}/${tot})...`;
                         });
+                        periodRecords = periodRecords.concat(d);
                     }
 
-                    const stats = computePeriodSummary(periodRecords, selectedSt === "ALL");
+                    const stats = computePeriodSummary(periodRecords, isMulti);
                     compResults.push({ ...pCfg, stats });
                 }
 
@@ -3644,4 +3775,4 @@
         }
     </script>
 </body>
-    </html>
+</html>
