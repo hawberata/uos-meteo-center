@@ -718,7 +718,7 @@
                         <i class="fa-solid fa-radar text-amber-500"></i> <span data-i18n="nearbyTitle">Discover Nearby Weather Underground Stations</span>
                     </h3>
                     <p data-i18n="nearbySub" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Search around Sulaymaniyah (35.5575° N, 45.4350° E) and click any station to add it instantly.
+                        Search around Sulaymaniyah (35.5575° N, 45.4350° E), edit the station name if needed, and click Add.
                     </p>
                 </div>
                 <button onclick="closeNearbySearchModal()" class="text-slate-400 hover:text-rose-500 text-lg"><i class="fa-solid fa-xmark"></i></button>
@@ -740,7 +740,7 @@
 
             <!-- Filter & Scan Button -->
             <div class="flex flex-wrap gap-2">
-                <input type="text" id="nearbyFilterInput" oninput="renderNearbyResults()" placeholder="Filter discovered stations by name or ID..." class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs">
+                <input type="text" id="nearbyFilterInput" oninput="renderNearbyResults()" placeholder="Filter discovered stations by name, ID, or location..." class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs">
                 <button type="button" onclick="scanNearbyWUStations()" id="scanNearbyBtn" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold rounded-lg shadow transition flex items-center gap-1.5">
                     <i class="fa-solid fa-satellite-dish"></i> <span data-i18n="scanNow">Scan Stations</span>
                 </button>
@@ -1025,7 +1025,7 @@
                 compPage3: "Page 3: Complete Parameter Matrix & Deltas",
                 paramLabel: "Parameter:",
                 nearbyTitle: "Discover Nearby Weather Underground Stations",
-                nearbySub: "Search around Sulaymaniyah (35.5575° N, 45.4350° E) and click any station to add it instantly.",
+                nearbySub: "Search around Sulaymaniyah (35.5575° N, 45.4350° E), edit the station name if needed, and click Add.",
                 selectRadius: "Select Search Radius from Sulaymaniyah City:",
                 scanNow: "Scan Stations",
                 modalStationsTitle: "API Key & Weather Stations",
@@ -1120,7 +1120,7 @@
                 compPage3: "پەڕەی ٣: خشتەی تەواوی جیاوازییەکان",
                 paramLabel: "پێوەر:",
                 nearbyTitle: "دۆزینەوەی وێستگەکانی کەشناسی دەوروبەری سلێمانی",
-                nearbySub: "گەڕان لە دەوری شاری سلێمانی (35.5575° N, 45.4350° E) و کرتەکردن لە هەر وێستگەیەک بۆ زیادکردنی ڕاستەوخۆ.",
+                nearbySub: "گەڕان لە دەوری شاری سلێمانی، دەتوانیت ناوی وێستگەکە دەستکاری بکەیت پێش زیادکردنی.",
                 selectRadius: "دووری گەڕان لە شاری سلێمانییەوە هەڵبژێرە:",
                 scanNow: "گەڕان بۆ وێستگەکان",
                 modalStationsTitle: "کلیلی API و وێستگەکانی کەشناسی",
@@ -1362,6 +1362,14 @@
             return `${y}-${m}-${d}`;
         }
 
+        function escapeHtmlAttr(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
         window.addEventListener("DOMContentLoaded", () => {
             if (customWuKey) {
                 document.getElementById("customApiKeyInput").value = customWuKey;
@@ -1392,7 +1400,7 @@
         });
 
         // ============================================================================
-        // NEARBY WEATHER UNDERGROUND STATION RADIUS SEARCH (10 – 500 KM)
+        // NEARBY WEATHER UNDERGROUND STATION RADIUS SEARCH (EXACT NAME, ID & LOCATION)
         // ============================================================================
         function openNearbySearchModal() {
             closeStationDropdown('live', false);
@@ -1422,11 +1430,9 @@
         }
 
         function buildScanGeocodePoints(radiusKm) {
-            // Center of Sulaymaniyah
             const pts = [{ lat: SULI_CENTER.lat, lon: SULI_CENTER.lon }];
             if (radiusKm <= 50) return pts;
 
-            // Add ring points so WU's /v3/location/near discovers stations across wider radii
             const rings = radiusKm <= 100 ? [60]
                         : radiusKm <= 200 ? [75, 150]
                         : [100, 220, 360];
@@ -1444,6 +1450,32 @@
                 });
             });
             return pts;
+        }
+
+        // Enriches discovered stations with exact WU neighborhood/location & verified coordinates
+        async function enrichStationExactDetails(stationObj) {
+            try {
+                const url = `https://api.weather.com/v2/pws/observations/current?stationId=${encodeURIComponent(stationObj.id)}&format=json&units=m&numericPrecision=decimal`;
+                const json = await safeWuFetch(url, `meta_${stationObj.id}`);
+                const obs = json?.observations?.[0];
+                if (obs) {
+                    const exactHood = (obs.neighborhood || "").trim();
+                    const country = (obs.country || "").trim();
+                    if (exactHood) {
+                        stationObj.location = country ? `${exactHood}, ${country}` : exactHood;
+                        if (!stationObj.name || stationObj.name === stationObj.id) {
+                            stationObj.name = exactHood;
+                        }
+                    }
+                    if (obs.lat !== undefined && obs.lon !== undefined && !isNaN(obs.lat) && !isNaN(obs.lon)) {
+                        stationObj.lat = Number(obs.lat);
+                        stationObj.lon = Number(obs.lon);
+                        stationObj.distKm = Number(haversineKm(SULI_CENTER.lat, SULI_CENTER.lon, stationObj.lat, stationObj.lon).toFixed(1));
+                    }
+                    stationObj.online = true;
+                }
+            } catch (e) {}
+            return stationObj;
         }
 
         async function scanNearbyWUStations() {
@@ -1472,7 +1504,7 @@
                             const id = loc.stationId[j];
                             const lat = Number(loc.latitude?.[j]);
                             const lon = Number(loc.longitude?.[j]);
-                            const name = loc.stationName?.[j] || id;
+                            const rawName = (loc.stationName?.[j] || "").trim();
                             const qc = loc.qcStatus?.[j];
 
                             if (!id || isNaN(lat) || isNaN(lon)) continue;
@@ -1480,11 +1512,13 @@
                             if (distKm <= selectedSearchRadiusKm && !foundMap.has(id)) {
                                 foundMap.set(id, {
                                     id,
-                                    name,
+                                    name: rawName || id,
+                                    location: rawName || "Weather Underground PWS",
                                     lat,
                                     lon,
                                     distKm: Number(distKm.toFixed(1)),
-                                    qcStatus: qc
+                                    qcStatus: qc,
+                                    online: false
                                 });
                             }
                         }
@@ -1493,8 +1527,17 @@
 
                 discoveredStationsList = Array.from(foundMap.values()).sort((a, b) => a.distKm - b.distKm);
 
+                // Fetch exact station names & locations from WU current-observations endpoint in small batches
                 if (discoveredStationsList.length > 0) {
-                    statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> Found <strong>${discoveredStationsList.length}</strong> Weather Underground station(s) within ${selectedSearchRadiusKm} km. Click any station to add it.`;
+                    const toEnrich = discoveredStationsList.slice(0, 30);
+                    statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Verifying exact station names & locations for ${toEnrich.length} station(s)...`;
+                    const batchSize = 5;
+                    for (let i = 0; i < toEnrich.length; i += batchSize) {
+                        const batch = toEnrich.slice(i, i + batchSize);
+                        await Promise.all(batch.map(st => enrichStationExactDetails(st)));
+                    }
+                    discoveredStationsList.sort((a, b) => a.distKm - b.distKm);
+                    statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> Found <strong>${discoveredStationsList.length}</strong> Weather Underground station(s) within ${selectedSearchRadiusKm} km. You can edit any station name below before clicking Add.`;
                 } else {
                     statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> No stations returned within ${selectedSearchRadiusKm} km. Try a larger radius or check your API key.`;
                 }
@@ -1512,27 +1555,42 @@
 
             const existingIds = new Set(STATIONS.map(s => s.id));
             const filtered = discoveredStationsList.filter(st =>
-                !filterTxt || st.name.toLowerCase().includes(filterTxt) || st.id.toLowerCase().includes(filterTxt)
+                !filterTxt ||
+                st.name.toLowerCase().includes(filterTxt) ||
+                st.id.toLowerCase().includes(filterTxt) ||
+                (st.location || "").toLowerCase().includes(filterTxt)
             );
 
             filtered.forEach(st => {
                 const alreadyAdded = existingIds.has(st.id);
+                const safeId = escapeHtmlAttr(st.id);
+                const safeName = escapeHtmlAttr(st.name);
+                const safeLoc = escapeHtmlAttr(st.location || st.name);
+
                 const row = document.createElement("div");
-                row.className = "flex flex-wrap justify-between items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs";
+                row.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs";
                 row.innerHTML = `
-                    <div class="space-y-0.5">
-                        <div class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                            <span>${st.name}</span>
-                            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300">${st.id}</span>
+                    <div class="flex-1 space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300">${safeId}</span>
+                            ${st.online ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Live</span>' : ''}
+                            <span class="text-[11px] text-amber-600 dark:text-amber-400 font-bold">${st.distKm} km</span>
                         </div>
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                            ${st.lat.toFixed(4)}° N, ${st.lon.toFixed(4)}° E • <strong class="text-amber-600 dark:text-amber-400">${st.distKm} km</strong> from Sulaymaniyah
+                        <div class="flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen text-[10px] text-slate-400" title="Edit station name before adding"></i>
+                            <input type="text" id="nearby-name-${safeId}" value="${safeName}" ${alreadyAdded ? 'disabled' : ''} placeholder="Edit station name..." class="w-full sm:max-w-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-2 py-1 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 ${alreadyAdded ? 'opacity-60' : ''}">
+                        </div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2">
+                            <span><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${safeLoc}</span>
+                            <span class="font-mono">(${st.lat.toFixed(4)}° N, ${st.lon.toFixed(4)}° E)</span>
                         </div>
                     </div>
-                    ${alreadyAdded
-                        ? `<span class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]"><i class="fa-solid fa-check mr-1"></i> Added</span>`
-                        : `<button type="button" onclick="addDiscoveredStation('${st.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow transition"><i class="fa-solid fa-plus mr-1"></i> Add Station</button>`
-                    }
+                    <div class="flex-shrink-0">
+                        ${alreadyAdded
+                            ? `<span class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold text-[11px] inline-flex items-center"><i class="fa-solid fa-check mr-1"></i> Added</span>`
+                            : `<button type="button" onclick="addDiscoveredStation('${safeId}')" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow transition"><i class="fa-solid fa-plus mr-1"></i> Add Station</button>`
+                        }
+                    </div>
                 `;
                 listEl.appendChild(row);
             });
@@ -1543,10 +1601,14 @@
             if (!st) return;
             if (STATIONS.some(s => s.id === st.id)) return;
 
+            const nameInput = document.getElementById(`nearby-name-${stationId}`);
+            const customName = (nameInput ? nameInput.value.trim() : "") || st.name || st.id;
+            st.name = customName;
+
             const color = PALETTE[STATIONS.length % PALETTE.length];
             STATIONS.push({
                 id: st.id,
-                name: st.name,
+                name: customName,
                 lat: st.lat,
                 lon: st.lon,
                 color
@@ -1715,9 +1777,9 @@
                     <div class="flex items-center gap-2.5 truncate">
                         <input type="checkbox" ${checked ? 'checked' : ''} onchange="onDropdownStationToggle('${target}', '${st.id}')" class="rounded text-blue-600 focus:ring-blue-500">
                         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${st.color}"></span>
-                        <span class="truncate">${st.name}</span>
+                        <span class="truncate">${escapeHtmlAttr(st.name)}</span>
                     </div>
-                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0">${st.id}</span>
+                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0">${escapeHtmlAttr(st.id)}</span>
                 `;
                 container.appendChild(row);
             });
@@ -1803,17 +1865,45 @@
             container.innerHTML = "";
             STATIONS.forEach((st, idx) => {
                 const row = document.createElement("div");
-                row.className = "flex justify-between items-center bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-lg text-xs";
+                row.className = "flex justify-between items-center bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-lg text-xs gap-2";
                 row.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <span class="w-3 h-3 rounded-full inline-block" style="background:${st.color}"></span>
-                        <span class="font-bold">${st.name}</span>
-                        <span class="font-mono text-slate-400">(${st.id})</span>
+                    <div class="flex items-center gap-2 truncate">
+                        <span class="w-3 h-3 rounded-full inline-block flex-shrink-0" style="background:${st.color}"></span>
+                        <span class="font-bold truncate">${escapeHtmlAttr(st.name)}</span>
+                        <span class="font-mono text-slate-400 flex-shrink-0">(${escapeHtmlAttr(st.id)})</span>
                     </div>
-                    ${STATIONS.length > 1 ? `<button onclick="removeStation(${idx})" class="text-rose-500 hover:text-rose-400"><i class="fa-solid fa-trash"></i></button>` : ''}
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button type="button" onclick="renameStation(${idx})" class="text-blue-600 dark:text-blue-400 hover:text-blue-500" title="Edit Station Name">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        ${STATIONS.length > 1 ? `<button type="button" onclick="removeStation(${idx})" class="text-rose-500 hover:text-rose-400" title="Remove Station"><i class="fa-solid fa-trash"></i></button>` : ''}
+                    </div>
                 `;
                 container.appendChild(row);
             });
+        }
+
+        function renameStation(index) {
+            const st = STATIONS[index];
+            if (!st) return;
+            const updated = prompt(`Edit station name for ${st.id}:`, st.name);
+            if (updated === null) return;
+            const clean = updated.trim();
+            if (!clean) return;
+
+            st.name = clean;
+            localStorage.setItem("uos_stations", JSON.stringify(STATIONS));
+
+            // Update name in currently loaded dataset rows as well
+            globalDataset.forEach(r => {
+                if (r.stationId === st.id) r.stationName = clean;
+            });
+
+            populateStationControls();
+            refreshMapMarkers();
+            updateStationMetaUI();
+            updateChart();
+            updateTable();
         }
 
         function addNewStation() {
@@ -1892,7 +1982,7 @@
                     fillOpacity: isSelected ? 0.95 : 0.4
                 }).addTo(markerLayer);
 
-                circle.bindTooltip(`<b>${st.name}</b><br>ID: ${st.id}<br>${isSelected ? '✅ Selected (Click to remove)' : 'Click to add'}`, { direction: "top" });
+                circle.bindTooltip(`<b>${escapeHtmlAttr(st.name)}</b><br>ID: ${escapeHtmlAttr(st.id)}<br>${isSelected ? '✅ Selected (Click to remove)' : 'Click to add'}`, { direction: "top" });
                 circle.on('click', () => toggleStationFromMap(st.id));
             });
         }
@@ -2526,7 +2616,7 @@
                     lastStId = r.stationId;
                     const hdrTr = document.createElement("tr");
                     hdrTr.className = "bg-blue-500/10 dark:bg-blue-900/30 font-extrabold text-blue-700 dark:text-blue-300";
-                    hdrTr.innerHTML = `<td colspan="12" class="px-3 py-1.5 text-xs"><i class="fa-solid fa-tower-observation mr-1.5"></i> Station: ${r.stationName} (${r.stationId}) — Sorted by ${sortKey} (${sortDir.toUpperCase()})</td>`;
+                    hdrTr.innerHTML = `<td colspan="12" class="px-3 py-1.5 text-xs"><i class="fa-solid fa-tower-observation mr-1.5"></i> Station: ${escapeHtmlAttr(r.stationName)} (${escapeHtmlAttr(r.stationId)}) — Sorted by ${sortKey} (${sortDir.toUpperCase()})</td>`;
                     tbody.appendChild(hdrTr);
                 }
 
@@ -2534,7 +2624,7 @@
                 tr.className = "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
                 tr.innerHTML = `
                     <td class="p-2.5 font-mono text-slate-500 dark:text-slate-400">${r.timeLocal}</td>
-                    <td class="p-2.5 font-bold">${r.stationName}</td>
+                    <td class="p-2.5 font-bold">${escapeHtmlAttr(r.stationName)}</td>
                     <td class="p-2.5 font-semibold">${r.temp ?? '--'}</td>
                     <td class="p-2.5 text-rose-500">${r.tempHigh ?? '--'}</td>
                     <td class="p-2.5 text-cyan-600">${r.tempLow ?? '--'}</td>
