@@ -845,61 +845,111 @@
     <div id="pdfConfigModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
-                <h3 class="text-base font-extrabold flex items-center gap-2 text-slate-900 dark:text-white"><i class="fa-solid fa-file-pdf text-purple-600"></i> Configure PDF Report</h3>
+                <div>
+                    <h3 class="text-base font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-file-pdf text-purple-600"></i> Configure PDF Report (Graphs & Interval Parameter Summary)
+                    </h3>
+                    <p id="pdfModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Select which parameters to display as graphs and configure the interval summary tables (All selected by default).
+                    </p>
+                </div>
                 <button onclick="closePdfConfigModal()" class="text-slate-400 hover:text-rose-500 text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
+            <!-- SECTION 1: CHECKLIST OF PARAMETERS TO PRESENT AS GRAPHS -->
             <div id="pdfGraphChecklistSection" class="p-4 rounded-xl bg-purple-500/5 border border-purple-500/30 space-y-2.5">
-                <div class="flex justify-between items-center">
-                    <label class="text-xs font-extrabold uppercase text-purple-700 dark:text-purple-400">1. Parameters as Graphs (Max 3×3 Grid)</label>
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <label class="text-xs font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-chart-line"></i> 1. Checklist: Parameters Presented as Graphs (Max 3×3 Grid)
+                    </label>
                     <div class="flex gap-2">
-                        <button type="button" onclick="togglePdfCheckboxes('pdf-graph-chk', true)" class="px-2 py-0.5 text-[11px] font-bold bg-purple-600/15 text-purple-700 dark:text-purple-300 rounded">All</button>
-                        <button type="button" onclick="togglePdfCheckboxes('pdf-graph-chk', false)" class="px-2 py-0.5 text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded">Clear</button>
+                        <button type="button" onclick="togglePdfCheckboxes('pdf-graph-chk', true)" class="px-2 py-0.5 text-[11px] font-bold bg-purple-600/15 text-purple-700 dark:text-purple-300 rounded hover:bg-purple-600/25">Select All</button>
+                        <button type="button" onclick="togglePdfCheckboxes('pdf-graph-chk', false)" class="px-2 py-0.5 text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded hover:bg-slate-300">Clear All</button>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="temp" checked class="pdf-graph-chk rounded text-purple-600"> 🌡️ Temperature</label>
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="precipTotal" checked class="pdf-graph-chk rounded text-purple-600"> 🌧️ Precipitation</label>
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="humidity" checked class="pdf-graph-chk rounded text-purple-600"> 💦 Humidity</label>
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="dewpt" checked class="pdf-graph-chk rounded text-purple-600"> 💧 Dew Point</label>
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="windSpeed" checked class="pdf-graph-chk rounded text-purple-600"> 🌬️ Wind & Gust</label>
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="winddir" checked class="pdf-graph-chk rounded text-purple-600"> 🧭 Wind Dir</label>
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="pressure" checked class="pdf-graph-chk rounded text-purple-600"> ⏲️ Pressure</label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-1">
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="temp" checked class="pdf-graph-chk rounded text-purple-600"> 🌡️ Temperature (°C)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="precipTotal" checked class="pdf-graph-chk rounded text-purple-600"> 🌧️ Precipitation (mm)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="humidity" checked class="pdf-graph-chk rounded text-purple-600"> 💦 Humidity (%)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="dewpt" checked class="pdf-graph-chk rounded text-purple-600"> 💧 Dew Point (°C)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="windSpeed" checked class="pdf-graph-chk rounded text-purple-600"> 🌬️ Wind & Gust (km/h)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="winddir" checked class="pdf-graph-chk rounded text-purple-600"> 🧭 Wind Direction (°)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="pressure" checked class="pdf-graph-chk rounded text-purple-600"> ⏲️ Pressure (hPa)</label>
                     <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="uv" checked class="pdf-graph-chk rounded text-purple-600"> ☀️ UV Index</label>
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="solarRadiation" checked class="pdf-graph-chk rounded text-purple-600"> 🔆 Solar Rad.</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="solarRadiation" checked class="pdf-graph-chk rounded text-purple-600"> 🔆 Solar Rad. (W/m²)</label>
                 </div>
             </div>
 
+            <!-- SECTION 2: CHECKLIST OF PARAMETERS FOR SUMMARY & INTERVAL TABLES (DEFAULT ALL ON) -->
+            <div class="p-4 rounded-xl bg-blue-500/5 border border-blue-500/30 space-y-2.5">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <label class="text-xs font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-table-list"></i> 2. Table Columns: Interval Parameter Summary & Log (Default: All)
+                    </label>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="togglePdfCheckboxes('pdf-table-chk', true)" class="px-2 py-0.5 text-[11px] font-bold bg-blue-600/15 text-blue-700 dark:text-blue-300 rounded hover:bg-blue-600/25">Select All</button>
+                        <button type="button" onclick="togglePdfCheckboxes('pdf-table-chk', false)" class="px-2 py-0.5 text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded hover:bg-slate-300">Clear All</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-1">
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="temp" checked class="pdf-table-chk rounded text-blue-600"> 🌡️ Temp (Avg/Max/Min)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="dewpt" checked class="pdf-table-chk rounded text-blue-600"> 💧 Dew Point (°C)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="humidity" checked class="pdf-table-chk rounded text-blue-600"> 💦 Humidity (%)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="precipTotal" checked class="pdf-table-chk rounded text-blue-600"> 🌧️ Precipitation (mm)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="precipRate" checked class="pdf-table-chk rounded text-blue-600"> ⛈️ Precip Rate (mm/h)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="windSpeed" checked class="pdf-table-chk rounded text-blue-600"> 🌬️ Wind & Gust (km/h)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="winddir" checked class="pdf-table-chk rounded text-blue-600"> 🧭 Wind Direction (°)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="pressure" checked class="pdf-table-chk rounded text-blue-600"> ⏲️ Pressure (hPa)</label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold"><input type="checkbox" value="uvSolar" checked class="pdf-table-chk rounded text-blue-600"> ☀️ UV & Solar (W/m²)</label>
+                </div>
+            </div>
+
+            <!-- SECTION 3: INTERVAL PARAMETER SORTING & STATION GROUPING -->
             <div class="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/30 space-y-3">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    <i class="fa-solid fa-arrow-down-short-wide mr-1"></i> 3. Interval Table Sorting & Separate Station Grouping
+                </label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                        <label class="block text-[11px] font-bold mb-1">Sort Interval Rows By:</label>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Sort Interval Rows By Parameter:</label>
                         <select id="pdfSortField" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold">
-                            <option value="timeLocal" selected>🕒 Timestamp</option>
-                            <option value="temp">🌡️ Temp Avg</option>
-                            <option value="precipTotal">🌧️ Precipitation</option>
-                            <option value="humidity">💦 Humidity</option>
-                            <option value="windSpeed">🌬️ Wind Speed</option>
-                            <option value="pressure">⏲️ Pressure</option>
+                            <option value="timeLocal" selected>🕒 Interval Timestamp (Chronological)</option>
+                            <option value="temp">🌡️ Average Temperature (°C)</option>
+                            <option value="tempHigh">🔥 Maximum Temperature (°C)</option>
+                            <option value="tempLow">❄️ Minimum Temperature (°C)</option>
+                            <option value="precipTotal">🌧️ Interval Precipitation (mm)</option>
+                            <option value="precipRate">⛈️ Precipitation Rate (mm/hr)</option>
+                            <option value="humidity">💦 Relative Humidity (%)</option>
+                            <option value="dewpt">💧 Dew Point (°C)</option>
+                            <option value="windSpeed">🌬️ Wind Speed (km/h)</option>
+                            <option value="windGust">💨 Max Wind Gust (km/h)</option>
+                            <option value="pressure">⏲️ Barometric Pressure (hPa)</option>
+                            <option value="uv">☀️ UV Index</option>
+                            <option value="solarRadiation">🔆 Solar Radiation (W/m²)</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold mb-1">Sort Order:</label>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Sorting Direction (Per Station):</label>
                         <select id="pdfSortOrder" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold">
-                            <option value="asc" selected>⬆️ Ascending</option>
-                            <option value="desc">⬇️ Descending</option>
+                            <option value="asc" selected>⬆️ Ascending (Oldest First / Lowest to Highest)</option>
+                            <option value="desc">⬇️ Descending (Newest First / Highest to Lowest)</option>
                         </select>
                     </div>
                 </div>
-                <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer text-xs font-bold">
-                    <input type="checkbox" id="pdfIncludeIntervalLog" checked class="rounded text-blue-600"> Include Interval Parameter Table in PDF
-                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-bold text-emerald-700 dark:text-emerald-300">
+                        <input type="checkbox" id="pdfSeparateStationTables" checked class="rounded text-emerald-600"> Group & Sort Each Station Separately in PDF
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-bold text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" id="pdfIncludeIntervalLog" checked class="rounded text-blue-600"> Include Full Interval Parameter Table in PDF
+                    </label>
+                </div>
             </div>
 
-            <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
-                <button type="button" onclick="closePdfConfigModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800">Cancel</button>
+            <div class="flex justify-end items-center gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="closePdfConfigModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300">Cancel</button>
                 <button type="button" onclick="confirmAndGeneratePDF()" class="px-5 py-2 rounded-lg text-xs font-extrabold bg-purple-600 hover:bg-purple-500 text-white shadow-lg flex items-center gap-2">
-                    <i class="fa-solid fa-file-pdf"></i> Generate PDF
+                    <i class="fa-solid fa-file-pdf"></i> Generate PDF Report Now
                 </button>
             </div>
         </div>
@@ -909,11 +959,744 @@
     <!-- HYBRID ENGINE JAVASCRIPT (WEATHER UNDERGROUND + ECOWITT CLOUD v3)     -->
     <!-- ===================================================================== -->
     <script>
-        // ============================================================================
-        // TOAST NOTIFICATIONS & HTML ESCAPING
-        // ============================================================================
         function escapeHtml(str) {
-            return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        // ============================================================================
+        // PNG, PDF, EXCEL & CSV EXPORTS (FULL EXECUTIVE SUMMARY + 3x3 GRID + LOGS)
+        // ============================================================================
+        function openPdfConfigModal(mode, reportType, canvasId = "weatherChart", filePrefix = "Report") {
+            if (mode === "dashboard" && globalDataset.length === 0) {
+                showToast("Please fetch station data first before exporting a PDF report.", "warn");
+                return;
+            }
+            if (mode === "compare" && compResults.length === 0) {
+                showToast("Please run a comparison analysis first before exporting a PDF report.", "warn");
+                return;
+            }
+
+            pendingPdfContext = { mode, reportType, canvasId, filePrefix };
+            const graphSection = document.getElementById("pdfGraphChecklistSection");
+            const sub = document.getElementById("pdfModalSubtitle");
+
+            if (reportType === "grid") {
+                graphSection.classList.remove("hidden");
+                sub.textContent = "Checklist: Choose which parameters to plot in the 3×3 PDF Grid and which columns to include in the Station-Sorted Interval Summary Tables.";
+            } else {
+                graphSection.classList.add("hidden");
+                sub.textContent = "Configure which parameter columns and station-sorting rules to include in the Summary & Interval Tables below your selected chart.";
+            }
+
+            document.getElementById("pdfConfigModal").classList.remove("hidden");
+        }
+
+        function closePdfConfigModal() {
+            document.getElementById("pdfConfigModal").classList.add("hidden");
+        }
+
+        function togglePdfCheckboxes(cls, state) {
+            document.querySelectorAll(`.${cls}`).forEach(cb => cb.checked = state);
+        }
+
+        function getPdfUserConfig() {
+            const graphParams = [...document.querySelectorAll(".pdf-graph-chk:checked")].map(cb => cb.value);
+            const tableParams = new Set([...document.querySelectorAll(".pdf-table-chk:checked")].map(cb => cb.value));
+            return {
+                graphParams: graphParams.length > 0 ? graphParams : ["temp"],
+                tableParams: tableParams.size > 0 ? tableParams : new Set(["temp", "precipTotal"]),
+                sortField: document.getElementById("pdfSortField").value || "timeLocal",
+                sortOrder: document.getElementById("pdfSortOrder").value || "asc",
+                separateStations: document.getElementById("pdfSeparateStationTables").checked,
+                includeIntervalLog: document.getElementById("pdfIncludeIntervalLog").checked
+            };
+        }
+
+        async function confirmAndGeneratePDF() {
+            const cfg = getPdfUserConfig();
+            closePdfConfigModal();
+            if (pendingPdfContext.reportType === "single") {
+                await generateSingleChartPDF(pendingPdfContext.canvasId, pendingPdfContext.filePrefix, pendingPdfContext.mode, cfg);
+            } else if (pendingPdfContext.mode === "dashboard") {
+                await exportDashboardAllParamsPDF(cfg);
+            } else {
+                await exportComparisonAllParamsPDF(cfg);
+            }
+        }
+
+        function buildDynamicIntervalTableColumns(tableParamsSet) {
+            const cols = [{ header: "Timestamp", getter: r => r.timeLocal }];
+            if (tableParamsSet.has("temp")) {
+                cols.push({ header: "Temp Avg (°C)", getter: r => r.temp ?? "--" });
+                cols.push({ header: "Temp Max (°C)", getter: r => r.tempHigh ?? "--" });
+                cols.push({ header: "Temp Min (°C)", getter: r => r.tempLow ?? "--" });
+            }
+            if (tableParamsSet.has("dewpt")) cols.push({ header: "Dew Pt (°C)", getter: r => r.dewpt ?? "--" });
+            if (tableParamsSet.has("humidity")) cols.push({ header: "Hum (%)", getter: r => r.humidity ?? "--" });
+            if (tableParamsSet.has("precipTotal")) cols.push({ header: "Precip (mm)", getter: r => r.precipTotal ?? "0" });
+            if (tableParamsSet.has("precipRate")) cols.push({ header: "Rate (mm/h)", getter: r => r.precipRate ?? "0" });
+            if (tableParamsSet.has("windSpeed")) {
+                cols.push({ header: "Wind (km/h)", getter: r => r.windSpeed ?? "--" });
+                cols.push({ header: "Gust (km/h)", getter: r => r.windGust ?? "--" });
+            }
+            if (tableParamsSet.has("winddir")) {
+                cols.push({ header: "Wind Dir", getter: r => r.winddir !== null ? `${r.winddir}° (${degToCompass(r.winddir)})` : "--" });
+            }
+            if (tableParamsSet.has("pressure")) cols.push({ header: "Press (hPa)", getter: r => r.pressure ?? "--" });
+            if (tableParamsSet.has("uvSolar")) cols.push({ header: "UV / Solar", getter: r => `${r.uv ?? '--'} / ${r.solarRadiation ?? '--'}` });
+            return cols;
+        }
+
+        function appendIntervalTablesToPdf(doc, records, cfg, sectionLabel = "") {
+            if (!cfg.includeIntervalLog || !records || records.length === 0) return;
+
+            const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams);
+            const sortLabel = `${cfg.sortField} (${cfg.sortOrder.toUpperCase()})`;
+            const headerFill = activeSource === "ecowitt" ? [16, 185, 129] : [37, 99, 235];
+
+            if (cfg.separateStations) {
+                const stationIds = [...new Set(records.map(r => r.stationId))];
+                stationIds.forEach(stId => {
+                    const stRows = records.filter(r => r.stationId === stId);
+                    if (stRows.length === 0) return;
+                    const stName = stRows[0].stationName || stId;
+                    const sortedRows = sortRecordsArray(stRows, cfg.sortField, cfg.sortOrder);
+
+                    let yPos = doc.lastAutoTable ? doc.lastAutoTable.finalY + 9 : 25;
+                    if (yPos > 175) { doc.addPage(); yPos = 16; }
+
+                    doc.setFontSize(10);
+                    doc.setTextColor(30, 58, 138);
+                    const prefix = sectionLabel ? `[${sectionLabel}] ` : "";
+                    doc.text(`${prefix}Station Interval Log: ${stName} (${stId}) — ${sortedRows.length} Intervals (Sorted by ${sortLabel})`, 14, yPos);
+
+                    doc.autoTable({
+                        startY: yPos + 2.5,
+                        head: [dynCols.map(c => c.header)],
+                        body: sortedRows.map(r => dynCols.map(c => c.getter(r))),
+                        theme: 'striped',
+                        styles: { fontSize: 7, cellPadding: 1.5 },
+                        headStyles: { fillColor: headerFill, textColor: 255, fontStyle: 'bold' },
+                        margin: { left: 14, right: 14 }
+                    });
+                });
+            } else {
+                const sortedAll = sortRecordsArray(records, cfg.sortField, cfg.sortOrder);
+                let yPos = doc.lastAutoTable ? doc.lastAutoTable.finalY + 9 : 25;
+                if (yPos > 175) { doc.addPage(); yPos = 16; }
+
+                doc.setFontSize(10);
+                doc.setTextColor(30, 58, 138);
+                const prefix = sectionLabel ? `[${sectionLabel}] ` : "";
+                doc.text(`${prefix}Combined Station Interval Log (${sortedAll.length} Intervals — Sorted by ${sortLabel})`, 14, yPos);
+
+                doc.autoTable({
+                    startY: yPos + 2.5,
+                    head: [["Station", ...dynCols.map(c => c.header)]],
+                    body: sortedAll.map(r => [`${r.stationName} (${r.stationId})`, ...dynCols.map(c => c.getter(r))]),
+                    theme: 'striped',
+                    styles: { fontSize: 7, cellPadding: 1.5 },
+                    headStyles: { fillColor: headerFill, textColor: 255, fontStyle: 'bold' },
+                    margin: { left: 14, right: 14 }
+                });
+            }
+        }
+
+        function buildDashboardSummaryRowsFiltered(records, tableParamsSet, isMultiStationMean = false) {
+            const valid = (p) => records.map(d => d[p]).filter(v => v !== null && !isNaN(v));
+            const mean = (arr) => arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2) : "--";
+            const max = (arr) => arr.length ? Math.max(...arr).toFixed(2) : "--";
+            const min = (arr) => arr.length ? Math.min(...arr).toFixed(2) : "--";
+
+            const stationTotals = {};
+            records.forEach(r => {
+                stationTotals[r.stationId] = (stationTotals[r.stationId] || 0) + (Number(r.precipTotal) || 0);
+            });
+            const activeStCount = Object.keys(stationTotals).length || 1;
+            const rawPrecipSum = Object.values(stationTotals).reduce((a, b) => a + b, 0);
+            const precipTotalFormatted = (isMultiStationMean && activeStCount > 1)
+                ? `${(rawPrecipSum / activeStCount).toFixed(2)} mm (Areal Mean)`
+                : `${rawPrecipSum.toFixed(2)} mm`;
+
+            const rows = [];
+            if (tableParamsSet.has("temp")) rows.push(["Temperature (°C)", min(valid("tempLow")), mean(valid("temp")), max(valid("tempHigh")), "--"]);
+            if (tableParamsSet.has("dewpt")) rows.push(["Dew Point (°C)", min(valid("dewpt")), mean(valid("dewpt")), max(valid("dewpt")), "--"]);
+            if (tableParamsSet.has("humidity")) rows.push(["Relative Humidity (%)", min(valid("humidity")), mean(valid("humidity")), max(valid("humidity")), "--"]);
+            if (tableParamsSet.has("precipTotal")) rows.push(["Interval Precipitation (mm)", min(valid("precipTotal")), mean(valid("precipTotal")), max(valid("precipTotal")), precipTotalFormatted]);
+            if (tableParamsSet.has("precipRate")) rows.push(["Precipitation Rate (mm/hr)", min(valid("precipRate")), mean(valid("precipRate")), max(valid("precipRate")), "--"]);
+            if (tableParamsSet.has("windSpeed")) {
+                rows.push(["Wind Speed (km/h)", min(valid("windSpeed")), mean(valid("windSpeed")), max(valid("windSpeed")), "--"]);
+                rows.push(["Wind Gust (km/h)", min(valid("windGust")), mean(valid("windGust")), max(valid("windGust")), "--"]);
+            }
+            if (tableParamsSet.has("winddir")) {
+                const avgD = mean(valid("winddir"));
+                rows.push(["Wind Direction (°)", min(valid("winddir")), `${avgD}° (${degToCompass(Number(avgD))})`, max(valid("winddir")), "--"]);
+            }
+            if (tableParamsSet.has("pressure")) rows.push(["Barometric Pressure (hPa)", min(valid("pressure")), mean(valid("pressure")), max(valid("pressure")), "--"]);
+            if (tableParamsSet.has("uvSolar")) {
+                rows.push(["UV Index", min(valid("uv")), mean(valid("uv")), max(valid("uv")), "--"]);
+                rows.push(["Solar Radiation (W/m²)", min(valid("solarRadiation")), mean(valid("solarRadiation")), max(valid("solarRadiation")), "--"]);
+            }
+            return rows;
+        }
+
+        function appendDashboardStationSummaryTables(doc, startY, cfg) {
+            const activeStations = getSelectedStations();
+            const activeCount = [...new Set(globalDataset.map(r => r.stationId))].length || 1;
+            const isMultiStation = (activeStations.length > 1 || activeCount > 1);
+
+            if (isMultiStation && cfg.separateStations) {
+                doc.setFontSize(10.5);
+                doc.setTextColor(30, 58, 138);
+                doc.text(`1. Selected Stations Executive Summary (${activeCount} Stations Areal Mean)`, 14, startY);
+
+                doc.autoTable({
+                    startY: startY + 2.5,
+                    head: [["Meteorological Parameter", "Minimum", "Mean / Avg", "Maximum", `Areal Mean Total (÷ ${activeCount} Stns)`]],
+                    body: buildDashboardSummaryRowsFiltered(globalDataset, cfg.tableParams, true),
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 2 },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' },
+                    margin: { left: 14, right: 14 }
+                });
+
+                activeStations.forEach((st, idx) => {
+                    const stRecords = globalDataset.filter(r => r.stationId === st.id);
+                    if (stRecords.length === 0) return;
+                    let yPos = doc.lastAutoTable.finalY + 8;
+                    if (yPos > 170) { doc.addPage(); yPos = 16; }
+
+                    doc.setFontSize(10);
+                    doc.setTextColor(30, 58, 138);
+                    doc.text(`Station ${idx + 1} Summary: ${st.name} (${st.id}) — ${stRecords.length} Intervals`, 14, yPos);
+
+                    doc.autoTable({
+                        startY: yPos + 2.5,
+                        head: [["Parameter", "Minimum", "Mean / Avg", "Maximum", "Station Total"]],
+                        body: buildDashboardSummaryRowsFiltered(stRecords, cfg.tableParams, false),
+                        theme: 'grid',
+                        styles: { fontSize: 7.5, cellPadding: 1.8 },
+                        headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' },
+                        margin: { left: 14, right: 14 }
+                    });
+                });
+            } else {
+                doc.setFontSize(10.5);
+                doc.setTextColor(30, 58, 138);
+                doc.text(
+                    isMultiStation
+                        ? `1. Selected Stations Executive Summary (${activeCount} Stations Areal Mean)`
+                        : "1. Executive Parameter Summary Table (Min / Mean / Max / Total)",
+                    14,
+                    startY
+                );
+
+                doc.autoTable({
+                    startY: startY + 2.5,
+                    head: [["Meteorological Parameter", "Minimum", "Mean / Average", "Maximum", isMultiStation ? `Areal Mean Total (÷ ${activeCount} Stns)` : "Station Total"]],
+                    body: buildDashboardSummaryRowsFiltered(globalDataset, cfg.tableParams, isMultiStation),
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 2 },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' },
+                    margin: { left: 14, right: 14 }
+                });
+            }
+        }
+
+        function exportChartImage(canvasId, filePrefix) {
+            const src = document.getElementById(canvasId);
+            if (!src) return;
+            const c = document.createElement("canvas");
+            c.width = src.width + 40;
+            c.height = src.height + 88;
+            const ctx = c.getContext("2d");
+            const isDark = document.documentElement.classList.contains("dark");
+            const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud v3" : "Weather Underground";
+            const stName = document.getElementById("meta-name")?.textContent || "Sulaimani Network";
+            const startD = document.getElementById("startDate")?.value || "";
+            const endD = document.getElementById("endDate")?.value || "";
+
+            ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+            ctx.font = "bold 16px Inter, sans-serif";
+            ctx.fillText(`Meteorological Center — University of Sulaimani (${srcLabel})`, 20, 28);
+            ctx.fillStyle = isDark ? "#94a3b8" : "#475569";
+            ctx.font = "12px Inter, sans-serif";
+            ctx.fillText(`Station: ${stName} | Range: ${startD} to ${endD} | Interval: ${currentInterval.toUpperCase()} | Developed by Hawber Ata`, 20, 48);
+            ctx.drawImage(src, 20, 64);
+
+            const a = document.createElement("a");
+            a.href = c.toDataURL("image/png", 1.0);
+            a.download = `UOS_${activeSource}_${filePrefix}_${startD}_${endD}.png`;
+            a.click();
+        }
+
+        async function generateSingleChartPDF(canvasId, filePrefix, mode, cfg) {
+            const srcCanvas = document.getElementById(canvasId);
+            if (!srcCanvas) return;
+
+            const tempCanvas = document.createElement("canvas");
+            const headerHeight = 64;
+            tempCanvas.width = srcCanvas.width + 40;
+            tempCanvas.height = srcCanvas.height + headerHeight + 24;
+            const ctx = tempCanvas.getContext("2d");
+
+            const isDark = document.documentElement.classList.contains("dark");
+            const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud v3" : "Weather Underground";
+            const stName = document.getElementById("meta-name")?.textContent || "Sulaimani Network";
+            const startD = document.getElementById("startDate")?.value || "";
+            const endD = document.getElementById("endDate")?.value || "";
+
+            ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
+            ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+            ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+            ctx.font = "bold 16px Inter, sans-serif";
+            ctx.fillText(`Meteorological Center — University of Sulaimani (${srcLabel})`, 20, 28);
+            ctx.fillStyle = isDark ? "#94a3b8" : "#475569";
+            ctx.font = "12px Inter, sans-serif";
+            ctx.fillText(`Station: ${stName} | Range: ${startD} to ${endD} | Interval: ${currentInterval.toUpperCase()} | Developed by Hawber Ata`, 20, 48);
+            ctx.drawImage(srcCanvas, 20, headerHeight);
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const pageW = doc.internal.pageSize.getWidth();
+            const imgW = pageW - 24;
+            const imgH = Math.min(115, (tempCanvas.height / tempCanvas.width) * imgW);
+            doc.addImage(tempCanvas.toDataURL("image/png", 1.0), "PNG", 12, 10, imgW, imgH);
+
+            if (mode === "compare" && compResults.length >= 2) {
+                const isThree = compResults.length === 3;
+                const head = [[
+                    "Meteorological Parameter",
+                    `${compResults[0].label} (${compResults[0].start} → ${compResults[0].end})`,
+                    `${compResults[1].label} (${compResults[1].start} → ${compResults[1].end})`,
+                    ...(isThree ? [`${compResults[2].label} (${compResults[2].start} → ${compResults[2].end})`] : []),
+                    "Net Change (P1 vs P2)"
+                ]];
+                const body = getComparisonMatrixDefinitions().filter(r => cfg.tableParams.has(r.key)).map(r => {
+                    const v1 = compResults[0].stats[r.prop], v2 = compResults[1].stats[r.prop], v3 = isThree ? compResults[2].stats[r.prop] : null;
+                    let diffStr = "--";
+                    if (v1 !== null && v2 !== null && !isNaN(v1) && !isNaN(v2)) {
+                        const d = (v1 - v2).toFixed(2);
+                        diffStr = `${d >= 0 ? '+' : ''}${d} ${r.unit}`;
+                    }
+                    return [
+                        `${r.name} (${r.unit})`,
+                        `${v1 ?? '--'} ${r.unit}`,
+                        `${v2 ?? '--'} ${r.unit}`,
+                        ...(isThree ? [`${v3 ?? '--'} ${r.unit}`] : []),
+                        diffStr
+                    ];
+                });
+
+                doc.setFontSize(10);
+                doc.setTextColor(30, 58, 138);
+                doc.text("Multi-Period Parameter Summary & Net Change Matrix", 12, imgH + 17);
+                doc.autoTable({
+                    startY: imgH + 20,
+                    head,
+                    body,
+                    theme: 'grid',
+                    styles: { fontSize: 7.5, cellPadding: 1.8 },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' },
+                    margin: { left: 12, right: 12 }
+                });
+
+                if (cfg.includeIntervalLog) {
+                    compResults.forEach(p => appendIntervalTablesToPdf(doc, p.stats.rawRecords || p.stats.series, cfg, p.label));
+                }
+            } else if (globalDataset.length > 0) {
+                appendDashboardStationSummaryTables(doc, imgH + 17, cfg);
+                appendIntervalTablesToPdf(doc, globalDataset, cfg);
+            }
+
+            doc.save(`UOS_${activeSource}_${filePrefix}_${startD}_${endD}.pdf`);
+            showToast("Full PDF report exported!", "success");
+        }
+
+        async function createOffscreenChartDataUrl(type, data, options, width = 820, height = 430) {
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const bgPlugin = {
+                id: 'whiteBg',
+                beforeDraw(ch) {
+                    ch.ctx.save();
+                    ch.ctx.fillStyle = "#ffffff";
+                    ch.ctx.fillRect(0, 0, ch.width, ch.height);
+                    ch.ctx.restore();
+                }
+            };
+            const ch = new Chart(canvas.getContext("2d"), {
+                type,
+                data,
+                options: { ...options, responsive: false, animation: false, devicePixelRatio: 2 },
+                plugins: [bgPlugin]
+            });
+            ch.update();
+            const url = canvas.toDataURL("image/png", 1.0);
+            ch.destroy();
+            return url;
+        }
+
+        async function exportDashboardAllParamsPDF(cfg) {
+            const badge = document.getElementById("statusBadge");
+            const oldHtml = badge.innerHTML;
+            badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Building PDF...`;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+                const activeStations = getSelectedStations(), isMulti = activeStations.length > 1;
+                const stName = document.getElementById("meta-name")?.textContent || "Sulaimani Network";
+                const startD = document.getElementById("startDate")?.value || "", endD = document.getElementById("endDate")?.value || "";
+                const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud v3" : "Weather Underground";
+                const gridParams = cfg.graphParams;
+
+                const calcStats = (records, key) => {
+                    const vals = records.map(r => r[key]).filter(v => v !== null && !isNaN(v));
+                    if (!vals.length) return { max: "--", min: "--", avg: "--", sum: "0.00" };
+                    const max = Math.max(...vals), min = Math.min(...vals), sum = vals.reduce((a, b) => a + b, 0);
+                    return { max: max.toFixed(1), min: min.toFixed(1), avg: (sum / vals.length).toFixed(1), sum: sum.toFixed(2) };
+                };
+
+                for (let i = 0; i < gridParams.length; i++) {
+                    if (i > 0 && i % 9 === 0) doc.addPage();
+                    if (i % 9 === 0) {
+                        doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                        doc.text(`Meteorological Center — University of Sulaimani (${srcLabel})`, 12, 11);
+                        doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(71, 85, 105);
+                        doc.text(`Multi-Parameter Graphical Report (${gridParams.length} Selected) | Station: ${stName} | Period: ${startD} to ${endD} | Interval: ${currentInterval.toUpperCase()} | Developed by Hawber Ata`, 12, 16.5);
+                    }
+
+                    const param = gridParams[i], meta = PARAM_META[param] || { label: param, unit: "" }, isBar = (param === "precipTotal");
+                    let labels = [], datasets = [], statsLines = [];
+
+                    if (isMulti) {
+                        labels = [...new Set(globalDataset.map(d => d.timeLocal))].sort();
+                        let sumAllPrecip = 0, activeStCount = 0;
+                        activeStations.forEach(st => {
+                            const stData = globalDataset.filter(d => d.stationId === st.id);
+                            if (!stData.length) return;
+                            activeStCount++;
+                            const stStats = calcStats(stData, param);
+                            sumAllPrecip += parseFloat(stStats.sum);
+                            const mapObj = {}; stData.forEach(d => mapObj[d.timeLocal] = d[param]);
+                            datasets.push({
+                                label: st.name,
+                                data: labels.map(l => mapObj[l] ?? null),
+                                borderColor: st.color,
+                                backgroundColor: isBar ? st.color + "AA" : st.color + "22",
+                                borderWidth: 1.8, pointRadius: 0, tension: 0.25
+                            });
+                            statsLines.push({
+                                color: st.color,
+                                text: param === "precipTotal" ? `${st.name}: ${stStats.sum}mm` : `${st.name}: H:${stStats.max} L:${stStats.min}`
+                            });
+                        });
+                        if (param === "precipTotal" && activeStCount > 0) {
+                            statsLines.unshift({ color: "#2563eb", text: `Areal Mean: ${(sumAllPrecip / activeStCount).toFixed(2)}mm` });
+                        }
+                    } else {
+                        labels = globalDataset.map(d => d.timeLocal);
+                        const st = activeStations[0];
+                        if (param === "temp") {
+                            const hiS = calcStats(globalDataset, "tempHigh"), avS = calcStats(globalDataset, "temp"), loS = calcStats(globalDataset, "tempLow");
+                            datasets.push(
+                                { label: `Max (${hiS.max}°C)`, data: globalDataset.map(d => d.tempHigh), borderColor: "#f43f5e", borderWidth: 1.5, pointRadius: 0 },
+                                { label: `Avg (${avS.avg}°C)`, data: globalDataset.map(d => d.temp), borderColor: st.color, backgroundColor: st.color + "20", borderWidth: 2, pointRadius: 0, fill: true },
+                                { label: `Min (${loS.min}°C)`, data: globalDataset.map(d => d.tempLow), borderColor: "#06b6d4", borderWidth: 1.5, pointRadius: 0 }
+                            );
+                            statsLines = [{ color: "#f43f5e", text: `Max: ${hiS.max} °C` }, { color: st.color, text: `Avg: ${avS.avg} °C` }, { color: "#06b6d4", text: `Min: ${loS.min} °C` }];
+                        } else {
+                            const pS = calcStats(globalDataset, param);
+                            datasets.push({
+                                label: `${meta.label} (${meta.unit})`,
+                                data: globalDataset.map(d => d[param]),
+                                borderColor: st.color,
+                                backgroundColor: isBar ? "#2563eb" : st.color + "25",
+                                borderWidth: 2, pointRadius: 0, fill: !isBar
+                            });
+                            statsLines = param === "precipTotal"
+                                ? [{ color: "#2563eb", text: `Total: ${pS.sum} mm` }, { color: "#38bdf8", text: `Max: ${pS.max} mm` }]
+                                : [{ color: "#f43f5e", text: `Max: ${pS.max} ${meta.unit}` }, { color: st.color, text: `Avg: ${pS.avg} ${meta.unit}` }, { color: "#06b6d4", text: `Min: ${pS.min} ${meta.unit}` }];
+                            if (param === "windSpeed") {
+                                const gS = calcStats(globalDataset, "windGust");
+                                datasets.push({ label: `Gust (${gS.max} km/h)`, data: globalDataset.map(d => d.windGust), borderColor: "#f43f5e", borderDash: [3, 3], borderWidth: 1.3, pointRadius: 0 });
+                                statsLines.push({ color: "#f43f5e", text: `Gust: ${gS.max} km/h` });
+                            }
+                        }
+                    }
+
+                    const imgUrl = await createOffscreenChartDataUrl(isBar ? "bar" : "line", { labels, datasets }, {
+                        layout: { padding: { top: 8, right: 175, left: 6, bottom: 4 } },
+                        plugins: {
+                            title: { display: true, text: `${meta.label} (${meta.unit || 'Index'})`, color: "#0f172a", font: { size: 13, weight: "bold" } },
+                            legend: { labels: { color: "#334155", font: { size: 9, weight: "bold" }, boxWidth: 10 } },
+                            inChartStatsBoxPlugin: { forceLight: true, title: `${meta.label}`, lines: statsLines }
+                        },
+                        scales: {
+                            x: { ticks: { color: "#475569", maxTicksLimit: 6, font: { size: 8 } }, grid: { color: "rgba(15,23,42,0.07)" } },
+                            y: { ticks: { color: "#475569", font: { size: 9 } }, grid: { color: "rgba(15,23,42,0.07)" } }
+                        }
+                    });
+
+                    const slot = i % 9, col = slot % 3, row = Math.floor(slot / 3), cellW = 89, cellH = 57;
+                    const x = 12 + col * (cellW + 3), y = 21 + row * (cellH + 3);
+                    doc.setDrawColor(203, 213, 225);
+                    doc.rect(x, y, cellW, cellH);
+                    doc.addImage(imgUrl, "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+                }
+
+                doc.addPage();
+                appendDashboardStationSummaryTables(doc, 15, cfg);
+                appendIntervalTablesToPdf(doc, globalDataset, cfg);
+                doc.save(`UOS_${activeSource}_Configured_Grid_Report_${startD}_${endD}.pdf`);
+                showToast("Full 3×3 Multi-Parameter PDF exported!", "success");
+            } finally {
+                badge.innerHTML = oldHtml;
+            }
+        }
+
+        async function exportComparisonAllParamsPDF(cfg) {
+            const badge = document.getElementById("statusBadge");
+            const oldHtml = badge.innerHTML;
+            badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Building PDF...`;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+                const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud v3" : "Weather Underground";
+                const gridParams = cfg.graphParams;
+                const maxLen = Math.max(...compResults.map(r => r.stats.series.length), 1);
+                const longestPeriod = compResults.find(r => r.stats.series.length === maxLen) || compResults[0];
+                const labels = longestPeriod.stats.series.map((item, idx) => {
+                    if (item.timeLocal.length === 7) {
+                        const mNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                        return mNames[parseInt(item.timeLocal.slice(5, 7), 10) - 1] || `M${idx + 1}`;
+                    }
+                    return item.timeLocal.slice(5);
+                });
+
+                for (let i = 0; i < gridParams.length; i++) {
+                    if (i > 0 && i % 9 === 0) doc.addPage();
+                    if (i % 9 === 0) {
+                        doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                        doc.text(`Meteorological Center — University of Sulaimani • Comparison Suite (${srcLabel})`, 12, 11);
+                        doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(71, 85, 105);
+                        doc.text(`Periods: ${compResults.map(p => `${p.label} (${p.start}→${p.end})`).join(" vs ")} | Developed by Hawber Ata`, 12, 16.5);
+                    }
+
+                    const param = gridParams[i], meta = PARAM_META[param] || { label: param, unit: "" }, isBar = (param === "precipTotal");
+                    let statsLines = [];
+                    const datasets = compResults.map(p => {
+                        const sVals = p.stats.series.map(x => x[param]).filter(v => v !== null && !isNaN(v));
+                        const sMax = sVals.length ? Math.max(...sVals).toFixed(1) : "--", sMin = sVals.length ? Math.min(...sVals).toFixed(1) : "--";
+                        statsLines.push({ color: p.color, text: param === "precipTotal" ? `${p.label}: ${p.stats.precipTotal}mm` : `${p.label}: H:${sMax} L:${sMin}` });
+                        return {
+                            label: p.label,
+                            data: p.stats.series.map(x => x[param]),
+                            borderColor: p.color,
+                            backgroundColor: isBar ? p.color + "BB" : p.color + "22",
+                            borderWidth: 2, pointRadius: 0, tension: 0.25, fill: !isBar
+                        };
+                    });
+
+                    const imgUrl = await createOffscreenChartDataUrl(isBar ? "bar" : "line", { labels, datasets }, {
+                        layout: { padding: { top: 8, right: 175, left: 6, bottom: 4 } },
+                        plugins: {
+                            title: { display: true, text: `${meta.label} (${meta.unit || 'Index'})`, color: "#0f172a", font: { size: 13, weight: "bold" } },
+                            legend: { labels: { color: "#334155", font: { size: 9, weight: "bold" }, boxWidth: 10 } },
+                            inChartStatsBoxPlugin: { forceLight: true, title: `${meta.label}`, lines: statsLines }
+                        },
+                        scales: {
+                            x: { ticks: { color: "#475569", maxTicksLimit: 6, font: { size: 8 } }, grid: { color: "rgba(15,23,42,0.07)" } },
+                            y: { ticks: { color: "#475569", font: { size: 9 } }, grid: { color: "rgba(15,23,42,0.07)" } }
+                        }
+                    });
+
+                    const slot = i % 9, col = slot % 3, row = Math.floor(slot / 3), cellW = 89, cellH = 57;
+                    const x = 12 + col * (cellW + 3), y = 21 + row * (cellH + 3);
+                    doc.setDrawColor(203, 213, 225);
+                    doc.rect(x, y, cellW, cellH);
+                    doc.addImage(imgUrl, "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+                }
+
+                doc.addPage();
+                doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(30, 58, 138);
+                doc.text("1. Multi-Period Parameter Comparison Matrix & Deltas", 14, 15);
+                const isThree = compResults.length === 3;
+                const head = [[
+                    "Meteorological Parameter",
+                    `${compResults[0].label} (${compResults[0].start} → ${compResults[0].end})`,
+                    `${compResults[1].label} (${compResults[1].start} → ${compResults[1].end})`,
+                    ...(isThree ? [`${compResults[2].label} (${compResults[2].start} → ${compResults[2].end})`] : []),
+                    "Net Change (P1 vs P2)"
+                ]];
+                const body = getComparisonMatrixDefinitions().filter(r => cfg.tableParams.has(r.key)).map(r => {
+                    const v1 = compResults[0].stats[r.prop], v2 = compResults[1].stats[r.prop], v3 = isThree ? compResults[2].stats[r.prop] : null;
+                    let diffStr = "--";
+                    if (v1 !== null && v2 !== null && !isNaN(v1) && !isNaN(v2)) {
+                        const d = (v1 - v2).toFixed(2);
+                        diffStr = `${d >= 0 ? '+' : ''}${d} ${r.unit}`;
+                    }
+                    return [`${r.name} (${r.unit})`, `${v1 ?? '--'} ${r.unit}`, `${v2 ?? '--'} ${r.unit}`, ...(isThree ? [`${v3 ?? '--'} ${r.unit}`] : []), diffStr];
+                });
+
+                doc.autoTable({
+                    startY: 19,
+                    head,
+                    body,
+                    theme: 'grid',
+                    styles: { fontSize: 8.5, cellPadding: 2.2 },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' },
+                    margin: { left: 14, right: 14 }
+                });
+
+                if (cfg.includeIntervalLog) {
+                    compResults.forEach(p => appendIntervalTablesToPdf(doc, p.stats.rawRecords || p.stats.series, cfg, p.label));
+                }
+
+                doc.save(`UOS_${activeSource}_Comparison_Configured_Report.pdf`);
+                showToast("Full Comparison 3×3 PDF exported!", "success");
+            } finally {
+                badge.innerHTML = oldHtml;
+            }
+        }
+
+        function exportToExcel() {
+            if (globalDataset.length === 0) {
+                showToast("No weather data loaded to export.", "warn");
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const start = document.getElementById("startDate").value;
+            const end = document.getElementById("endDate").value;
+            const activeStations = getSelectedStations();
+            const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud API v3" : "Weather Underground";
+
+            const summaryRows = [
+                [`Meteorological Center — University of Sulaimani (${srcLabel})`],
+                ["Developed by Hawber Ata — Dept. of Earth Sciences & Petroleum"],
+                ["Date Range", `${start} to ${end}`, "Sampling Interval", currentInterval.toUpperCase()],
+                [],
+                ["Station ID / MAC", "Station Name", "Intervals", "Mean Temp (°C)", "Max Temp (°C)", "Min Temp (°C)", "Mean Dew Point (°C)", "Mean Humidity (%)", "Total Precip (mm)", "Max Precip Rate (mm/h)", "Mean Wind (km/h)", "Max Gust (km/h)", "Mean Pressure (hPa)", "Max UV", "Peak Solar (W/m²)"]
+            ];
+
+            let activeStCount = 0;
+            activeStations.forEach(st => {
+                const recs = globalDataset.filter(r => r.stationId === st.id);
+                if (recs.length === 0) return;
+                activeStCount++;
+                const s = computePeriodSummary(recs, false);
+                summaryRows.push([
+                    st.id, st.name, s.count, s.tempAvg, s.tempMax, s.tempMin, s.dewAvg,
+                    s.humAvg, s.precipTotal, s.precipRateMax, s.windAvg, s.windMaxGust,
+                    s.pressAvg, s.uvMax, s.solarMax
+                ]);
+            });
+
+            if (activeStCount > 1) {
+                const arealStats = computePeriodSummary(globalDataset, true);
+                summaryRows.push([]);
+                summaryRows.push([
+                    "AREAL_MEAN", `Selected Stations Areal Mean (${activeStCount} Stations)`, arealStats.count,
+                    arealStats.tempAvg, arealStats.tempMax, arealStats.tempMin, arealStats.dewAvg,
+                    arealStats.humAvg, arealStats.precipTotal, arealStats.precipRateMax,
+                    arealStats.windAvg, arealStats.windMaxGust, arealStats.pressAvg,
+                    arealStats.uvMax, arealStats.solarMax
+                ]);
+            }
+
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), "Executive Summary");
+
+            const logRows = globalDataset.map(r => ({
+                "Timestamp": r.timeLocal,
+                "Station ID / MAC": r.stationId,
+                "Station Name": r.stationName,
+                "Temp Avg (°C)": r.temp,
+                "Temp Max (°C)": r.tempHigh,
+                "Temp Min (°C)": r.tempLow,
+                "Dew Point (°C)": r.dewpt,
+                "Humidity (%)": r.humidity,
+                "Interval Precip (mm)": r.precipTotal,
+                "Precip Rate (mm/hr)": r.precipRate,
+                "Wind Speed (km/h)": r.windSpeed,
+                "Wind Gust (km/h)": r.windGust,
+                "Wind Dir (°)": r.winddir,
+                "Wind Sector": degToCompass(r.winddir),
+                "Pressure (hPa)": r.pressure,
+                "UV Index": r.uv,
+                "Solar Radiation (W/m²)": r.solarRadiation
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows), "Complete Telemetry Log");
+
+            XLSX.writeFile(wb, `UOS_${activeSource}_Weather_Report_${currentInterval}_${start}_to_${end}.xlsx`);
+            showToast("Multi-sheet Excel workbook exported!", "success");
+        }
+
+        function exportComparisonExcel() {
+            if (compResults.length === 0) {
+                showToast("Please run a comparison first before exporting.", "warn");
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const isThree = compResults.length === 3;
+            const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud API v3" : "Weather Underground";
+
+            const matrixAoA = [
+                [`University of Sulaimani — Multi-Period Climatic Comparison Report (${srcLabel})`],
+                ["Developed by Hawber Ata — Department of Earth Sciences & Petroleum"],
+                [],
+                [
+                    "Parameter",
+                    `${compResults[0].label} (${compResults[0].start} to ${compResults[0].end})`,
+                    `${compResults[1].label} (${compResults[1].start} to ${compResults[1].end})`,
+                    ...(isThree ? [`${compResults[2].label} (${compResults[2].start} to ${compResults[2].end})`] : []),
+                    "Delta (Period 1 - Period 2)"
+                ]
+            ];
+
+            getComparisonMatrixDefinitions().forEach(r => {
+                const v1 = compResults[0].stats[r.prop];
+                const v2 = compResults[1].stats[r.prop];
+                const v3 = isThree ? compResults[2].stats[r.prop] : null;
+                const delta = (v1 !== null && v2 !== null && !isNaN(v1) && !isNaN(v2)) ? Number((v1 - v2).toFixed(2)) : "";
+                matrixAoA.push([`${r.name} (${r.unit})`, v1, v2, ...(isThree ? [v3] : []), delta]);
+            });
+
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(matrixAoA), "Comparison Matrix");
+
+            compResults.forEach((p, idx) => {
+                const sheetName = `P${idx + 1}_${p.label.replace(/[^a-zA-Z0-9]/g, "_")}`.slice(0, 28);
+                const rows = p.stats.series.map(r => ({
+                    "Interval Timestamp": r.timeLocal,
+                    "Temp Avg (°C)": r.temp,
+                    "Temp Max (°C)": r.tempHigh,
+                    "Temp Min (°C)": r.tempLow,
+                    "Precip (mm)": r.precipTotal,
+                    "Precip Rate (mm/h)": r.precipRate,
+                    "Humidity (%)": r.humidity,
+                    "Dew Point (°C)": r.dewpt,
+                    "Wind Speed (km/h)": r.windSpeed,
+                    "Wind Gust (km/h)": r.windGust,
+                    "Wind Dir (°)": r.winddir,
+                    "Pressure (hPa)": r.pressure,
+                    "UV Index": r.uv,
+                    "Solar Radiation (W/m²)": r.solarRadiation
+                }));
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), sheetName);
+            });
+
+            XLSX.writeFile(wb, `UOS_${activeSource}_Climatic_Comparison_${compResults.map(p => p.label).join("_vs_")}.xlsx`);
+            showToast("Multi-sheet Comparison Excel exported!", "success");
         }
 
         function showToast(message, type = "info") {
@@ -1147,7 +1930,8 @@
             { id: "I90583621", name: "UOS - Bakrajo",    lat: 35.54, lon: 45.36, color: "#f59e0b" },
             { id: "I90583618", name: "UOS - Old Campus", lat: 35.57, lon: 45.44, color: "#ec4899" }
         ];
-        let wuStations = JSON.parse(localStorage.getItem("uos_stations")) || [...DEFAULT_WU_STATIONS];
+        const savedWuList = JSON.parse(localStorage.getItem("uos_stations") || "null");
+        let wuStations = (Array.isArray(savedWuList) && savedWuList.length > 0) ? savedWuList : [...DEFAULT_WU_STATIONS];
         let wuSelectedIds = new Set([wuStations[0].id]);
         let wuCompSelectedIds = new Set([wuStations[0].id]);
 
@@ -1162,7 +1946,8 @@
             { id: "DEMO_MAC_3", name: "UOS - Bakrajo (Ecowitt Demo)",    lat: 35.54, lon: 45.36, color: "#f59e0b" },
             { id: "DEMO_MAC_4", name: "UOS - Old Campus (Ecowitt Demo)", lat: 35.57, lon: 45.44, color: "#ec4899" }
         ];
-        let ecoStations = JSON.parse(localStorage.getItem("uos_eco_stations")) || [...DEFAULT_ECO_STATIONS];
+        const savedEcoList = JSON.parse(localStorage.getItem("uos_eco_stations") || "null");
+        let ecoStations = (Array.isArray(savedEcoList) && savedEcoList.length > 0) ? savedEcoList : [...DEFAULT_ECO_STATIONS];
         let ecoSelectedIds = new Set([ecoStations[0].id]);
         let ecoCompSelectedIds = new Set([ecoStations[0].id]);
 
@@ -2648,138 +3433,6 @@
                 tr.innerHTML = `<td class="p-3 font-bold">${r.name} (${r.unit})</td><td class="p-3 font-extrabold text-blue-600">${v1 ?? '--'}</td><td class="p-3 font-extrabold text-amber-600">${v2 ?? '--'}</td>${isThree ? `<td class="p-3 font-extrabold text-emerald-600">${v3 ?? '--'}</td>` : ''}<td class="p-3 font-mono font-bold">${diff}</td>`;
                 tbody.appendChild(tr);
             });
-        }
-
-        // ============================================================================
-        // PNG, PDF, EXCEL & CSV EXPORTS
-        // ============================================================================
-        function openPdfConfigModal(mode, reportType, canvasId = "weatherChart", filePrefix = "Report") {
-            if (mode === "dashboard" && globalDataset.length === 0) { showToast("Fetch data first before exporting PDF.", "warn"); return; }
-            if (mode === "compare" && compResults.length === 0) { showToast("Run a comparison first before exporting PDF.", "warn"); return; }
-            pendingPdfContext = { mode, reportType, canvasId, filePrefix };
-            document.getElementById("pdfGraphChecklistSection").classList.toggle("hidden", reportType !== "grid");
-            document.getElementById("pdfConfigModal").classList.remove("hidden");
-        }
-        function closePdfConfigModal() { document.getElementById("pdfConfigModal").classList.add("hidden"); }
-        function togglePdfCheckboxes(cls, state) { document.querySelectorAll(`.${cls}`).forEach(cb => cb.checked = state); }
-
-        function getPdfUserConfig() {
-            const g = [...document.querySelectorAll(".pdf-graph-chk:checked")].map(c => c.value);
-            return {
-                graphParams: g.length ? g : ["temp"],
-                sortField: document.getElementById("pdfSortField").value || "timeLocal",
-                sortOrder: document.getElementById("pdfSortOrder").value || "asc",
-                includeIntervalLog: document.getElementById("pdfIncludeIntervalLog").checked
-            };
-        }
-
-        async function confirmAndGeneratePDF() {
-            const cfg = getPdfUserConfig();
-            closePdfConfigModal();
-            if (pendingPdfContext.reportType === "single") await generateSingleChartPDF(pendingPdfContext.canvasId, pendingPdfContext.filePrefix, pendingPdfContext.mode, cfg);
-            else await exportGridPDF(pendingPdfContext.mode, cfg);
-        }
-
-        function exportChartImage(canvasId, filePrefix) {
-            const src = document.getElementById(canvasId);
-            if (!src) return;
-            const c = document.createElement("canvas");
-            c.width = src.width + 40; c.height = src.height + 88;
-            const ctx = c.getContext("2d"), isDark = document.documentElement.classList.contains("dark");
-            ctx.fillStyle = isDark ? "#0f172a" : "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
-            ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a"; ctx.font = "bold 16px Inter, sans-serif";
-            ctx.fillText(`Meteorological Center — University of Sulaimani (${activeSource === 'ecowitt' ? 'Ecowitt v3' : 'Weather Underground'})`, 20, 28);
-            ctx.fillStyle = isDark ? "#94a3b8" : "#475569"; ctx.font = "12px Inter, sans-serif";
-            ctx.fillText(`Range: ${document.getElementById("startDate").value} to ${document.getElementById("endDate").value} | Developed by Hawber Ata`, 20, 48);
-            ctx.drawImage(src, 20, 64);
-            const a = document.createElement("a"); a.href = c.toDataURL("image/png", 1.0); a.download = `UOS_${activeSource}_${filePrefix}.png`; a.click();
-        }
-
-        async function generateSingleChartPDF(canvasId, filePrefix, mode, cfg) {
-            const src = document.getElementById(canvasId);
-            if (!src) return;
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-            doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
-            doc.text(`Meteorological Center — University of Sulaimani (${activeSource === 'ecowitt' ? 'Ecowitt Cloud v3' : 'Weather Underground'})`, 14, 12);
-            const imgW = doc.internal.pageSize.getWidth() - 28, imgH = Math.min(115, (src.height / src.width) * imgW);
-            doc.addImage(src.toDataURL("image/png", 1.0), "PNG", 14, 16, imgW, imgH);
-            appendSummaryAndLogsToPdf(doc, mode, cfg, imgH + 22);
-            doc.save(`UOS_${activeSource}_${filePrefix}.pdf`);
-            showToast("PDF report exported!", "success");
-        }
-
-        async function createOffscreenChartDataUrl(type, data, options) {
-            const canvas = document.createElement("canvas"); canvas.width = 820; canvas.height = 430;
-            const bgPlugin = { id: 'whiteBg', beforeDraw(ch) { ch.ctx.save(); ch.ctx.fillStyle = "#ffffff"; ch.ctx.fillRect(0, 0, ch.width, ch.height); ch.ctx.restore(); } };
-            const ch = new Chart(canvas.getContext("2d"), { type, data, options: { ...options, responsive: false, animation: false, devicePixelRatio: 2 }, plugins: [bgPlugin] });
-            ch.update(); const url = canvas.toDataURL("image/png", 1.0); ch.destroy(); return url;
-        }
-
-        async function exportGridPDF(mode, cfg) {
-            const { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-            const params = cfg.graphParams, activeStations = getSelectedStations();
-            for (let i = 0; i < params.length; i++) {
-                if (i > 0 && i % 9 === 0) doc.addPage();
-                if (i % 9 === 0) {
-                    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
-                    doc.text(`Meteorological Center — University of Sulaimani (${activeSource === 'ecowitt' ? 'Ecowitt v3' : 'Weather Underground'})`, 12, 11);
-                }
-                const param = params[i], meta = PARAM_META[param] || { label: param, unit: "" }, isBar = (param === "precipTotal");
-                let labels = [], datasets = [];
-                if (mode === "compare") {
-                    labels = compResults[0].stats.series.map(x => x.timeLocal.slice(5));
-                    datasets = compResults.map(p => ({ label: p.label, data: p.stats.series.map(x => x[param]), borderColor: p.color, backgroundColor: p.color + "88", borderWidth: 2, pointRadius: 0 }));
-                } else {
-                    labels = [...new Set(globalDataset.map(d => d.timeLocal))].sort();
-                    activeStations.forEach(st => {
-                        const m = {}; globalDataset.filter(d => d.stationId === st.id).forEach(d => m[d.timeLocal] = d[param]);
-                        datasets.push({ label: st.name, data: labels.map(l => m[l] ?? null), borderColor: st.color, backgroundColor: st.color + "88", borderWidth: 1.8, pointRadius: 0 });
-                    });
-                }
-                const url = await createOffscreenChartDataUrl(isBar ? "bar" : "line", { labels, datasets }, {
-                    plugins: { title: { display: true, text: `${meta.label} (${meta.unit})`, color: "#0f172a" }, legend: { labels: { font: { size: 9 } } } },
-                    scales: { x: { ticks: { maxTicksLimit: 6, font: { size: 8 } } } }
-                });
-                const slot = i % 9, col = slot % 3, row = Math.floor(slot / 3);
-                doc.addImage(url, "PNG", 12 + col * 92, 18 + row * 60, 89, 57);
-            }
-            doc.addPage();
-            appendSummaryAndLogsToPdf(doc, mode, cfg, 16);
-            doc.save(`UOS_${activeSource}_3x3_Report.pdf`);
-            showToast("3×3 Multi-Parameter PDF exported!", "success");
-        }
-
-        function appendSummaryAndLogsToPdf(doc, mode, cfg, startY) {
-            if (mode === "dashboard" && globalDataset.length > 0 && cfg.includeIntervalLog) {
-                const head = [["Timestamp", "Station", "Temp (°C)", "Hum (%)", "Precip (mm)", "Wind (km/h)", "Press (hPa)"]];
-                const rows = sortRecordsArray(globalDataset, cfg.sortField, cfg.sortOrder).slice(0, 200).map(r => [r.timeLocal, r.stationName, r.temp ?? "--", r.humidity ?? "--", r.precipTotal ?? "0", r.windSpeed ?? "--", r.pressure ?? "--"]);
-                doc.autoTable({ startY, head, body: rows, theme: 'striped', styles: { fontSize: 7.5 }, headStyles: { fillColor: activeSource === 'ecowitt' ? [16, 185, 129] : [30, 58, 138] } });
-            } else if (mode === "compare" && compResults.length >= 2) {
-                const isThree = compResults.length === 3;
-                const head = [["Parameter", compResults[0].label, compResults[1].label, ...(isThree ? [compResults[2].label] : [])]];
-                const body = getComparisonMatrixDefinitions().map(r => [`${r.name} (${r.unit})`, compResults[0].stats[r.prop] ?? "--", compResults[1].stats[r.prop] ?? "--", ...(isThree ? [compResults[2].stats[r.prop] ?? "--"] : [])]);
-                doc.autoTable({ startY, head, body, theme: 'grid', styles: { fontSize: 8 }, headStyles: { fillColor: [30, 58, 138] } });
-            }
-        }
-
-        function exportToExcel() {
-            if (globalDataset.length === 0) { showToast("No data loaded to export.", "warn"); return; }
-            const wb = XLSX.utils.book_new();
-            const logRows = globalDataset.map(r => ({ "Timestamp": r.timeLocal, "ID/MAC": r.stationId, "Station": r.stationName, "Temp Avg (°C)": r.temp, "Temp Max (°C)": r.tempHigh, "Temp Min (°C)": r.tempLow, "Dew Point (°C)": r.dewpt, "Humidity (%)": r.humidity, "Precip (mm)": r.precipTotal, "Rate (mm/h)": r.precipRate, "Wind (km/h)": r.windSpeed, "Gust (km/h)": r.windGust, "Dir (°)": r.winddir, "Pressure (hPa)": r.pressure, "UV": r.uv, "Solar (W/m²)": r.solarRadiation }));
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows), "Telemetry Log");
-            XLSX.writeFile(wb, `UOS_${activeSource}_${currentInterval}_${document.getElementById("startDate").value}.xlsx`);
-            showToast("Excel file exported!", "success");
-        }
-
-        function exportComparisonExcel() {
-            if (compResults.length === 0) { showToast("Run a comparison first.", "warn"); return; }
-            const wb = XLSX.utils.book_new(), isThree = compResults.length === 3;
-            const aoa = [["Parameter", compResults[0].label, compResults[1].label, ...(isThree ? [compResults[2].label] : [])]];
-            getComparisonMatrixDefinitions().forEach(r => aoa.push([`${r.name} (${r.unit})`, compResults[0].stats[r.prop], compResults[1].stats[r.prop], ...(isThree ? [compResults[2].stats[r.prop]] : [])]));
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Comparison Matrix");
-            XLSX.writeFile(wb, `UOS_${activeSource}_Comparison.xlsx`);
-            showToast("Comparison Excel exported!", "success");
         }
 
         function exportToCSV() {
