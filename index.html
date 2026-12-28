@@ -115,6 +115,9 @@
                     <button onclick="switchMainView('compare')" id="nav-compare" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700/60 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-scale-balanced text-indigo-500 dark:text-indigo-400"></i> <span data-i18n="navCompare">Compare Years / Periods</span>
                     </button>
+                    <button onclick="switchMainView('offline')" id="nav-offline" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700/60 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel text-emerald-600 dark:text-emerald-400"></i> <span data-i18n="navOffline">Offline CSV / Excel</span>
+                    </button>
                 </div>
 
                 <!-- Live Stream Toggle -->
@@ -672,6 +675,384 @@
     </section>
 
     <!-- ===================================================================== -->
+    <!-- VIEW 3: OFFLINE CSV / EXCEL MULTI-STATION ANALYZER (FULL PARITY)      -->
+    <!-- ===================================================================== -->
+    <section id="offlineView" class="max-w-7xl mx-auto w-full px-4 md:px-6 py-5 flex-1 space-y-5 hidden">
+
+        <!-- TOP UPLOAD, AUTO-DETECT & CONTROLS PANEL -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div>
+                    <h2 class="text-base md:text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                        <span data-i18n="offTitle">Offline CSV / Excel Multi-Station Analyzer</span>
+                    </h2>
+                    <p data-i18n="offSub" class="text-xs text-slate-500 dark:text-slate-400">
+                        Auto-detects header rows, dates, units, intervals &amp; stations from older or external Excel (.xlsx/.xls) and CSV files — full PDF, Excel, Wind Rose &amp; comparison parity offline.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <label for="offlineFileInput" class="cursor-pointer px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-lg shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-upload"></i> <span data-i18n="offAddFiles">Add Excel / CSV File(s)</span>
+                    </label>
+                    <input type="file" id="offlineFileInput" accept=".csv,.xlsx,.xls" multiple class="hidden" onchange="offlineHandleFileInput(event)">
+
+                    <button type="button" onclick="offlineLoadSampleDatasets()" class="px-3 py-2 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-300 border border-blue-500/30 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-flask"></i> <span data-i18n="offLoadSample">Load 2 Sample Stations</span>
+                    </button>
+
+                    <button type="button" onclick="offlineClearAll()" class="px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i> <span data-i18n="offClearAll">Clear All</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- DRAG & DROP ZONE -->
+            <div id="offlineDropZone"
+                 ondragover="offlineDragOver(event)"
+                 ondragleave="offlineDragLeave(event)"
+                 ondrop="offlineDropFiles(event)"
+                 onclick="document.getElementById('offlineFileInput').click()"
+                 class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-400 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/70 dark:bg-slate-800/30">
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-600 dark:text-emerald-400"></i>
+                    <div class="text-left">
+                        <div class="font-extrabold text-slate-800 dark:text-white" data-i18n="offDropTitle">
+                            Drag &amp; drop one or multiple .xlsx, .xls, or .csv files here (or click to browse)
+                        </div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Smart auto-detector skips metadata rows, parses Excel serial/ISO/DD-MM dates, converts °F/mph/in/inHg to metric, splits multi-station files, and keeps custom sensor columns.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOADED STATIONS / DATASETS CARDS -->
+            <div id="offlineDatasetsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+            <!-- ANALYSIS CONTROLS BAR -->
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-3">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-chart-line text-blue-600 mr-1"></i> <span data-i18n="offParam1">Primary Parameter</span>
+                    </label>
+                    <select id="offlineParamPrimary" onchange="offlineRenderAll()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold"></select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-layer-group text-purple-600 mr-1"></i> <span data-i18n="offParam2">2nd Param (Right Axis)</span>
+                    </label>
+                    <select id="offlineParamSecondary" onchange="offlineRenderCharts()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold">
+                        <option value="">None (Single Axis)</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-stopwatch text-emerald-600 mr-1"></i> <span data-i18n="offResample">Resample Interval</span>
+                    </label>
+                    <select id="offlineResampleInterval" onchange="offlineRenderAll()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold">
+                        <option value="raw">Original (Native)</option>
+                        <option value="5min">5-Min Resample</option>
+                        <option value="hourly">1-Hour Resample</option>
+                        <option value="daily">Daily Resample</option>
+                        <option value="weekly">Weekly Resample</option>
+                        <option value="monthly">Monthly Resample</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-timeline text-amber-600 mr-1"></i> <span data-i18n="offAlign">X-Axis Time Alignment</span>
+                    </label>
+                    <select id="offlineAlignMode" onchange="offlineRenderCharts()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold">
+                        <option value="calendar">Actual Calendar Dates (Shared Timeline)</option>
+                        <option value="relative">Relative Overlay (Step 1, 2, 3… Different Periods)</option>
+                        <option value="monthday">Month-Day Overlay (MM-DD Across Years)</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-chart-column text-indigo-600 mr-1"></i> <span data-i18n="offStyle">Chart Style</span>
+                    </label>
+                    <select id="offlineChartType" onchange="offlineRenderCharts()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold">
+                        <option value="auto">Auto (Bar for Rain, Line for Others)</option>
+                        <option value="line">Line Graph</option>
+                        <option value="bar">Bar Chart</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- OPTIONAL DATE FILTER & EXPORT BUTTONS -->
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-end gap-3">
+                <div class="flex flex-wrap items-end gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Filter Start Date (Optional)</label>
+                        <input type="date" id="offlineFilterStart" onchange="offlineRenderAll()" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Filter End Date (Optional)</label>
+                        <input type="date" id="offlineFilterEnd" onchange="offlineRenderAll()" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+                    </div>
+                    <button type="button" onclick="offlineClearDateFilter()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-xs font-bold">
+                        Reset Filter
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="offlineExportExcel()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel"></i> <span data-i18n="exportExcel">Export Excel (.xlsx)</span>
+                    </button>
+                    <button type="button" onclick="offlineExportCSV()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1">
+                        <i class="fa-solid fa-file-csv text-emerald-600"></i> CSV
+                    </button>
+                    <button type="button" onclick="openPdfConfigModal('offline', 'grid')" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold shadow transition flex items-center gap-1">
+                        <i class="fa-solid fa-table-cells"></i> <span data-i18n="allParamsPdf">All-Params 3×3 PDF</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8 SUMMARY KPI CARDS (FULL PARITY WITH ONLINE DASHBOARD) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex justify-between"><span data-i18n="kpiTemp">Temp (Avg)</span><i class="fa-solid fa-temperature-half text-orange-500"></i></div>
+                <div id="off-kpi-temp" class="text-xl font-extrabold mt-1">-- °C</div>
+                <div id="off-kpi-temp-minmax" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5"><span class="text-rose-500">H: --°</span> • <span class="text-cyan-600">L: --°</span></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex justify-between"><span data-i18n="kpiDew">Dew Point</span><i class="fa-solid fa-temperature-arrow-down text-cyan-500"></i></div>
+                <div id="off-kpi-dew" class="text-xl font-extrabold mt-1">-- °C</div>
+                <div id="off-kpi-dew-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Max: -- °C</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex justify-between"><span data-i18n="kpiHum">Humidity</span><i class="fa-solid fa-droplet text-sky-500"></i></div>
+                <div id="off-kpi-hum" class="text-xl font-extrabold mt-1">-- %</div>
+                <div id="off-kpi-hum-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Range: --%</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex justify-between"><span id="off-kpi-precip-title" data-i18n="kpiPrecip">Precipitation</span><i class="fa-solid fa-cloud-showers-heavy text-blue-500"></i></div>
+                <div id="off-kpi-precip" class="text-xl font-extrabold mt-1 text-blue-600 dark:text-blue-400">-- mm</div>
+                <div id="off-kpi-precip-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Max Rate: -- mm/h</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex justify-between"><span data-i18n="kpiWind">Wind Speed</span><i class="fa-solid fa-wind text-teal-500"></i></div>
+                <div id="off-kpi-wind" class="text-xl font-extrabold mt-1">-- km/h</div>
+                <div id="off-kpi-wind-sub" class="text-[11px] text-rose-500 font-semibold mt-0.5">Max Gust: -- km/h</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex justify-between"><span data-i18n="kpiWindDir">Mean Wind Dir</span><i class="fa-regular fa-compass text-indigo-500"></i></div>
+                <div id="off-kpi-winddir" class="text-xl font-extrabold mt-1">--°</div>
+                <div id="off-kpi-winddir-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Sector: --</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex justify-between"><span data-i18n="kpiPress">Pressure</span><i class="fa-solid fa-gauge-high text-purple-500"></i></div>
+                <div id="off-kpi-press" class="text-xl font-extrabold mt-1">-- hPa</div>
+                <div id="off-kpi-press-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Mean Baro</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex justify-between"><span data-i18n="kpiUv">Max UV / Solar</span><i class="fa-solid fa-sun text-amber-500"></i></div>
+                <div id="off-kpi-uv" class="text-xl font-extrabold mt-1">UV: --</div>
+                <div id="off-kpi-solar-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Peak: -- W/m²</div>
+            </div>
+        </div>
+
+        <!-- MAIN TIME-SERIES GRAPH + WIND ROSE / SUMMARY BARS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm flex flex-col justify-between">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <div>
+                        <h3 id="offlineMainChartTitle" class="text-base font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-chart-area text-emerald-600"></i> Offline Parameter Time-Series
+                        </h3>
+                        <p id="offlineMainChartSub" class="text-xs text-slate-500 dark:text-slate-400">
+                            Upload one or more CSV/Excel files to visualize and compare datasets
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="offlineExportPNG('offlineMainChart', 'Offline_TimeSeries')" class="px-2.5 py-1.5 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-camera"></i> PNG
+                        </button>
+                        <button type="button" onclick="openPdfConfigModal('offline', 'single', 'offlineMainChart', 'Offline_Single_Report')" class="px-2.5 py-1.5 bg-rose-600/15 hover:bg-rose-600/25 text-rose-700 dark:text-rose-400 border border-rose-500/30 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-file-pdf"></i> <span data-i18n="currentPdf">Current PDF</span>
+                        </button>
+                        <button type="button" onclick="openPdfConfigModal('offline', 'grid')" class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold shadow transition flex items-center gap-1">
+                            <i class="fa-solid fa-table-cells"></i> <span data-i18n="allParamsPdf">All-Params 3×3 PDF</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="relative w-full h-[390px]">
+                    <canvas id="offlineMainChart"></canvas>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-1 gap-2">
+                        <h3 class="text-base font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-compass text-teal-600"></i> <span id="offlineSideTitle">Station Summary Bars</span>
+                        </h3>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="offlineExportPNG('offlineSideChart', 'Offline_SideChart')" class="px-2 py-1 bg-teal-600/15 hover:bg-teal-600/25 text-teal-700 dark:text-teal-400 border border-teal-500/30 rounded-lg text-[11px] font-bold transition">
+                                <i class="fa-solid fa-camera"></i>
+                            </button>
+                            <button type="button" onclick="openPdfConfigModal('offline', 'single', 'offlineSideChart', 'Offline_WindRose_Bars')" class="px-2 py-1 bg-rose-600/15 hover:bg-rose-600/25 text-rose-700 dark:text-rose-400 border border-rose-500/30 rounded-lg text-[11px] font-bold transition">
+                                <i class="fa-solid fa-file-pdf"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center mb-2 gap-2">
+                        <p id="offlineSideSub" class="text-xs text-slate-500 dark:text-slate-400">Min / Mean / Max comparison</p>
+                        <div class="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] flex-shrink-0">
+                            <button type="button" id="offSideBtn-bar" onclick="offlineSetSideMode('bar')" class="active-btn px-2 py-0.5 rounded-md font-bold transition">Bars</button>
+                            <button type="button" id="offSideBtn-wind" onclick="offlineSetSideMode('wind')" class="px-2 py-0.5 rounded-md font-bold text-slate-600 dark:text-slate-300 transition">Wind Rose</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative w-full h-[300px] flex items-center justify-center">
+                    <canvas id="offlineSideChart"></canvas>
+                </div>
+                <div id="offlineSideFooter" class="mt-3 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-800">
+                    Load 1 or more stations/files to analyze
+                </div>
+            </div>
+        </div>
+
+        <!-- STATISTICAL COMPARISON MATRIX & DELTAS -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    <h3 class="text-base font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-table-columns text-indigo-600"></i> Multi-Station / Multi-Period Statistical Matrix &amp; Deltas
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Mean, Min, Max (and Total for precipitation) across all active loaded files &amp; custom parameters</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead id="offlineMatrixHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"></thead>
+                    <tbody id="offlineMatrixBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- COMPLETE SORTABLE & GROUPABLE OFFLINE TELEMETRY LOG -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+                <h3 class="text-base font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-table text-emerald-600"></i> <span data-i18n="logTitle">Complete Telemetry Log</span>
+                    <span id="offlineRowCountBadge" class="text-xs font-semibold text-slate-500 dark:text-slate-400 ml-1">(0 rows)</span>
+                </h3>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label data-i18n="sortTable" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Sort Table:</label>
+                    <select id="offlineTableSortKey" onchange="offlineRenderLogTable()" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px] font-bold">
+                        <option value="timeLocal">Timestamp</option>
+                        <option value="temp">Temp Avg (°C)</option>
+                        <option value="tempHigh">Temp High (°C)</option>
+                        <option value="tempLow">Temp Low (°C)</option>
+                        <option value="precipTotal">Precipitation (mm)</option>
+                        <option value="humidity">Humidity (%)</option>
+                        <option value="windSpeed">Wind Speed (km/h)</option>
+                        <option value="windGust">Wind Gust (km/h)</option>
+                        <option value="pressure">Pressure (hPa)</option>
+                    </select>
+                    <select id="offlineTableSortDir" onchange="offlineRenderLogTable()" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[11px] font-bold">
+                        <option value="desc">Descending</option>
+                        <option value="asc">Ascending</option>
+                    </select>
+                    <label class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer ml-1">
+                        <input type="checkbox" id="offlineTableSeparateStations" checked onchange="offlineRenderLogTable()" class="rounded text-emerald-600">
+                        <span data-i18n="groupByStation">Group by Station</span>
+                    </label>
+                </div>
+            </div>
+            <div class="overflow-x-auto max-h-[340px] border border-slate-200 dark:border-slate-800 rounded-lg">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead id="offlineLogHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sticky top-0"></thead>
+                    <tbody id="offlineLogBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: ADVANCED OFFLINE SHEET, HEADER & COLUMN MAPPER               -->
+    <!-- ===================================================================== -->
+    <div id="offlineMapperModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-emerald-600"></i> Advanced Offline File &amp; Column Mapper
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Override auto-detected sheet, header row, timestamp, station split, or unit conversion.</p>
+                </div>
+                <button type="button" onclick="offlineCloseMapper()" class="text-slate-400 hover:text-rose-500 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">Dataset / Station Label</label>
+                        <input type="text" id="offMapLabel" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">Header Row Number (1-based)</label>
+                        <input type="number" min="1" max="50" id="offMapHeaderRow" onchange="offlineOnMapperSheetOrRowChange()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold">
+                    </div>
+                </div>
+
+                <div id="offMapSheetWrapper">
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">Excel Sheet</label>
+                    <select id="offMapSheet" onchange="offlineOnMapperSheetOrRowChange()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold"></select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">Timestamp / Date Column</label>
+                        <select id="offMapDateCol" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold"></select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">Optional Separate Time Column</label>
+                        <select id="offMapTimeCol" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div>
+                        <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">Optional Station Column</label>
+                        <select id="offMapStationCol" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold"></select>
+                    </div>
+                    <label class="flex items-center gap-2 p-2.5 mt-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 cursor-pointer font-bold text-emerald-800 dark:text-emerald-300">
+                        <input type="checkbox" id="offMapAutoUnits" checked class="rounded text-emerald-600">
+                        Auto-Convert Units (°F→°C, in→mm, mph/m/s→km/h, inHg→hPa)
+                    </label>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div class="text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1.5">Auto-Detected Parameter Mapping Preview</div>
+                    <div id="offMapPreviewList" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]"></div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="offlineCloseMapper()" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800">Cancel</button>
+                <button type="button" onclick="offlineApplyMapper()" class="px-4 py-2 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow">Apply &amp; Reload</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
     <!-- MODAL 1: WEATHER UNDERGROUND STATIONS & API KEY                       -->
     <!-- ===================================================================== -->
     <div id="wuModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -979,6 +1360,10 @@
                 showToast("Please run a comparison analysis first before exporting a PDF report.", "warn");
                 return;
             }
+            if (mode === "offline" && offlineGetCombinedRecords().length === 0) {
+                showToast("Please load at least one offline CSV/Excel file first.", "warn");
+                return;
+            }
 
             pendingPdfContext = { mode, reportType, canvasId, filePrefix };
             const graphSection = document.getElementById("pdfGraphChecklistSection");
@@ -1023,6 +1408,8 @@
                 await generateSingleChartPDF(pendingPdfContext.canvasId, pendingPdfContext.filePrefix, pendingPdfContext.mode, cfg);
             } else if (pendingPdfContext.mode === "dashboard") {
                 await exportDashboardAllParamsPDF(cfg);
+            } else if (pendingPdfContext.mode === "offline") {
+                await exportOfflineAllParamsPDF(cfg);
             } else {
                 await exportComparisonAllParamsPDF(cfg);
             }
@@ -1215,10 +1602,13 @@
             c.height = src.height + 88;
             const ctx = c.getContext("2d");
             const isDark = document.documentElement.classList.contains("dark");
-            const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud v3" : "Weather Underground";
-            const stName = document.getElementById("meta-name")?.textContent || "Sulaimani Network";
-            const startD = document.getElementById("startDate")?.value || "";
-            const endD = document.getElementById("endDate")?.value || "";
+            const isOfflineMode = (mode === "offline");
+            const srcLabel = isOfflineMode ? "Offline CSV / Excel Analyzer" : (activeSource === "ecowitt" ? "Ecowitt Cloud v3" : "Weather Underground");
+            const stName = isOfflineMode
+                ? offlineDatasets.filter(d => d.active).map(d => d.label).join(", ")
+                : (document.getElementById("meta-name")?.textContent || "Sulaimani Network");
+            const startD = isOfflineMode ? (document.getElementById("offlineFilterStart")?.value || "Full") : (document.getElementById("startDate")?.value || "");
+            const endD = isOfflineMode ? (document.getElementById("offlineFilterEnd")?.value || "Range") : (document.getElementById("endDate")?.value || "");
 
             ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
             ctx.fillRect(0, 0, c.width, c.height);
@@ -1310,12 +1700,18 @@
                 if (cfg.includeIntervalLog) {
                     compResults.forEach(p => appendIntervalTablesToPdf(doc, p.stats.rawRecords || p.stats.series, cfg, p.label));
                 }
+            } else if (mode === "offline") {
+                const offRecs = offlineGetCombinedRecords();
+                const offActive = offlineDatasets.filter(d => d.active);
+                appendOfflineStationSummaryTables(doc, imgH + 17, cfg, offRecs, offActive);
+                appendIntervalTablesToPdf(doc, offRecs, cfg, "Offline");
             } else if (globalDataset.length > 0) {
                 appendDashboardStationSummaryTables(doc, imgH + 17, cfg);
                 appendIntervalTablesToPdf(doc, globalDataset, cfg);
             }
 
-            doc.save(`UOS_${activeSource}_${filePrefix}_${startD}_${endD}.pdf`);
+            const fnamePrefix = mode === "offline" ? "offline" : activeSource;
+            doc.save(`UOS_${fnamePrefix}_${filePrefix}_${startD || "export"}_${endD || "data"}.pdf`);
             showToast("Full PDF report exported!", "success");
         }
 
@@ -1733,6 +2129,18 @@
                 devBy: "Developed by Hawber Ata",
                 navLive: "Live Dashboard",
                 navCompare: "Compare Years / Periods",
+                navOffline: "Offline CSV / Excel",
+                offTitle: "Offline CSV / Excel Multi-Station Analyzer",
+                offSub: "Auto-detects header rows, dates, units, intervals & stations from older or external Excel (.xlsx/.xls) and CSV files — full PDF, Excel, Wind Rose & comparison parity offline.",
+                offAddFiles: "Add Excel / CSV File(s)",
+                offLoadSample: "Load 2 Sample Stations",
+                offClearAll: "Clear All",
+                offDropTitle: "Drag & drop one or multiple .xlsx, .xls, or .csv files here (or click to browse)",
+                offParam1: "Primary Parameter",
+                offParam2: "2nd Param (Right Axis)",
+                offResample: "Resample Interval",
+                offAlign: "X-Axis Time Alignment",
+                offStyle: "Chart Style",
                 statusReady: "Ready",
                 stationsKey: "Stations & API Key",
                 setupBannerTitle: "Connect Your Ecowitt Account to Load Your Personal Stations",
@@ -1775,6 +2183,18 @@
                 devBy: "ئامادەکردنی: هاوبیر عەتا",
                 navLive: "تۆماری ڕاستەوخۆ",
                 navCompare: "بەراوردکردنی ساڵ / ماوەکان",
+                navOffline: "شیکاری ئۆفلاین (CSV / Excel)",
+                offTitle: "شیکاری فایلی ئێکسڵ و CSV ـی وێستگەکان (ئۆفلاین)",
+                offSub: "ناسینەوەی خۆکارانەی ڕیزی سەردێڕ، بەروار، یەکەکان، ماوە و وێستگەکان لە فایلی ئێکسڵ و CSV ـی کۆن و دەرەکی بە تەواوی توانای PDF و ئێکسڵ.",
+                offAddFiles: "زیادکردنی فایلی Excel / CSV",
+                offLoadSample: "نموونەی ٢ وێستگە",
+                offClearAll: "سڕینەوەی هەمووی",
+                offDropTitle: "فایلێک یان چەند فایلی .xlsx یان .csv لێرە دابنێ (یان کرتە بکە)",
+                offParam1: "پێوەری سەرەکی",
+                offParam2: "پێوەری دووەم (تەوەری ڕاست)",
+                offResample: "ماوەی کۆکردنەوە",
+                offAlign: "ڕێکخستنی تەوەری کات",
+                offStyle: "جۆری هێڵکاری",
                 statusReady: "ئامادەیە",
                 stationsKey: "وێستگەکان و کلیلی API",
                 setupBannerTitle: "هەژماری ئیکۆویتەکەت ببەستەوە بۆ هێنانی وێستگە تایبەتەکانت",
@@ -2166,11 +2586,15 @@
         function switchMainView(view) {
             document.getElementById("nav-dashboard").classList.toggle("active-nav", view === "dashboard");
             document.getElementById("nav-compare").classList.toggle("active-nav", view === "compare");
+            document.getElementById("nav-offline").classList.toggle("active-nav", view === "offline");
             document.getElementById("dashboardView").classList.toggle("hidden", view !== "dashboard");
             document.getElementById("comparisonView").classList.toggle("hidden", view !== "compare");
+            document.getElementById("offlineView").classList.toggle("hidden", view !== "offline");
             if (view === "compare") {
                 if (compResults.length === 0) runComparisonAnalysis();
                 else renderComparisonCharts();
+            } else if (view === "offline") {
+                setTimeout(() => offlineRenderAll(), 100);
             } else {
                 setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); updateChart(); }, 150);
             }
@@ -2181,6 +2605,7 @@
             document.getElementById("themeIcon").className = isDark ? "fa-solid fa-sun text-amber-400" : "fa-solid fa-moon text-slate-700";
             updateChart(); updateWindRose();
             if (compResults.length > 0) renderComparisonCharts();
+            if (typeof offlineDatasets !== "undefined" && offlineDatasets.length > 0) offlineRenderCharts();
         }
 
         function clearLocalCache() {
@@ -3444,6 +3869,1302 @@
             link.download = `UOS_${activeSource}_${currentInterval}_${document.getElementById("startDate").value}.csv`;
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
         }
+
+        // ============================================================================
+        // ADVANCED OFFLINE CSV / EXCEL MULTI-STATION ANALYZER ENGINE (FULL PARITY)
+        // ============================================================================
+        let offlineDatasets = [];
+        let offlineMainChartInst = null;
+        let offlineSideChartInst = null;
+        let offlineSideMode = "bar"; // 'bar' | 'wind'
+        let offlineMapperTargetId = null;
+
+        const OFFLINE_CANONICAL_KEYS = [
+            "temp", "tempHigh", "tempLow", "dewpt", "humidity",
+            "precipTotal", "precipRate", "windSpeed", "windGust",
+            "winddir", "pressure", "uv", "solarRadiation"
+        ];
+
+        const OFFLINE_RAIN_REGEX = /(precip|rain|rainfall|mm\b)/i;
+
+        function offlineDragOver(e) {
+            e.preventDefault();
+            document.getElementById("offlineDropZone").classList.add("border-emerald-500", "bg-emerald-500/10");
+        }
+        function offlineDragLeave(e) {
+            e.preventDefault();
+            document.getElementById("offlineDropZone").classList.remove("border-emerald-500", "bg-emerald-500/10");
+        }
+        function offlineDropFiles(e) {
+            e.preventDefault();
+            offlineDragLeave(e);
+            if (e.dataTransfer?.files?.length) offlineProcessFiles(Array.from(e.dataTransfer.files));
+        }
+        function offlineHandleFileInput(e) {
+            if (e.target.files?.length) offlineProcessFiles(Array.from(e.target.files));
+            e.target.value = "";
+        }
+
+        async function offlineProcessFiles(files) {
+            for (const file of files) {
+                try {
+                    const data = await file.arrayBuffer();
+                    const workbook = XLSX.read(data, { type: "array", cellDates: false });
+                    const sheetNames = workbook.SheetNames || [];
+                    if (!sheetNames.length) { showToast(`No sheets found in ${file.name}`, "warn"); continue; }
+
+                    // Pick the most data-rich sheet automatically (prefer telemetry/log/data over summary)
+                    let bestSheet = sheetNames[0], bestScore = -1;
+                    sheetNames.forEach(name => {
+                        const aoa = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, raw: true, defval: "" });
+                        const nonEmpty = aoa.filter(r => Array.isArray(r) && r.some(c => c !== "" && c !== null)).length;
+                        let score = nonEmpty;
+                        if (/log|data|telemetry|hourly|daily|obs|record/i.test(name)) score += 1000;
+                        if (/summary|matrix|cover|info/i.test(name)) score -= 500;
+                        if (score > bestScore) { bestScore = score; bestSheet = name; }
+                    });
+
+                    offlineIngestSheet(workbook, bestSheet, file.name);
+                } catch (err) {
+                    console.error(err);
+                    showToast(`Failed to read ${file.name}: ${err.message}`, "error");
+                }
+            }
+            offlinePopulateParameterDropdowns();
+            offlineRenderAll();
+        }
+
+        function offlineDetectHeaderRowIndex(aoa) {
+            const headerKeywords = /(time|date|timestamp|temp|hum|rh\b|precip|rain|wind|gust|dir|press|baro|dew|uv|solar|rad|station|site)/i;
+            let bestIdx = 0, bestScore = -1;
+            const limit = Math.min(aoa.length, 25);
+            for (let i = 0; i < limit; i++) {
+                const row = aoa[i];
+                if (!Array.isArray(row)) continue;
+                const nonEmpty = row.filter(c => c !== null && c !== undefined && String(c).trim() !== "");
+                if (nonEmpty.length < 2) continue;
+                let textCells = 0, kwHits = 0;
+                nonEmpty.forEach(c => {
+                    const s = String(c).trim();
+                    if (isNaN(Number(s))) textCells++;
+                    if (headerKeywords.test(s)) kwHits++;
+                });
+                const nextRow = aoa[i + 1] || [];
+                const nextNumsOrDates = nextRow.filter(c => c !== null && c !== "" && (!isNaN(Number(c)) || /\d{2,4}[-\/]\d{1,2}/.test(String(c)))).length;
+                const score = (kwHits * 10) + (textCells * 1.5) + (nextNumsOrDates * 2);
+                if (score > bestScore) { bestScore = score; bestIdx = i; }
+            }
+            return bestIdx;
+        }
+
+        function offlineExtractRowsFromSheet(ws, forcedHeaderRowIdx = null) {
+            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+            if (!aoa.length) return { headerRowIdx: 0, headers: [], rows: [] };
+            const headerRowIdx = (forcedHeaderRowIdx !== null && forcedHeaderRowIdx >= 0 && forcedHeaderRowIdx < aoa.length)
+                ? forcedHeaderRowIdx
+                : offlineDetectHeaderRowIndex(aoa);
+
+            const rawHeaders = aoa[headerRowIdx] || [];
+            const seen = {};
+            const headers = rawHeaders.map((h, idx) => {
+                let name = (h !== null && h !== undefined && String(h).trim() !== "") ? String(h).trim() : `Column_${idx + 1}`;
+                if (seen[name]) { seen[name]++; name = `${name}_${seen[name]}`; }
+                else seen[name] = 1;
+                return name;
+            });
+
+            const rows = [];
+            for (let i = headerRowIdx + 1; i < aoa.length; i++) {
+                const r = aoa[i];
+                if (!Array.isArray(r) || !r.some(c => c !== null && c !== undefined && String(c).trim() !== "")) continue;
+                const obj = {};
+                headers.forEach((h, idx) => { obj[h] = r[idx] !== undefined ? r[idx] : null; });
+                rows.push(obj);
+            }
+            return { headerRowIdx, headers, rows };
+        }
+
+        function offlineDetectCanonicalMapping(headers) {
+            const map = {};
+            const unitConverters = {};
+            const rules = [
+                { key: "tempHigh",       rx: /(temp.*(high|max)|max.*temp|t.?max|high.?temp)/i },
+                { key: "tempLow",        rx: /(temp.*(low|min)|min.*temp|t.?min|low.?temp)/i },
+                { key: "dewpt",          rx: /(dew.?p|dewpoint|td\b)/i },
+                { key: "temp",           rx: /(^temp|temp.*avg|avg.*temp|outdoor.*temp|air.*temp|temperature|\btavg\b|\btmean\b)/i },
+                { key: "humidity",       rx: /(hum|rh\b|rel.*hum)/i },
+                { key: "precipRate",     rx: /(precip.*rate|rain.*rate|mm\/h|in\/h|intensity)/i },
+                { key: "precipTotal",    rx: /(precip|rain|rainfall|prcp)/i },
+                { key: "windGust",       rx: /(gust|peak.*wind|max.*wind)/i },
+                { key: "winddir",        rx: /(wind.*dir|wdir|bearing|azimuth|^dir\b)/i },
+                { key: "windSpeed",      rx: /(wind.*speed|wind.*avg|wspd|^wind\b)/i },
+                { key: "pressure",       rx: /(press|baro|hpa|mbar|inhg|slp)/i },
+                { key: "uv",             rx: /(\buv\b|uvi|uv.?index)/i },
+                { key: "solarRadiation", rx: /(solar|rad|irrad|w\/m|wm2|lux)/i }
+            ];
+
+            const usedCols = new Set();
+            rules.forEach(rule => {
+                const match = headers.find(h => !usedCols.has(h) && rule.rx.test(h));
+                if (match) {
+                    map[rule.key] = match;
+                    usedCols.add(match);
+                    // Detect imperial / non-metric units from header text
+                    if ((rule.key === "temp" || rule.key === "tempHigh" || rule.key === "tempLow" || rule.key === "dewpt") && /(°f|\(f\)|_f\b|fahr)/i.test(match)) {
+                        unitConverters[rule.key] = { label: "°F→°C", fn: v => Number(((v - 32) * 5 / 9).toFixed(2)) };
+                    } else if ((rule.key === "precipTotal" || rule.key === "precipRate") && /(\bin\b|inch|\(in|in\/h)/i.test(match) && !/mm/i.test(match)) {
+                        unitConverters[rule.key] = { label: "in→mm", fn: v => Number((v * 25.4).toFixed(2)) };
+                    } else if ((rule.key === "windSpeed" || rule.key === "windGust") && /mph/i.test(match)) {
+                        unitConverters[rule.key] = { label: "mph→km/h", fn: v => Number((v * 1.60934).toFixed(2)) };
+                    } else if ((rule.key === "windSpeed" || rule.key === "windGust") && /m\/s|mps/i.test(match)) {
+                        unitConverters[rule.key] = { label: "m/s→km/h", fn: v => Number((v * 3.6).toFixed(2)) };
+                    } else if (rule.key === "pressure" && /inhg/i.test(match)) {
+                        unitConverters[rule.key] = { label: "inHg→hPa", fn: v => Number((v * 33.8639).toFixed(2)) };
+                    } else if (rule.key === "pressure" && /\bkpa\b/i.test(match)) {
+                        unitConverters[rule.key] = { label: "kPa→hPa", fn: v => Number((v * 10).toFixed(2)) };
+                    }
+                }
+            });
+            return { canonicalMap: map, unitConverters, usedCols };
+        }
+
+        function offlineAutoDetectColumns(headers, rows) {
+            const sample = rows.slice(0, 30);
+            let dateCol = headers.find(h => /^(timestamp|datetime|date.?time|obs.?time|time.?local|interval.?time|date|time|day|month)/i.test(h.trim())) ||
+                          headers.find(h => /(time|date)/i.test(h)) || headers[0];
+            let timeCol = headers.find(h => h !== dateCol && /^time(\s|$)/i.test(h.trim())) || "";
+            let stationCol = headers.find(h => h !== dateCol && /(station.?name|station.?id|^station$|^site$|^location$)/i.test(h.trim())) || "";
+            if (stationCol) {
+                const uniq = new Set(sample.map(r => String(r[stationCol] ?? "").trim()).filter(Boolean));
+                if (uniq.size === 0 || uniq.size > 20) stationCol = "";
+            }
+            return { dateCol, timeCol, stationCol };
+        }
+
+        function offlineParseNumber(val) {
+            if (val === null || val === undefined || val === "" || val === "--" || val === "N/A" || val === "NaN") return null;
+            if (typeof val === "number") return isFinite(val) ? val : null;
+            const s = String(val).trim();
+            // Handle strings like "180° (S)" by extracting leading number
+            const m = s.replace(/,/g, "").match(/^[\-+]?\d*\.?\d+/);
+            if (!m) return null;
+            const n = Number(m[0]);
+            return isFinite(n) ? n : null;
+        }
+
+        function offlineDetectDayFirst(rows, dateCol) {
+            let p1Over12 = 0, p2Over12 = 0;
+            for (let i = 0; i < Math.min(rows.length, 60); i++) {
+                const v = rows[i]?.[dateCol];
+                if (typeof v !== "string") continue;
+                const m = v.trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+                if (m) {
+                    if (Number(m[1]) > 12) p1Over12++;
+                    if (Number(m[2]) > 12) p2Over12++;
+                }
+            }
+            return p1Over12 >= p2Over12;
+        }
+
+        function offlineParseTimestamp(rawDate, rawTime = null, dayFirst = true) {
+            if (rawDate === null || rawDate === undefined || rawDate === "") return null;
+            let dt = null;
+
+            if (typeof rawDate === "number") {
+                if (rawDate > 1e11) {
+                    dt = new Date(rawDate); // UNIX ms
+                } else if (rawDate > 1e8 && rawDate < 1e11) {
+                    dt = new Date(rawDate * 1000); // UNIX sec
+                } else if (rawDate > 18000 && rawDate < 80000 && window.XLSX?.SSF) {
+                    const p = XLSX.SSF.parse_date_code(rawDate);
+                    if (p) dt = new Date(p.y, p.m - 1, p.d, p.H || 0, p.M || 0, p.S || 0);
+                } else if (rawDate >= 1900 && rawDate <= 2100) {
+                    dt = new Date(rawDate, 0, 1, 0, 0); // Year only
+                }
+            } else if (rawDate instanceof Date && !isNaN(rawDate)) {
+                dt = rawDate;
+            } else {
+                const s = String(rawDate).trim();
+                if (/^\d{4}$/.test(s)) {
+                    dt = new Date(Number(s), 0, 1, 0, 0);
+                } else if (/^\d{4}[-\/]\d{1,2}$/.test(s)) {
+                    const [y, m] = s.split(/[-\/]/).map(Number);
+                    dt = new Date(y, m - 1, 1, 0, 0);
+                } else if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}/.test(s)) {
+                    const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+                    if (m) {
+                        const a = Number(m[1]), b = Number(m[2]), y = Number(m[3]);
+                        const day = dayFirst ? a : b, mon = dayFirst ? b : a;
+                        dt = new Date(y, mon - 1, day, Number(m[4] || 0), Number(m[5] || 0));
+                    }
+                } else if (/^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/.test(s)) {
+                    const m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+                    if (m) dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0));
+                } else {
+                    const parsed = new Date(s);
+                    if (!isNaN(parsed)) dt = parsed;
+                }
+            }
+
+            if (dt && rawTime !== null && rawTime !== undefined && rawTime !== "") {
+                if (typeof rawTime === "number" && rawTime < 1) {
+                    const totalMin = Math.round(rawTime * 1440);
+                    dt.setHours(Math.floor(totalMin / 60), totalMin % 60, 0, 0);
+                } else {
+                    const tm = String(rawTime).match(/(\d{1,2}):(\d{2})/);
+                    if (tm) dt.setHours(Number(tm[1]), Number(tm[2]), 0, 0);
+                }
+            }
+
+            if (!dt || isNaN(dt)) return null;
+            const dStr = toLocalYMD(dt);
+            return {
+                ms: dt.getTime(),
+                str: `${dStr} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`,
+                dateOnly: dStr,
+                monthDay: dStr.slice(5, 10)
+            };
+        }
+
+        function offlineDetectNativeInterval(records) {
+            if (records.length < 2) return "Single Point";
+            const diffs = [];
+            for (let i = 1; i < Math.min(records.length, 80); i++) {
+                const d = (records[i].ms - records[i - 1].ms) / 60000;
+                if (d > 0) diffs.push(d);
+            }
+            if (!diffs.length) return "Irregular";
+            diffs.sort((a, b) => a - b);
+            const med = diffs[Math.floor(diffs.length / 2)];
+            if (med <= 7) return "5-Min";
+            if (med <= 20) return `${Math.round(med)}-Min`;
+            if (med <= 75) return "1-Hour";
+            if (med <= 1500) return "Daily";
+            if (med <= 11000) return "Weekly";
+            return "Monthly";
+        }
+
+        function offlineIngestSheet(workbook, sheetName, fileName, forcedOpts = null, replaceId = null) {
+            const ws = workbook.Sheets[sheetName];
+            const forcedRowIdx = forcedOpts?.headerRowIdx !== undefined ? forcedOpts.headerRowIdx : null;
+            const { headerRowIdx, headers, rows } = offlineExtractRowsFromSheet(ws, forcedRowIdx);
+            if (!rows.length) { showToast(`Sheet "${sheetName}" in ${fileName} has no data rows.`, "warn"); return; }
+
+            const detected = forcedOpts
+                ? { dateCol: forcedOpts.dateCol, timeCol: forcedOpts.timeCol, stationCol: forcedOpts.stationCol }
+                : offlineAutoDetectColumns(headers, rows);
+            const autoUnits = forcedOpts?.autoUnits !== undefined ? forcedOpts.autoUnits : true;
+            const baseLabel = fileName.replace(/\.(xlsx|xls|csv)$/i, "");
+
+            if (detected.stationCol && !replaceId) {
+                const groups = {};
+                rows.forEach(r => {
+                    const stVal = String(r[detected.stationCol] ?? "").trim() || baseLabel;
+                    if (!groups[stVal]) groups[stVal] = [];
+                    groups[stVal].push(r);
+                });
+                const stKeys = Object.keys(groups);
+                if (stKeys.length > 1 && stKeys.length <= 20) {
+                    stKeys.forEach(stKey => {
+                        offlineCreateOrUpdateDataset({
+                            label: stKey, fileName, workbook, sheetName, sheetNames: workbook.SheetNames,
+                            headerRowIdx, headers, rawRows: groups[stKey], autoUnits, ...detected
+                        }, null);
+                    });
+                    showToast(`Auto-split ${stKeys.length} stations from "${fileName}" (Header Row ${headerRowIdx + 1})`, "success");
+                    return;
+                }
+            }
+
+            offlineCreateOrUpdateDataset({
+                label: forcedOpts?.customLabel || baseLabel,
+                fileName, workbook, sheetName, sheetNames: workbook.SheetNames,
+                headerRowIdx, headers, rawRows: rows, autoUnits, ...detected
+            }, replaceId);
+            showToast(`Loaded "${forcedOpts?.customLabel || baseLabel}" (${rows.length.toLocaleString()} rows, Header Row ${headerRowIdx + 1})`, "success");
+        }
+
+        function offlineCreateOrUpdateDataset(cfg, replaceId) {
+            const { canonicalMap, unitConverters, usedCols } = offlineDetectCanonicalMapping(cfg.headers);
+            const dayFirst = offlineDetectDayFirst(cfg.rawRows, cfg.dateCol);
+
+            // Identify any additional custom numeric columns not mapped to canonical keys
+            const customCols = cfg.headers.filter(h => {
+                if (h === cfg.dateCol || h === cfg.timeCol || h === cfg.stationCol || usedCols.has(h)) return false;
+                let hits = 0;
+                for (let i = 0; i < Math.min(cfg.rawRows.length, 30); i++) {
+                    if (offlineParseNumber(cfg.rawRows[i][h]) !== null) hits++;
+                }
+                return hits >= 1;
+            });
+
+            const stationId = replaceId || ("off_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+            const records = [];
+
+            cfg.rawRows.forEach((row, idx) => {
+                const ts = offlineParseTimestamp(row[cfg.dateCol], cfg.timeCol ? row[cfg.timeCol] : null, dayFirst);
+                const rec = {
+                    stationId,
+                    stationName: cfg.label,
+                    timeLocal: ts ? ts.str : String(row[cfg.dateCol] ?? `Row ${idx + 1}`),
+                    dateOnly: ts ? ts.dateOnly : "",
+                    monthDay: ts ? ts.monthDay : `R${idx + 1}`,
+                    ms: ts ? ts.ms : idx * 3600000,
+                    temp: null, tempHigh: null, tempLow: null, dewpt: null, humidity: null,
+                    precipTotal: 0, precipRate: 0, windSpeed: null, windGust: null,
+                    winddir: null, pressure: null, uv: null, solarRadiation: null,
+                    extra: {}
+                };
+
+                OFFLINE_CANONICAL_KEYS.forEach(k => {
+                    const col = canonicalMap[k];
+                    if (!col) return;
+                    let v = offlineParseNumber(row[col]);
+                    if (v !== null && cfg.autoUnits && unitConverters[k]) v = unitConverters[k].fn(v);
+                    rec[k] = v;
+                });
+
+                // Fill tempHigh / tempLow from temp if missing
+                if (rec.temp !== null) {
+                    if (rec.tempHigh === null) rec.tempHigh = rec.temp;
+                    if (rec.tempLow === null) rec.tempLow = rec.temp;
+                } else if (rec.tempHigh !== null && rec.tempLow !== null) {
+                    rec.temp = Number(((rec.tempHigh + rec.tempLow) / 2).toFixed(2));
+                }
+                if (rec.precipTotal === null) rec.precipTotal = 0;
+                if (rec.precipRate === null) rec.precipRate = 0;
+
+                customCols.forEach(c => { rec.extra[c] = offlineParseNumber(row[c]); });
+                records.push(rec);
+            });
+
+            records.sort((a, b) => a.ms - b.ms);
+            const dateRange = records.length ? `${records[0].dateOnly || records[0].timeLocal} → ${records[records.length - 1].dateOnly || records[records.length - 1].timeLocal}` : "--";
+
+            // Build available parameter keys for this dataset (canonical detected + custom columns)
+            const detectedCanonical = OFFLINE_CANONICAL_KEYS.filter(k => canonicalMap[k] || (k === "temp" && canonicalMap.tempHigh && canonicalMap.tempLow));
+            const availableParams = [...detectedCanonical, ...customCols];
+
+            const dsObj = {
+                id: stationId,
+                label: cfg.label,
+                fileName: cfg.fileName,
+                color: replaceId ? (offlineDatasets.find(d => d.id === replaceId)?.color || PALETTE[0]) : PALETTE[offlineDatasets.length % PALETTE.length],
+                active: true,
+                workbook: cfg.workbook,
+                sheetName: cfg.sheetName,
+                sheetNames: cfg.sheetNames,
+                headerRowIdx: cfg.headerRowIdx || 0,
+                rawRows: cfg.rawRows,
+                headers: cfg.headers,
+                dateCol: cfg.dateCol,
+                timeCol: cfg.timeCol,
+                stationCol: cfg.stationCol,
+                autoUnits: cfg.autoUnits,
+                canonicalMap,
+                unitConverters,
+                customCols,
+                params: availableParams,
+                records,
+                nativeInterval: offlineDetectNativeInterval(records),
+                dateRange
+            };
+
+            if (replaceId) {
+                const idx = offlineDatasets.findIndex(d => d.id === replaceId);
+                if (idx >= 0) offlineDatasets[idx] = dsObj;
+            } else {
+                offlineDatasets.push(dsObj);
+            }
+        }
+
+        function offlineGetParamMeta(key) {
+            if (PARAM_META[key]) return PARAM_META[key];
+            return { label: key, unit: "" };
+        }
+
+        function offlineGetRecValue(rec, key) {
+            if (OFFLINE_CANONICAL_KEYS.includes(key)) return rec[key];
+            return rec.extra ? rec.extra[key] : null;
+        }
+
+        function offlineGetResampledRecords(ds) {
+            const fStart = document.getElementById("offlineFilterStart")?.value || "";
+            const fEnd = document.getElementById("offlineFilterEnd")?.value || "";
+            const mode = document.getElementById("offlineResampleInterval")?.value || "raw";
+
+            let filtered = ds.records;
+            if (fStart) filtered = filtered.filter(r => !r.dateOnly || r.dateOnly >= fStart);
+            if (fEnd) filtered = filtered.filter(r => !r.dateOnly || r.dateOnly <= fEnd);
+            if (mode === "raw" || !filtered.length) return filtered;
+
+            const groups = {};
+            filtered.forEach(r => {
+                let key = r.timeLocal;
+                if (mode === "5min") {
+                    const mins = Math.floor((parseInt(r.timeLocal.slice(14, 16), 10) || 0) / 5) * 5;
+                    key = `${r.timeLocal.slice(0, 14)}${String(mins).padStart(2, "0")}`;
+                } else if (mode === "hourly") key = r.timeLocal.slice(0, 13) + ":00";
+                else if (mode === "daily") key = r.dateOnly || r.timeLocal.slice(0, 10);
+                else if (mode === "monthly") key = (r.dateOnly || r.timeLocal).slice(0, 7);
+                else if (mode === "weekly" && r.dateOnly) {
+                    const d = new Date(r.dateOnly), m = new Date(d);
+                    m.setDate(d.getDate() - (d.getDay() || 7) + 1);
+                    key = toLocalYMD(m);
+                }
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(r);
+            });
+
+            return Object.keys(groups).sort().map(key => {
+                const arr = groups[key];
+                const avg = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number((v.reduce((a, b) => a + b, 0) / v.length).toFixed(2)) : null; };
+                const max = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number(Math.max(...v).toFixed(2)) : null; };
+                const min = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number(Math.min(...v).toFixed(2)) : null; };
+                const sum = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number(v.reduce((a, b) => a + b, 0).toFixed(2)) : 0; };
+
+                const extra = {};
+                ds.customCols.forEach(c => {
+                    const v = arr.map(x => x.extra?.[c]).filter(n => n !== null && n !== undefined && !isNaN(n));
+                    if (!v.length) { extra[c] = null; return; }
+                    extra[c] = OFFLINE_RAIN_REGEX.test(c)
+                        ? Number(v.reduce((a, b) => a + b, 0).toFixed(2))
+                        : Number((v.reduce((a, b) => a + b, 0) / v.length).toFixed(2));
+                });
+
+                return {
+                    stationId: ds.id,
+                    stationName: ds.label,
+                    timeLocal: key,
+                    dateOnly: key.slice(0, 10),
+                    monthDay: key.length >= 10 ? key.slice(5, 10) : key.slice(5),
+                    ms: arr[0].ms,
+                    temp: avg("temp"), tempHigh: max("tempHigh"), tempLow: min("tempLow"), dewpt: avg("dewpt"),
+                    humidity: avg("humidity"), precipTotal: sum("precipTotal"), precipRate: max("precipRate"),
+                    windSpeed: avg("windSpeed"), windGust: max("windGust"), winddir: avg("winddir"),
+                    pressure: avg("pressure"), uv: max("uv"), solarRadiation: max("solarRadiation"),
+                    extra
+                };
+            });
+        }
+
+        function offlineGetCombinedRecords() {
+            const active = offlineDatasets.filter(d => d.active);
+            let out = [];
+            active.forEach(ds => { out = out.concat(offlineGetResampledRecords(ds)); });
+            return out;
+        }
+
+        function offlinePopulateParameterDropdowns() {
+            const allParams = [];
+            offlineDatasets.forEach(ds => ds.params.forEach(p => { if (!allParams.includes(p)) allParams.push(p); }));
+            const p1 = document.getElementById("offlineParamPrimary");
+            const p2 = document.getElementById("offlineParamSecondary");
+            const prev1 = p1.value, prev2 = p2.value;
+
+            const fmtOpt = (p) => {
+                const m = offlineGetParamMeta(p);
+                return `<option value="${escapeHtml(p)}">${escapeHtml(m.label)}${m.unit ? " (" + m.unit + ")" : ""}</option>`;
+            };
+
+            p1.innerHTML = allParams.length ? allParams.map(fmtOpt).join("") : `<option value="">No parameters loaded</option>`;
+            p2.innerHTML = `<option value="">None (Single Axis)</option>` + allParams.map(fmtOpt).join("");
+
+            if (allParams.includes(prev1)) p1.value = prev1;
+            else if (allParams.length) p1.value = allParams.includes("temp") ? "temp" : allParams[0];
+            if (allParams.includes(prev2)) p2.value = prev2;
+        }
+
+        function offlineRenderDatasetCards() {
+            const container = document.getElementById("offlineDatasetsContainer");
+            container.innerHTML = "";
+            if (!offlineDatasets.length) {
+                container.innerHTML = `<div class="md:col-span-2 lg:col-span-3 text-center text-xs text-slate-400 py-2">No offline files loaded yet. Drag &amp; drop CSV/Excel files above or click <b>Load 2 Sample Stations</b>.</div>`;
+                return;
+            }
+            offlineDatasets.forEach(ds => {
+                const convBadges = Object.values(ds.unitConverters || {}).map(u => u.label);
+                const card = document.createElement("div");
+                card.className = `p-3 rounded-xl border-2 transition text-xs space-y-1.5 ${ds.active ? "bg-slate-50 dark:bg-slate-800/70" : "opacity-50 bg-slate-100/50 dark:bg-slate-900"}`;
+                card.style.borderColor = ds.active ? ds.color : "transparent";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                            <input type="checkbox" ${ds.active ? "checked" : ""} onchange="offlineToggleDataset('${ds.id}')" class="rounded text-emerald-600">
+                            <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:${ds.color}"></span>
+                            <input type="text" value="${escapeHtml(ds.label)}" onchange="offlineRenameDataset('${ds.id}', this.value)" class="bg-transparent font-extrabold text-slate-900 dark:text-white truncate w-full focus:outline-none focus:underline">
+                        </label>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button type="button" onclick="offlineOpenMapper('${ds.id}')" title="Map Sheet / Header Row / Columns" class="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i class="fa-solid fa-sliders"></i></button>
+                            <button type="button" onclick="offlineRemoveDataset('${ds.id}')" title="Remove" class="p-1.5 rounded hover:bg-rose-500/15 text-rose-500"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                        <span>${escapeHtml(ds.dateRange)}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-sans font-bold">${ds.nativeInterval} • ${ds.records.length} pts</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400">
+                        <span class="truncate">${escapeHtml(ds.fileName)} (${ds.params.length} params)</span>
+                        ${convBadges.length && ds.autoUnits ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">${convBadges.join(", ")}</span>` : ""}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function offlineToggleDataset(id) {
+            const ds = offlineDatasets.find(d => d.id === id);
+            if (ds) { ds.active = !ds.active; offlineRenderAll(); }
+        }
+        function offlineRenameDataset(id, newLabel) {
+            const ds = offlineDatasets.find(d => d.id === id);
+            if (ds && newLabel.trim()) {
+                ds.label = newLabel.trim();
+                ds.records.forEach(r => r.stationName = ds.label);
+                offlineRenderAll();
+            }
+        }
+        function offlineRemoveDataset(id) {
+            offlineDatasets = offlineDatasets.filter(d => d.id !== id);
+            offlinePopulateParameterDropdowns();
+            offlineRenderAll();
+        }
+        function offlineClearAll() {
+            offlineDatasets = [];
+            offlinePopulateParameterDropdowns();
+            offlineRenderAll();
+        }
+        function offlineClearDateFilter() {
+            document.getElementById("offlineFilterStart").value = "";
+            document.getElementById("offlineFilterEnd").value = "";
+            offlineRenderAll();
+        }
+
+        // MAPPER MODAL
+        function offlineOpenMapper(id) {
+            const ds = offlineDatasets.find(d => d.id === id);
+            if (!ds) return;
+            offlineMapperTargetId = id;
+            document.getElementById("offMapLabel").value = ds.label;
+            document.getElementById("offMapHeaderRow").value = (ds.headerRowIdx || 0) + 1;
+            document.getElementById("offMapAutoUnits").checked = ds.autoUnits !== false;
+
+            const sheetWrap = document.getElementById("offMapSheetWrapper");
+            const sheetSel = document.getElementById("offMapSheet");
+            if (ds.workbook && ds.sheetNames?.length > 1) {
+                sheetWrap.classList.remove("hidden");
+                sheetSel.innerHTML = ds.sheetNames.map(s => `<option value="${escapeHtml(s)}" ${s === ds.sheetName ? "selected" : ""}>${escapeHtml(s)}</option>`).join("");
+            } else {
+                sheetWrap.classList.add("hidden");
+            }
+            offlinePopulateMapperCols(ds.headers, ds.dateCol, ds.timeCol, ds.stationCol);
+            document.getElementById("offlineMapperModal").classList.remove("hidden");
+        }
+
+        function offlinePopulateMapperCols(headers, dateCol, timeCol, stationCol) {
+            const opts = headers.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join("");
+            document.getElementById("offMapDateCol").innerHTML = opts;
+            document.getElementById("offMapDateCol").value = dateCol || headers[0] || "";
+            document.getElementById("offMapTimeCol").innerHTML = `<option value="">None</option>` + opts;
+            document.getElementById("offMapTimeCol").value = timeCol || "";
+            document.getElementById("offMapStationCol").innerHTML = `<option value="">None (Single Station)</option>` + opts;
+            document.getElementById("offMapStationCol").value = stationCol || "";
+
+            const { canonicalMap, unitConverters } = offlineDetectCanonicalMapping(headers);
+            const preview = document.getElementById("offMapPreviewList");
+            const entries = Object.entries(canonicalMap);
+            preview.innerHTML = entries.length
+                ? entries.map(([k, col]) => `<div class="p-1.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 truncate"><strong class="text-emerald-600">${PARAM_META[k]?.label || k}:</strong> ${escapeHtml(col)}${unitConverters[k] ? ` <span class="text-amber-500">(${unitConverters[k].label})</span>` : ""}</div>`).join("")
+                : `<div class="col-span-3 text-slate-400">Custom columns detected — will be plotted directly by column name.</div>`;
+        }
+
+        function offlineOnMapperSheetOrRowChange() {
+            const ds = offlineDatasets.find(d => d.id === offlineMapperTargetId);
+            if (!ds || !ds.workbook) return;
+            const sh = (ds.sheetNames?.length > 1) ? document.getElementById("offMapSheet").value : ds.sheetName;
+            const rowIdx = Math.max(0, (parseInt(document.getElementById("offMapHeaderRow").value, 10) || 1) - 1);
+            const { headers, rows } = offlineExtractRowsFromSheet(ds.workbook.Sheets[sh], rowIdx);
+            if (!headers.length) return;
+            const det = offlineAutoDetectColumns(headers, rows);
+            offlinePopulateMapperCols(headers, det.dateCol, det.timeCol, det.stationCol);
+        }
+
+        function offlineCloseMapper() {
+            document.getElementById("offlineMapperModal").classList.add("hidden");
+            offlineMapperTargetId = null;
+        }
+
+        function offlineApplyMapper() {
+            const ds = offlineDatasets.find(d => d.id === offlineMapperTargetId);
+            if (!ds) return;
+            const customLabel = document.getElementById("offMapLabel").value.trim() || ds.label;
+            const sheetName = (ds.workbook && ds.sheetNames?.length > 1) ? document.getElementById("offMapSheet").value : ds.sheetName;
+            const headerRowIdx = Math.max(0, (parseInt(document.getElementById("offMapHeaderRow").value, 10) || 1) - 1);
+            const forcedOpts = {
+                customLabel,
+                headerRowIdx,
+                dateCol: document.getElementById("offMapDateCol").value,
+                timeCol: document.getElementById("offMapTimeCol").value,
+                stationCol: document.getElementById("offMapStationCol").value,
+                autoUnits: document.getElementById("offMapAutoUnits").checked
+            };
+            if (ds.workbook) {
+                offlineIngestSheet(ds.workbook, sheetName, ds.fileName, forcedOpts, ds.id);
+            } else {
+                offlineCreateOrUpdateDataset({ ...ds, label: customLabel, ...forcedOpts }, ds.id);
+            }
+            offlineCloseMapper();
+            offlinePopulateParameterDropdowns();
+            offlineRenderAll();
+        }
+
+        function offlineSetSideMode(mode) {
+            offlineSideMode = mode;
+            document.getElementById("offSideBtn-bar").classList.toggle("active-btn", mode === "bar");
+            document.getElementById("offSideBtn-wind").classList.toggle("active-btn", mode === "wind");
+            offlineRenderCharts();
+        }
+
+        function offlineCalcParamStats(records, param) {
+            const vals = records.map(r => offlineGetRecValue(r, param)).filter(v => v !== null && v !== undefined && !isNaN(v));
+            if (!vals.length) return { count: 0, avg: null, min: null, max: null, sum: 0 };
+            const sum = vals.reduce((a, b) => a + b, 0);
+            return {
+                count: vals.length,
+                avg: Number((sum / vals.length).toFixed(2)),
+                min: Number(Math.min(...vals).toFixed(2)),
+                max: Number(Math.max(...vals).toFixed(2)),
+                sum: Number(sum.toFixed(2))
+            };
+        }
+
+        function offlineRenderAll() {
+            offlineRenderDatasetCards();
+            offlineRenderKPIs();
+            offlineRenderCharts();
+            offlineRenderMatrix();
+            offlineRenderLogTable();
+        }
+
+        function offlineRenderKPIs() {
+            const combined = offlineGetCombinedRecords();
+            const active = offlineDatasets.filter(d => d.active);
+            const reset = () => {
+                document.getElementById("off-kpi-temp").textContent = "-- °C";
+                document.getElementById("off-kpi-temp-minmax").innerHTML = `<span class="text-rose-500">H: --°</span> • <span class="text-cyan-600">L: --°</span>`;
+                document.getElementById("off-kpi-dew").textContent = "-- °C";
+                document.getElementById("off-kpi-dew-sub").textContent = "Max: -- °C";
+                document.getElementById("off-kpi-hum").textContent = "-- %";
+                document.getElementById("off-kpi-hum-sub").textContent = "Range: --%";
+                document.getElementById("off-kpi-precip-title").textContent = I18N[currentLang]?.kpiPrecip || "Precipitation";
+                document.getElementById("off-kpi-precip").textContent = "-- mm";
+                document.getElementById("off-kpi-precip-sub").textContent = "Max Rate: -- mm/h";
+                document.getElementById("off-kpi-wind").textContent = "-- km/h";
+                document.getElementById("off-kpi-wind-sub").textContent = "Max Gust: -- km/h";
+                document.getElementById("off-kpi-winddir").textContent = "--°";
+                document.getElementById("off-kpi-winddir-sub").textContent = "Sector: --";
+                document.getElementById("off-kpi-press").textContent = "-- hPa";
+                document.getElementById("off-kpi-uv").textContent = "UV: --";
+                document.getElementById("off-kpi-solar-sub").textContent = "Peak: -- W/m²";
+            };
+            if (!combined.length) { reset(); return; }
+
+            const valid = (p) => combined.map(d => d[p]).filter(v => v !== null && !isNaN(v));
+            const mean = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+
+            const temps = valid("temp"), highs = valid("tempHigh"), lows = valid("tempLow");
+            const dews = valid("dewpt"), hums = valid("humidity"), winds = valid("windSpeed");
+            const gusts = valid("windGust"), dirs = valid("winddir"), press = valid("pressure");
+            const uvs = valid("uv"), solars = valid("solarRadiation"), rates = valid("precipRate");
+
+            document.getElementById("off-kpi-temp").textContent = temps.length ? `${mean(temps).toFixed(1)} °C` : "-- °C";
+            document.getElementById("off-kpi-temp-minmax").innerHTML = `<span class="text-rose-500">Max: ${highs.length ? Math.max(...highs).toFixed(1) : '--'}°</span> • <span class="text-cyan-600">Min: ${lows.length ? Math.min(...lows).toFixed(1) : '--'}°</span>`;
+            document.getElementById("off-kpi-dew").textContent = dews.length ? `${mean(dews).toFixed(1)} °C` : "-- °C";
+            document.getElementById("off-kpi-dew-sub").textContent = `Max: ${dews.length ? Math.max(...dews).toFixed(1) : '--'} °C`;
+            document.getElementById("off-kpi-hum").textContent = hums.length ? `${mean(hums).toFixed(0)} %` : "-- %";
+            document.getElementById("off-kpi-hum-sub").textContent = hums.length ? `Min ${Math.min(...hums).toFixed(0)}% / Max ${Math.max(...hums).toFixed(0)}%` : "Range: --";
+
+            const stTotals = {};
+            combined.forEach(r => { stTotals[r.stationId] = (stTotals[r.stationId] || 0) + (r.precipTotal || 0); });
+            const stCount = Object.keys(stTotals).length || 1;
+            const sumAll = Object.values(stTotals).reduce((a, b) => a + b, 0);
+            if (active.length > 1 && stCount > 1) {
+                document.getElementById("off-kpi-precip-title").textContent = `Areal Mean (${stCount} Stn)`;
+                document.getElementById("off-kpi-precip").textContent = `${(sumAll / stCount).toFixed(2)} mm`;
+                document.getElementById("off-kpi-precip-sub").textContent = `Avg across ${stCount} files/stations`;
+            } else {
+                document.getElementById("off-kpi-precip-title").textContent = I18N[currentLang]?.kpiPrecip || "Total Precip";
+                document.getElementById("off-kpi-precip").textContent = `${sumAll.toFixed(2)} mm`;
+                document.getElementById("off-kpi-precip-sub").textContent = `Max Rate: ${rates.length ? Math.max(...rates).toFixed(1) : '0.0'} mm/h`;
+            }
+
+            document.getElementById("off-kpi-wind").textContent = winds.length ? `${mean(winds).toFixed(1)} km/h` : "-- km/h";
+            document.getElementById("off-kpi-wind-sub").textContent = `Max Gust: ${gusts.length ? Math.max(...gusts).toFixed(1) : '--'} km/h`;
+            const avgDir = mean(dirs);
+            document.getElementById("off-kpi-winddir").textContent = avgDir !== null ? `${avgDir.toFixed(0)}°` : "--°";
+            document.getElementById("off-kpi-winddir-sub").textContent = `Sector: ${degToCompass(avgDir)}`;
+            document.getElementById("off-kpi-press").textContent = press.length ? `${mean(press).toFixed(1)} hPa` : "-- hPa";
+            document.getElementById("off-kpi-uv").textContent = `UV: ${uvs.length ? Math.max(...uvs).toFixed(1) : '--'}`;
+            document.getElementById("off-kpi-solar-sub").textContent = `Peak: ${solars.length ? Math.max(...solars).toFixed(0) : '--'} W/m²`;
+        }
+
+        function offlineRenderCharts() {
+            const mainCtx = document.getElementById("offlineMainChart")?.getContext("2d");
+            const sideCtx = document.getElementById("offlineSideChart")?.getContext("2d");
+            if (!mainCtx || !sideCtx) return;
+
+            if (offlineMainChartInst) offlineMainChartInst.destroy();
+            if (offlineSideChartInst) offlineSideChartInst.destroy();
+
+            const active = offlineDatasets.filter(d => d.active);
+            const param1 = document.getElementById("offlineParamPrimary")?.value;
+            const param2 = document.getElementById("offlineParamSecondary")?.value;
+            const alignMode = document.getElementById("offlineAlignMode")?.value || "calendar";
+            const styleMode = document.getElementById("offlineChartType")?.value || "auto";
+            const isDark = document.documentElement.classList.contains("dark");
+            const textColor = isDark ? "#cbd5e1" : "#334155";
+            const gridColor = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(15, 23, 42, 0.08)";
+
+            if (!active.length || !param1) return;
+
+            const meta1 = offlineGetParamMeta(param1);
+            const meta2 = param2 ? offlineGetParamMeta(param2) : null;
+            const isRain1 = (param1 === "precipTotal" || OFFLINE_RAIN_REGEX.test(param1));
+            const chartType = styleMode === "auto" ? (isRain1 ? "bar" : "line") : styleMode;
+            const seriesData = active.map(ds => ({ ds, rows: offlineGetResampledRecords(ds) }));
+
+            let labels = [];
+            if (alignMode === "calendar") labels = [...new Set(seriesData.flatMap(x => x.rows.map(r => r.timeLocal)))].sort();
+            else if (alignMode === "monthday") labels = [...new Set(seriesData.flatMap(x => x.rows.map(r => r.monthDay)))].sort();
+            else {
+                const maxLen = Math.max(...seriesData.map(x => x.rows.length), 0);
+                labels = Array.from({ length: maxLen }, (_, i) => `Step ${i + 1}`);
+            }
+
+            const datasets = [];
+            const statsLines = [];
+
+            const extractAligned = (rows, key) => {
+                if (alignMode === "calendar") { const m = {}; rows.forEach(r => m[r.timeLocal] = offlineGetRecValue(r, key)); return labels.map(l => m[l] ?? null); }
+                if (alignMode === "monthday") { const m = {}; rows.forEach(r => m[r.monthDay] = offlineGetRecValue(r, key)); return labels.map(l => m[l] ?? null); }
+                return labels.map((_, i) => rows[i] ? offlineGetRecValue(rows[i], key) : null);
+            };
+
+            let sumRainAll = 0;
+            seriesData.forEach(({ ds, rows }) => {
+                const st = offlineCalcParamStats(rows, param1);
+                sumRainAll += st.sum;
+                datasets.push({
+                    type: chartType,
+                    label: `${ds.label} — ${meta1.label}${meta1.unit ? " (" + meta1.unit + ")" : ""}`,
+                    data: extractAligned(rows, param1),
+                    yAxisID: "y",
+                    borderColor: ds.color,
+                    backgroundColor: chartType === "bar" ? ds.color + "BB" : ds.color + "22",
+                    borderWidth: 2.2,
+                    pointRadius: labels.length > 80 ? 0 : 2.5,
+                    tension: 0.25,
+                    fill: active.length === 1 && chartType === "line"
+                });
+
+                statsLines.push({
+                    color: ds.color,
+                    text: isRain1
+                        ? `${ds.label}: Σ ${st.sum}${meta1.unit} (Max ${st.max ?? "--"})`
+                        : `${ds.label}: Avg ${st.avg ?? "--"} | H:${st.max ?? "--"} L:${st.min ?? "--"}`
+                });
+
+                if (param2 && ds.params.includes(param2)) {
+                    const isRain2 = (param2 === "precipTotal" || OFFLINE_RAIN_REGEX.test(param2));
+                    datasets.push({
+                        type: isRain2 ? "bar" : "line",
+                        label: `${ds.label} — ${meta2.label} (R)`,
+                        data: extractAligned(rows, param2),
+                        yAxisID: "y1",
+                        borderColor: ds.color,
+                        backgroundColor: ds.color + "44",
+                        borderDash: [5, 4],
+                        borderWidth: 1.8,
+                        pointRadius: 0,
+                        tension: 0.25
+                    });
+                }
+            });
+
+            if (isRain1 && active.length > 1) {
+                statsLines.unshift({ color: "#2563eb", text: `Areal Mean (${active.length} Stn): ${(sumRainAll / active.length).toFixed(2)} mm` });
+            }
+
+            document.getElementById("offlineMainChartTitle").innerHTML =
+                `<i class="fa-solid fa-chart-area text-emerald-600"></i> ${escapeHtml(meta1.label)}${meta1.unit ? " (" + meta1.unit + ")" : ""}${meta2 ? " &amp; " + escapeHtml(meta2.label) : ""}`;
+            document.getElementById("offlineMainChartSub").textContent =
+                `${active.length} active dataset(s) • Alignment: ${alignMode.toUpperCase()} • Resample: ${document.getElementById("offlineResampleInterval").value.toUpperCase()}`;
+
+            const scales = {
+                x: { ticks: { color: textColor, maxTicksLimit: 12, font: { size: 10 } }, grid: { color: gridColor } },
+                y: { position: "left", title: { display: true, text: `${meta1.label}${meta1.unit ? " (" + meta1.unit + ")" : ""}`, color: textColor, font: { size: 11, weight: "bold" } }, ticks: { color: textColor }, grid: { color: gridColor } }
+            };
+            if (param2 && meta2) {
+                scales.y1 = { position: "right", title: { display: true, text: `${meta2.label}${meta2.unit ? " (" + meta2.unit + ")" : ""}`, color: textColor, font: { size: 11, weight: "bold" } }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+            }
+
+            offlineMainChartInst = new Chart(mainCtx, {
+                type: chartType,
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 6, right: window.innerWidth < 640 ? 8 : 225 } },
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: { labels: { color: textColor, font: { size: 11, weight: "bold" } } },
+                        inChartStatsBoxPlugin: { title: `${meta1.label} Summary`, lines: statsLines }
+                    },
+                    scales
+                }
+            });
+
+            // RIGHT PANEL: WIND ROSE OR STATION SUMMARY BARS
+            if (offlineSideMode === "wind") {
+                document.getElementById("offlineSideTitle").textContent = "Offline Wind Rose";
+                document.getElementById("offlineSideSub").textContent = "16-Sector directional frequency (%) & mean speed";
+                const sectors = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+                const counts = new Array(16).fill(0), speedSums = new Array(16).fill(0);
+                let totalValid = 0;
+
+                seriesData.forEach(({ rows }) => {
+                    rows.forEach(r => {
+                        if (r.winddir !== null && !isNaN(r.winddir) && (r.windSpeed === null || r.windSpeed > 0.2)) {
+                            const idx = Math.floor((r.winddir / 22.5) + 0.5) % 16;
+                            counts[idx]++; speedSums[idx] += (r.windSpeed || 0); totalValid++;
+                        }
+                    });
+                });
+
+                const freqPct = counts.map(c => totalValid ? Number(((c / totalValid) * 100).toFixed(1)) : 0);
+                const avgSpeeds = counts.map((c, i) => c > 0 ? Number((speedSums[i] / c).toFixed(1)) : 0);
+                let maxIdx = 0; freqPct.forEach((v, i) => { if (v > freqPct[maxIdx]) maxIdx = i; });
+                document.getElementById("offlineSideFooter").textContent = totalValid
+                    ? `Prevailing Wind: ${sectors[maxIdx]} (${freqPct[maxIdx]}% freq, avg ${avgSpeeds[maxIdx]} km/h)`
+                    : "No Wind Direction column detected in active files";
+
+                offlineSideChartInst = new Chart(sideCtx, {
+                    type: "polarArea",
+                    data: { labels: sectors, datasets: [{ data: freqPct, backgroundColor: sectors.map((_, i) => `hsla(${195 + (i * 8)}, 80%, 50%, 0.65)`), borderColor: isDark ? "#0f172a" : "#ffffff", borderWidth: 1.5 }] },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: { r: { angleLines: { display: true, color: gridColor }, grid: { color: gridColor }, pointLabels: { display: true, centerPointLabels: true, font: { size: 10, weight: "bold" }, color: textColor }, ticks: { display: false } } },
+                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (item) => `${sectors[item.dataIndex]}: ${freqPct[item.dataIndex]}% | Mean Speed: ${avgSpeeds[item.dataIndex]} km/h` } } }
+                    }
+                });
+            } else {
+                document.getElementById("offlineSideTitle").textContent = "Station Summary Bars";
+                document.getElementById("offlineSideSub").textContent = `${isRain1 ? "Total & Max" : "Min / Mean / Max"} for ${meta1.label}`;
+                const barLabels = isRain1 ? ["Total (Sum)", "Peak Interval"] : ["Minimum", "Mean / Avg", "Maximum"];
+                const barDatasets = seriesData.map(({ ds, rows }) => {
+                    const s = offlineCalcParamStats(rows, param1);
+                    return { label: ds.label, data: isRain1 ? [s.sum, s.max] : [s.min, s.avg, s.max], backgroundColor: ds.color + "CC", borderRadius: 6 };
+                });
+                document.getElementById("offlineSideFooter").textContent = `Comparing ${active.length} active station(s) on ${meta1.label}`;
+                offlineSideChartInst = new Chart(sideCtx, {
+                    type: "bar",
+                    data: { labels: barLabels, datasets: barDatasets },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: textColor, font: { size: 10, weight: "bold" } } } },
+                        scales: { x: { ticks: { color: textColor } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } }
+                    }
+                });
+            }
+        }
+
+        function offlineRenderMatrix() {
+            const thead = document.getElementById("offlineMatrixHead");
+            const tbody = document.getElementById("offlineMatrixBody");
+            const active = offlineDatasets.filter(d => d.active);
+            thead.innerHTML = ""; tbody.innerHTML = "";
+            if (!active.length) return;
+
+            const allParams = [];
+            active.forEach(ds => ds.params.forEach(p => { if (!allParams.includes(p)) allParams.push(p); }));
+            const resampled = active.map(ds => ({ ds, rows: offlineGetResampledRecords(ds) }));
+
+            thead.innerHTML = `<tr>
+                <th class="p-3">Parameter</th>
+                ${active.map(ds => `<th class="p-3" style="color:${ds.color}">${escapeHtml(ds.label)}<div class="text-[10px] font-mono text-slate-400 font-normal">${escapeHtml(ds.dateRange)}</div></th>`).join("")}
+                ${active.length >= 2 ? `<th class="p-3">Δ (Stn 1 − Stn 2)</th>` : ""}
+            </tr>`;
+
+            allParams.forEach(param => {
+                const meta = offlineGetParamMeta(param);
+                const isRain = (param === "precipTotal" || OFFLINE_RAIN_REGEX.test(param));
+                const stats = resampled.map(({ ds, rows }) => ds.params.includes(param) ? offlineCalcParamStats(rows, param) : null);
+                let deltaCell = "";
+                if (active.length >= 2) {
+                    const v1 = stats[0] ? (isRain ? stats[0].sum : stats[0].avg) : null;
+                    const v2 = stats[1] ? (isRain ? stats[1].sum : stats[1].avg) : null;
+                    const diff = (v1 !== null && v2 !== null) ? `${(v1 - v2) >= 0 ? "+" : ""}${(v1 - v2).toFixed(2)} ${meta.unit}` : "--";
+                    deltaCell = `<td class="p-3 font-mono font-bold">${diff}</td>`;
+                }
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td class="p-3 font-bold">${escapeHtml(meta.label)}${meta.unit ? " (" + meta.unit + ")" : ""}</td>
+                    ${stats.map(s => s && s.count
+                        ? `<td class="p-3">${isRain ? `<strong>Σ ${s.sum} ${meta.unit}</strong> <span class="text-slate-400">(Max ${s.max})</span>` : `<strong>${s.avg} ${meta.unit}</strong> <span class="text-slate-400">(${s.min} – ${s.max})</span>`}</td>`
+                        : `<td class="p-3 text-slate-400">--</td>`).join("")}
+                    ${deltaCell}
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function offlineRenderLogTable() {
+            const thead = document.getElementById("offlineLogHead");
+            const tbody = document.getElementById("offlineLogBody");
+            const badge = document.getElementById("offlineRowCountBadge");
+            const combined = offlineGetCombinedRecords();
+            thead.innerHTML = ""; tbody.innerHTML = "";
+            if (!combined.length) { badge.textContent = "(0 rows)"; return; }
+
+            const sortKey = document.getElementById("offlineTableSortKey")?.value || "timeLocal";
+            const sortDir = document.getElementById("offlineTableSortDir")?.value || "desc";
+            const groupStations = document.getElementById("offlineTableSeparateStations")?.checked ?? true;
+
+            thead.innerHTML = `<tr>
+                <th class="p-2.5">Timestamp</th><th class="p-2.5">Station</th>
+                <th class="p-2.5">Temp Avg (°C)</th><th class="p-2.5 text-rose-500">Temp High</th><th class="p-2.5 text-cyan-600">Temp Low</th>
+                <th class="p-2.5">Humidity (%)</th><th class="p-2.5 text-blue-600">Precip (mm)</th>
+                <th class="p-2.5">Wind (km/h)</th><th class="p-2.5">Gust (km/h)</th><th class="p-2.5">Dir</th>
+                <th class="p-2.5">Press (hPa)</th><th class="p-2.5">UV / Solar</th>
+            </tr>`;
+
+            let finalRows = [];
+            if (groupStations) {
+                [...new Set(combined.map(r => r.stationId))].forEach(stId => {
+                    finalRows = finalRows.concat(sortRecordsArray(combined.filter(r => r.stationId === stId), sortKey, sortDir).slice(0, 80));
+                });
+            } else {
+                finalRows = sortRecordsArray(combined, sortKey, sortDir).slice(0, 180);
+            }
+
+            let lastStId = null;
+            finalRows.forEach(r => {
+                if (groupStations && r.stationId !== lastStId) {
+                    lastStId = r.stationId;
+                    const hdrTr = document.createElement("tr");
+                    hdrTr.className = "bg-emerald-500/10 dark:bg-emerald-900/30 font-extrabold text-emerald-700 dark:text-emerald-300";
+                    hdrTr.innerHTML = `<td colspan="12" class="px-3 py-1.5 text-xs"><i class="fa-solid fa-file-excel mr-1.5"></i> Station / File: ${escapeHtml(r.stationName)}</td>`;
+                    tbody.appendChild(hdrTr);
+                }
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+                tr.innerHTML = `
+                    <td class="p-2.5 font-mono text-slate-500 dark:text-slate-400">${escapeHtml(r.timeLocal)}</td>
+                    <td class="p-2.5 font-bold">${escapeHtml(r.stationName)}</td>
+                    <td class="p-2.5 font-semibold">${r.temp ?? '--'}</td>
+                    <td class="p-2.5 text-rose-500">${r.tempHigh ?? '--'}</td>
+                    <td class="p-2.5 text-cyan-600">${r.tempLow ?? '--'}</td>
+                    <td class="p-2.5">${r.humidity ?? '--'}</td>
+                    <td class="p-2.5 text-blue-600 dark:text-blue-400 font-bold">${r.precipTotal ?? '0'}</td>
+                    <td class="p-2.5">${r.windSpeed ?? '--'}</td>
+                    <td class="p-2.5">${r.windGust ?? '--'}</td>
+                    <td class="p-2.5">${r.winddir !== null ? `${r.winddir}° (${degToCompass(r.winddir)})` : '--'}</td>
+                    <td class="p-2.5">${r.pressure ?? '--'}</td>
+                    <td class="p-2.5">${r.uv ?? '--'} / ${r.solarRadiation ?? '--'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            badge.textContent = `(Showing ${finalRows.length} of ${combined.length.toLocaleString()} rows)`;
+        }
+
+        // ============================================================================
+        // OFFLINE EXPORTS: PNG, FULL 3×3 PDF, SINGLE PDF, MULTI-SHEET EXCEL & CSV
+        // ============================================================================
+        function offlineExportPNG(canvasId, filePrefix) {
+            const src = document.getElementById(canvasId);
+            if (!src || !offlineDatasets.some(d => d.active)) { showToast("Load offline data first.", "warn"); return; }
+            const c = document.createElement("canvas");
+            c.width = src.width + 40; c.height = src.height + 88;
+            const ctx = c.getContext("2d");
+            const isDark = document.documentElement.classList.contains("dark");
+            const activeLabels = offlineDatasets.filter(d => d.active).map(d => d.label).join(", ");
+            ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+            ctx.font = "bold 16px Inter, sans-serif";
+            ctx.fillText("Meteorological Center — University of Sulaimani (Offline CSV / Excel)", 20, 28);
+            ctx.fillStyle = isDark ? "#94a3b8" : "#475569";
+            ctx.font = "12px Inter, sans-serif";
+            ctx.fillText(`Stations: ${activeLabels} | Alignment: ${document.getElementById("offlineAlignMode").value.toUpperCase()} | Developed by Hawber Ata`, 20, 48);
+            ctx.drawImage(src, 20, 64);
+            const a = document.createElement("a");
+            a.href = c.toDataURL("image/png", 1.0);
+            a.download = `UOS_${filePrefix}_${Date.now()}.png`;
+            a.click();
+        }
+
+        function appendOfflineStationSummaryTables(doc, startY, cfg, combinedRecords, activeDatasets) {
+            const isMulti = activeDatasets.length > 1;
+            doc.setFontSize(10.5);
+            doc.setTextColor(30, 58, 138);
+            doc.text(
+                isMulti
+                    ? `1. Offline Stations Executive Summary (${activeDatasets.length} Stations Areal Mean)`
+                    : "1. Offline Executive Parameter Summary Table (Min / Mean / Max / Total)",
+                14,
+                startY
+            );
+
+            doc.autoTable({
+                startY: startY + 2.5,
+                head: [["Meteorological Parameter", "Minimum", "Mean / Avg", "Maximum", isMulti ? `Areal Mean Total (÷ ${activeDatasets.length} Stns)` : "Station Total"]],
+                body: buildDashboardSummaryRowsFiltered(combinedRecords, cfg.tableParams, isMulti),
+                theme: "grid",
+                styles: { fontSize: 8, cellPadding: 2 },
+                headStyles: { fillColor: [16, 185, 129], textColor: 255, fontStyle: "bold" },
+                margin: { left: 14, right: 14 }
+            });
+
+            if (isMulti && cfg.separateStations) {
+                activeDatasets.forEach((ds, idx) => {
+                    const stRecords = combinedRecords.filter(r => r.stationId === ds.id);
+                    if (!stRecords.length) return;
+                    let yPos = doc.lastAutoTable.finalY + 8;
+                    if (yPos > 170) { doc.addPage(); yPos = 16; }
+
+                    doc.setFontSize(10);
+                    doc.setTextColor(30, 58, 138);
+                    doc.text(`Station ${idx + 1} Summary: ${ds.label} (${ds.dateRange}) — ${stRecords.length} Intervals`, 14, yPos);
+
+                    doc.autoTable({
+                        startY: yPos + 2.5,
+                        head: [["Parameter", "Minimum", "Mean / Avg", "Maximum", "Station Total"]],
+                        body: buildDashboardSummaryRowsFiltered(stRecords, cfg.tableParams, false),
+                        theme: "grid",
+                        styles: { fontSize: 7.5, cellPadding: 1.8 },
+                        headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: "bold" },
+                        margin: { left: 14, right: 14 }
+                    });
+                });
+            }
+        }
+
+        async function exportOfflineAllParamsPDF(cfg) {
+            const active = offlineDatasets.filter(d => d.active);
+            const combined = offlineGetCombinedRecords();
+            if (!active.length || !combined.length) { showToast("Load offline data first.", "warn"); return; }
+
+            const badge = document.getElementById("statusBadge");
+            const oldHtml = badge.innerHTML;
+            badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Building Offline PDF...`;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+                const alignMode = document.getElementById("offlineAlignMode")?.value || "calendar";
+                const resampleMode = document.getElementById("offlineResampleInterval")?.value || "raw";
+                const stNames = active.map(d => d.label).join(", ");
+                const gridParams = cfg.graphParams;
+                const seriesData = active.map(ds => ({ ds, rows: offlineGetResampledRecords(ds) }));
+
+                let labels = [];
+                if (alignMode === "calendar") labels = [...new Set(seriesData.flatMap(x => x.rows.map(r => r.timeLocal)))].sort();
+                else if (alignMode === "monthday") labels = [...new Set(seriesData.flatMap(x => x.rows.map(r => r.monthDay)))].sort();
+                else {
+                    const maxLen = Math.max(...seriesData.map(x => x.rows.length), 0);
+                    labels = Array.from({ length: maxLen }, (_, i) => `Step ${i + 1}`);
+                }
+
+                const extractAligned = (rows, key) => {
+                    if (alignMode === "calendar") { const m = {}; rows.forEach(r => m[r.timeLocal] = r[key]); return labels.map(l => m[l] ?? null); }
+                    if (alignMode === "monthday") { const m = {}; rows.forEach(r => m[r.monthDay] = r[key]); return labels.map(l => m[l] ?? null); }
+                    return labels.map((_, i) => rows[i] ? rows[i][key] : null);
+                };
+
+                for (let i = 0; i < gridParams.length; i++) {
+                    if (i > 0 && i % 9 === 0) doc.addPage();
+                    if (i % 9 === 0) {
+                        doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                        doc.text("Meteorological Center — University of Sulaimani (Offline CSV / Excel Report)", 12, 11);
+                        doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(71, 85, 105);
+                        doc.text(`Stations: ${stNames} | Resample: ${resampleMode.toUpperCase()} | Align: ${alignMode.toUpperCase()} | Developed by Hawber Ata`, 12, 16.5);
+                    }
+
+                    const param = gridParams[i], meta = PARAM_META[param] || { label: param, unit: "" }, isBar = (param === "precipTotal");
+                    const datasets = [], statsLines = [];
+                    let sumAllPrecip = 0;
+
+                    seriesData.forEach(({ ds, rows }) => {
+                        const s = offlineCalcParamStats(rows, param);
+                        sumAllPrecip += s.sum;
+                        datasets.push({
+                            label: ds.label,
+                            data: extractAligned(rows, param),
+                            borderColor: ds.color,
+                            backgroundColor: isBar ? ds.color + "AA" : ds.color + "22",
+                            borderWidth: 1.8, pointRadius: 0, tension: 0.25, fill: active.length === 1 && !isBar
+                        });
+                        statsLines.push({
+                            color: ds.color,
+                            text: isBar ? `${ds.label}: ${s.sum}mm` : `${ds.label}: H:${s.max ?? "--"} L:${s.min ?? "--"}`
+                        });
+                    });
+
+                    if (isBar && active.length > 1) {
+                        statsLines.unshift({ color: "#2563eb", text: `Areal Mean: ${(sumAllPrecip / active.length).toFixed(2)}mm` });
+                    }
+
+                    const imgUrl = await createOffscreenChartDataUrl(isBar ? "bar" : "line", { labels, datasets }, {
+                        layout: { padding: { top: 8, right: 175, left: 6, bottom: 4 } },
+                        plugins: {
+                            title: { display: true, text: `${meta.label} (${meta.unit || 'Index'})`, color: "#0f172a", font: { size: 13, weight: "bold" } },
+                            legend: { labels: { color: "#334155", font: { size: 9, weight: "bold" }, boxWidth: 10 } },
+                            inChartStatsBoxPlugin: { forceLight: true, title: `${meta.label}`, lines: statsLines }
+                        },
+                        scales: {
+                            x: { ticks: { color: "#475569", maxTicksLimit: 6, font: { size: 8 } }, grid: { color: "rgba(15,23,42,0.07)" } },
+                            y: { ticks: { color: "#475569", font: { size: 9 } }, grid: { color: "rgba(15,23,42,0.07)" } }
+                        }
+                    });
+
+                    const slot = i % 9, col = slot % 3, row = Math.floor(slot / 3), cellW = 89, cellH = 57;
+                    const x = 12 + col * (cellW + 3), y = 21 + row * (cellH + 3);
+                    doc.setDrawColor(203, 213, 225);
+                    doc.rect(x, y, cellW, cellH);
+                    doc.addImage(imgUrl, "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+                }
+
+                doc.addPage();
+                appendOfflineStationSummaryTables(doc, 15, cfg, combined, active);
+                appendIntervalTablesToPdf(doc, combined, cfg, "Offline");
+                doc.save(`UOS_Offline_3x3_Grid_Report_${Date.now()}.pdf`);
+                showToast("Full Offline 3×3 Multi-Parameter PDF exported!", "success");
+            } finally {
+                badge.innerHTML = oldHtml;
+            }
+        }
+
+        function offlineExportExcel() {
+            const active = offlineDatasets.filter(d => d.active);
+            const combined = offlineGetCombinedRecords();
+            if (!active.length || !combined.length) { showToast("Load offline data first.", "warn"); return; }
+
+            const wb = XLSX.utils.book_new();
+            const summaryRows = [
+                ["Meteorological Center — University of Sulaimani (Offline CSV / Excel Analysis)"],
+                ["Developed by Hawber Ata — Dept. of Earth Sciences & Petroleum"],
+                ["Resample Mode", document.getElementById("offlineResampleInterval").value.toUpperCase(), "Alignment", document.getElementById("offlineAlignMode").value.toUpperCase()],
+                [],
+                ["Station / File", "Date Range", "Intervals", "Mean Temp (°C)", "Max Temp (°C)", "Min Temp (°C)", "Mean Dew Point (°C)", "Mean Humidity (%)", "Total Precip (mm)", "Max Precip Rate (mm/h)", "Mean Wind (km/h)", "Max Gust (km/h)", "Mean Pressure (hPa)", "Max UV", "Peak Solar (W/m²)"]
+            ];
+
+            active.forEach(ds => {
+                const recs = offlineGetResampledRecords(ds);
+                if (!recs.length) return;
+                const s = computePeriodSummary(recs, false);
+                summaryRows.push([
+                    ds.label, ds.dateRange, s.count, s.tempAvg, s.tempMax, s.tempMin, s.dewAvg,
+                    s.humAvg, s.precipTotal, s.precipRateMax, s.windAvg, s.windMaxGust,
+                    s.pressAvg, s.uvMax, s.solarMax
+                ]);
+            });
+
+            if (active.length > 1) {
+                const areal = computePeriodSummary(combined, true);
+                summaryRows.push([]);
+                summaryRows.push([
+                    `AREAL MEAN (${active.length} Stations)`, "Combined", areal.count,
+                    areal.tempAvg, areal.tempMax, areal.tempMin, areal.dewAvg,
+                    areal.humAvg, areal.precipTotal, areal.precipRateMax,
+                    areal.windAvg, areal.windMaxGust, areal.pressAvg,
+                    areal.uvMax, areal.solarMax
+                ]);
+            }
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), "Executive Summary");
+
+            const logRows = combined.map(r => ({
+                "Timestamp": r.timeLocal, "Station": r.stationName,
+                "Temp Avg (°C)": r.temp, "Temp Max (°C)": r.tempHigh, "Temp Min (°C)": r.tempLow,
+                "Dew Point (°C)": r.dewpt, "Humidity (%)": r.humidity,
+                "Interval Precip (mm)": r.precipTotal, "Precip Rate (mm/hr)": r.precipRate,
+                "Wind Speed (km/h)": r.windSpeed, "Wind Gust (km/h)": r.windGust,
+                "Wind Dir (°)": r.winddir, "Wind Sector": degToCompass(r.winddir),
+                "Pressure (hPa)": r.pressure, "UV Index": r.uv, "Solar Radiation (W/m²)": r.solarRadiation,
+                ...(r.extra || {})
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows), "Complete Telemetry Log");
+
+            active.forEach((ds, idx) => {
+                const recs = offlineGetResampledRecords(ds).map(r => ({
+                    "Timestamp": r.timeLocal, "Temp Avg (°C)": r.temp, "Temp Max (°C)": r.tempHigh, "Temp Min (°C)": r.tempLow,
+                    "Dew Point (°C)": r.dewpt, "Humidity (%)": r.humidity, "Precip (mm)": r.precipTotal,
+                    "Wind (km/h)": r.windSpeed, "Gust (km/h)": r.windGust, "Wind Dir (°)": r.winddir,
+                    "Pressure (hPa)": r.pressure, "UV": r.uv, "Solar (W/m²)": r.solarRadiation, ...(r.extra || {})
+                }));
+                const shName = `S${idx + 1}_${ds.label.replace(/[^a-zA-Z0-9]/g, "_")}`.slice(0, 28);
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(recs), shName);
+            });
+
+            XLSX.writeFile(wb, `UOS_Offline_Weather_Report_${Date.now()}.xlsx`);
+            showToast("Multi-sheet Offline Excel workbook exported!", "success");
+        }
+
+        function offlineExportCSV() {
+            const combined = offlineGetCombinedRecords();
+            if (!combined.length) { showToast("Load offline data first.", "warn"); return; }
+            const headers = ["Timestamp", "Station_Name", "Temp_Avg_C", "Temp_High_C", "Temp_Low_C", "DewPoint_C", "Humidity_Pct", "Precip_mm", "Precip_Rate_mmh", "Wind_kmh", "Gust_kmh", "Wind_Dir", "Pressure_hPa", "UV", "Solar_Wm2"];
+            const rows = combined.map(r => [r.timeLocal, `"${r.stationName}"`, r.temp ?? "", r.tempHigh ?? "", r.tempLow ?? "", r.dewpt ?? "", r.humidity ?? "", r.precipTotal ?? 0, r.precipRate ?? 0, r.windSpeed ?? "", r.windGust ?? "", r.winddir ?? "", r.pressure ?? "", r.uv ?? "", r.solarRadiation ?? ""]);
+            const a = document.createElement("a");
+            a.href = encodeURI("data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n"));
+            a.download = `UOS_Offline_Export_${Date.now()}.csv`;
+            a.click();
+        }
+
+        // 1-CLICK SAMPLE LOADER (2 DIFFERENT STATIONS, DIFFERENT PERIODS & INTERVALS)
+        function offlineLoadSampleDatasets() {
+            const makeSample = (label, year, month, days, stepHours, tempOffset, rainMult) => {
+                const rawRows = [];
+                const start = new Date(year, month - 1, 1, 0, 0);
+                for (let h = 0; h < days * 24; h += stepHours) {
+                    const d = new Date(start.getTime() + h * 3600000);
+                    const hr = d.getHours();
+                    const temp = Number((13 + tempOffset + 6 * Math.sin(((hr - 8) / 24) * Math.PI * 2) + Math.sin(h / 48) * 2).toFixed(1));
+                    const rain = (h % 36 === 0) ? Number((2.4 * rainMult).toFixed(2)) : 0;
+                    rawRows.push({
+                        "Timestamp": `${toLocalYMD(d)} ${String(hr).padStart(2, "0")}:00`,
+                        "Temp Avg (°C)": temp,
+                        "Temp High (°C)": Number((temp + 1.9).toFixed(1)),
+                        "Temp Low (°C)": Number((temp - 1.7).toFixed(1)),
+                        "Dew Point (°C)": Number((temp - 6.8).toFixed(1)),
+                        "Humidity (%)": Math.round(62 - 15 * Math.sin(((hr - 8) / 24) * Math.PI * 2)),
+                        "Precip (mm)": rain,
+                        "Precip Rate (mm/h)": rain > 0 ? Number((rain * 1.8).toFixed(1)) : 0,
+                        "Wind Speed (km/h)": Number((9 + (h % 7) * 1.3).toFixed(1)),
+                        "Wind Gust (km/h)": Number((15 + (h % 9) * 1.6).toFixed(1)),
+                        "Wind Dir (°)": (200 + h * 9) % 360,
+                        "Pressure (hPa)": Number((1013 + Math.sin(h / 24) * 3).toFixed(1)),
+                        "UV Index": hr >= 8 && hr <= 16 ? Number((5.5 * Math.sin(((hr - 7) / 10) * Math.PI)).toFixed(1)) : 0,
+                        "Solar Radiation (W/m²)": hr >= 7 && hr <= 17 ? Math.round(640 * Math.sin(((hr - 6) / 12) * Math.PI)) : 0
+                    });
+                }
+                const headers = Object.keys(rawRows[0]);
+                offlineCreateOrUpdateDataset({
+                    label, fileName: `${label.replace(/\s+/g, "_")}.csv`,
+                    workbook: null, sheetName: "CSV", sheetNames: ["CSV"],
+                    headerRowIdx: 0, rawRows, headers,
+                    dateCol: "Timestamp", timeCol: "", stationCol: "", autoUnits: true
+                }, null);
+            };
+
+            makeSample("Sulaimani Station (2023 Hourly)", 2023, 3, 14, 1, 0.0, 1.2);
+            makeSample("Dukan Station (2025 Daily)", 2025, 3, 14, 24, -1.8, 1.6);
+            document.getElementById("offlineResampleInterval").value = "daily";
+            document.getElementById("offlineAlignMode").value = "monthday";
+            offlinePopulateParameterDropdowns();
+            offlineRenderAll();
+            showToast("Loaded 2 sample offline stations (2023 Hourly vs 2025 Daily) aligned by Month-Day!", "success");
+        }
+
     </script>
 </body>
 </html>
