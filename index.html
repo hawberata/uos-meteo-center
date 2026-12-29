@@ -725,6 +725,9 @@
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
+                            <select id="liveStormStationFilter" onchange="onStormStationFilterChange('dashboard')" class="hidden bg-white dark:bg-slate-900 border border-indigo-400/60 rounded-lg px-2 py-1 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300" title="Filter storm events by station">
+                                <option value="ALL">All Stations</option>
+                            </select>
                             <button type="button" id="liveStormAllBtn" onclick="selectStormEvent('dashboard', -1)" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white shadow-sm transition">
                                 <i class="fa-solid fa-layer-group mr-1"></i>All Storms Overlay
                             </button>
@@ -1776,6 +1779,9 @@
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
+                            <select id="offStormStationFilter" onchange="onStormStationFilterChange('offline')" class="hidden bg-white dark:bg-slate-900 border border-indigo-400/60 rounded-lg px-2 py-1 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300" title="Filter storm events by station">
+                                <option value="ALL">All Stations</option>
+                            </select>
                             <button type="button" id="offStormAllBtn" onclick="selectStormEvent('offline', -1)" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white shadow-sm transition">
                                 <i class="fa-solid fa-layer-group mr-1"></i>All Storms Overlay
                             </button>
@@ -2891,6 +2897,98 @@
             a.click();
         }
 
+        // ============================================================================
+        // PDF TABLE OF CONTENTS (PAGE 1) & PAGE NUMBERING HELPERS
+        // ============================================================================
+        function initPdfToc(doc, reportTitle, subtitle) {
+            doc._uosToc = {
+                title: reportTitle || "Meteorological Report",
+                subtitle: subtitle || "",
+                entries: []
+            };
+            // Reserve Page 1 for the Table of Contents; report content starts on Page 2
+            doc.addPage();
+        }
+
+        function recordPdfTocEntry(doc, title) {
+            if (!doc || !doc._uosToc) return;
+            const page = doc.internal.getCurrentPageInfo().pageNumber;
+            const last = doc._uosToc.entries[doc._uosToc.entries.length - 1];
+            if (last && last.title === title && last.page === page) return;
+            doc._uosToc.entries.push({ title, page });
+        }
+
+        function finalizePdfTocAndPageNumbers(doc) {
+            if (!doc) return;
+            const totalPages = doc.internal.getNumberOfPages();
+            const pageW = doc.internal.pageSize.getWidth();
+            const pageH = doc.internal.pageSize.getHeight();
+
+            if (doc._uosToc) {
+                doc.setPage(1);
+                doc.setFillColor(30, 58, 138);
+                doc.rect(0, 0, pageW, 28, "F");
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(16);
+                doc.setTextColor(255, 255, 255);
+                doc.text("Meteorological Center — University of Sulaimani", 14, 13);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(9.5);
+                doc.setTextColor(219, 234, 254);
+                doc.text("Department of Earth Sciences & Petroleum • College of Science • Developed by Hawber Ata", 14, 21.5);
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(14);
+                doc.setTextColor(15, 23, 42);
+                doc.text("Table of Contents", 14, 41);
+
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(9);
+                doc.setTextColor(71, 85, 105);
+                doc.text(doc._uosToc.title, 14, 48);
+                if (doc._uosToc.subtitle) {
+                    doc.setFontSize(8.2);
+                    doc.text(doc._uosToc.subtitle, 14, 53.5);
+                }
+
+                const tocRows = doc._uosToc.entries.map((e, idx) => [
+                    String(idx + 1),
+                    e.title,
+                    `Page ${e.page}`
+                ]);
+
+                doc.autoTable({
+                    startY: 60,
+                    head: [["#", "Report Section / Content", "Page"]],
+                    body: tocRows.length ? tocRows : [["1", "Report Content", "Page 2"]],
+                    theme: "striped",
+                    styles: { fontSize: 9.5, cellPadding: 2.8, textColor: [15, 23, 42] },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: "bold" },
+                    columnStyles: {
+                        0: { cellWidth: 14, halign: "center", fontStyle: "bold" },
+                        1: { cellWidth: "auto" },
+                        2: { cellWidth: 28, halign: "right", fontStyle: "bold", textColor: [30, 58, 138] }
+                    },
+                    margin: { left: 14, right: 14 }
+                });
+            }
+
+            // Stamp Page X of Y footer on EVERY page
+            for (let p = 1; p <= totalPages; p++) {
+                doc.setPage(p);
+                doc.setDrawColor(203, 213, 225);
+                doc.setLineWidth(0.25);
+                doc.line(12, pageH - 10, pageW - 12, pageH - 10);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(7.8);
+                doc.setTextColor(100, 116, 139);
+                doc.text("Meteorological Center — University of Sulaimani  |  © Hawber Ata", 12, pageH - 5.5);
+                doc.setFont("helvetica", "bold");
+                doc.setTextColor(30, 58, 138);
+                doc.text(`Page ${p} of ${totalPages}`, pageW - 12, pageH - 5.5, { align: "right" });
+            }
+        }
+
         async function generateSingleChartPDF(canvasId, filePrefix, mode, cfg) {
             const srcCanvas = document.getElementById(canvasId);
             if (!srcCanvas) return;
@@ -2923,6 +3021,8 @@
 
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            initPdfToc(doc, `${filePrefix.replace(/_/g, " ")}`, `Station: ${stName} | Range: ${startD} to ${endD}`);
+            recordPdfTocEntry(doc, `Primary Chart & Summary (${filePrefix.replace(/_/g, " ")})`);
             const pageW = doc.internal.pageSize.getWidth();
             const imgW = pageW - 24;
             const imgH = Math.min(115, (tempCanvas.height / tempCanvas.width) * imgW);
@@ -2996,6 +3096,7 @@
             }
 
             const fnamePrefix = mode === "offline" ? "offline" : activeSource;
+            finalizePdfTocAndPageNumbers(doc);
             doc.save(`UOS_${filePrefix}_${startD || "export"}_${endD || "data"}.pdf`);
             showToast("Full PDF report exported!", "success");
         }
@@ -3046,6 +3147,8 @@
                     return { max: max.toFixed(1), min: min.toFixed(1), avg: (sum / vals.length).toFixed(1), sum: sum.toFixed(2) };
                 };
 
+                initPdfToc(doc, `Multi-Parameter Meteorological Report (${gridParams.length} Parameters)`, `Station: ${stName} | Period: ${startD} to ${endD} | Interval: ${currentInterval.toUpperCase()}`);
+                recordPdfTocEntry(doc, `Meteorological Parameter Graphs (${cfg.gridLayout === "2perpage" ? "2 Graphs/Page" : "3×3 Grid"})`);
                 const isTwoPerPage = cfg.gridLayout === "2perpage";
                 const perPage = isTwoPerPage ? 2 : 9;
                 for (let i = 0; i < gridParams.length; i++) {
@@ -3140,17 +3243,24 @@
 
                 const dashMapStns = getPdfMapStationsForMode("dashboard");
                 if (cfg.includeMap && (cfg.mapPlacement === "corner" || cfg.mapPlacement === "both") && dashMapStns.length > 0) {
-                    doc.setPage(1);
+                    doc.setPage(2);
                     await drawCornerMapInsetOnPdf(doc, dashMapStns, cfg.mapStyle, 223, 3.5, 62, 19, true);
                     doc.setPage(doc.internal.getNumberOfPages());
                 }
                 if (cfg.includeMap && (cfg.mapPlacement === "page" || cfg.mapPlacement === "both") && dashMapStns.length > 0) {
                     await appendMapPageToPdf(doc, dashMapStns, cfg.mapStyle, `${startD} to ${endD}`);
+                    recordPdfTocEntry(doc, "Station Network Map & Geographic Coordinates");
                 }
                 doc.addPage();
+                recordPdfTocEntry(doc, "Executive Parameter Summary Tables");
                 appendDashboardStationSummaryTables(doc, 15, cfg);
                 if (cfg.includeScientific) await appendScientificPageToPdf(doc, "dashboard", `${startD} to ${endD}`, cfg.sciTabs);
-                appendIntervalTablesToPdf(doc, globalDataset, cfg);
+                if (cfg.includeIntervalLog) {
+                    doc.addPage();
+                    recordPdfTocEntry(doc, "Complete Interval Telemetry Log");
+                    appendIntervalTablesToPdf(doc, globalDataset, cfg);
+                }
+                finalizePdfTocAndPageNumbers(doc);
                 doc.save(`UOS_Weather_Report_${startD}_${endD}.pdf`);
                 showToast("Full 3×3 Multi-Parameter PDF exported!", "success");
             } finally {
@@ -3178,6 +3288,8 @@
                     return item.timeLocal.slice(5);
                 });
 
+                initPdfToc(doc, `Multi-Period Comparison Report (${gridParams.length} Parameters)`, `Periods: ${compResults.map(p => `${p.label} (${p.start}→${p.end})`).join(" vs ")}`);
+                recordPdfTocEntry(doc, `Comparison Parameter Graphs (${cfg.gridLayout === "2perpage" ? "2 Graphs/Page" : "3×3 Grid"})`);
                 const isTwoPerPage = cfg.gridLayout === "2perpage";
                 const perPage = isTwoPerPage ? 2 : 9;
                 for (let i = 0; i < gridParams.length; i++) {
@@ -3227,6 +3339,7 @@
                 }
 
                 doc.addPage();
+                recordPdfTocEntry(doc, "Multi-Period Parameter Comparison Matrix & Deltas");
                 doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(30, 58, 138);
                 doc.text("1. Multi-Period Parameter Comparison Matrix & Deltas", 14, 15);
                 const isThree = compResults.length === 3;
@@ -3259,17 +3372,21 @@
 
                 const compMapStns = getPdfMapStationsForMode("compare");
                 if (cfg.includeMap && (cfg.mapPlacement === "corner" || cfg.mapPlacement === "both") && compMapStns.length > 0) {
-                    doc.setPage(1);
+                    doc.setPage(2);
                     await drawCornerMapInsetOnPdf(doc, compMapStns, cfg.mapStyle, 223, 3.5, 62, 19, true);
                     doc.setPage(doc.internal.getNumberOfPages());
                 }
                 if (cfg.includeMap && (cfg.mapPlacement === "page" || cfg.mapPlacement === "both") && compMapStns.length > 0) {
                     await appendMapPageToPdf(doc, compMapStns, cfg.mapStyle, "Comparison Suite");
+                    recordPdfTocEntry(doc, "Station Network Map & Geographic Coordinates");
                 }
                 if (cfg.includeIntervalLog) {
+                    doc.addPage();
+                    recordPdfTocEntry(doc, "Complete Period Interval Logs");
                     compResults.forEach(p => appendIntervalTablesToPdf(doc, p.stats.rawRecords || p.stats.series, cfg, p.label));
                 }
 
+                finalizePdfTocAndPageNumbers(doc);
                 doc.save("UOS_Comparison_Report.pdf");
                 showToast("Full Comparison 3×3 PDF exported!", "success");
             } finally {
@@ -6642,6 +6759,8 @@
                     return labels.map((_, i) => rows[i] ? rows[i][key] : null);
                 };
 
+                initPdfToc(doc, `Offline Multi-Parameter Report (${gridParams.length} Parameters)`, `Stations: ${stNames} | Align: ${alignMode.toUpperCase()} | Resample: ${resampleMode.toUpperCase()}`);
+                recordPdfTocEntry(doc, `Meteorological Parameter Graphs (${cfg.gridLayout === "2perpage" ? "2 Graphs/Page" : "3×3 Grid"})`);
                 const isTwoPerPage = cfg.gridLayout === "2perpage";
                 const perPage = isTwoPerPage ? 2 : 9;
                 for (let i = 0; i < gridParams.length; i++) {
@@ -6701,18 +6820,25 @@
 
                 const offMapStns = getPdfMapStationsForMode("offline");
                 if (cfg.includeMap && (cfg.mapPlacement === "corner" || cfg.mapPlacement === "both") && offMapStns.length > 0) {
-                    doc.setPage(1);
+                    doc.setPage(2);
                     await drawCornerMapInsetOnPdf(doc, offMapStns, cfg.mapStyle, 223, 3.5, 62, 19, true);
                     doc.setPage(doc.internal.getNumberOfPages());
                 }
                 if (cfg.includeMap && (cfg.mapPlacement === "page" || cfg.mapPlacement === "both") && offMapStns.length > 0) {
-                    await appendMapPageToPdf(doc, offMapStns, cfg.mapStyle, `Offline CSV / Excel Analyzer • ${stNames}`);
+                    await appendMapPageToPdf(doc, offMapStns, cfg.mapStyle, `${stNames}`);
+                    recordPdfTocEntry(doc, "Station Network Map & Geographic Coordinates");
                 }
                 doc.addPage();
+                recordPdfTocEntry(doc, "Executive Parameter Summary Tables");
                 appendOfflineStationSummaryTables(doc, 15, cfg, combined, active);
-                if (cfg.includeScientific) await appendScientificPageToPdf(doc, "offline", `Offline CSV / Excel • ${stNames}`, cfg.sciTabs);
-                appendIntervalTablesToPdf(doc, combined, cfg, "Offline");
-                doc.save(`UOS_Offline_3x3_Grid_Report_${Date.now()}.pdf`);
+                if (cfg.includeScientific) await appendScientificPageToPdf(doc, "offline", `${stNames}`, cfg.sciTabs);
+                if (cfg.includeIntervalLog) {
+                    doc.addPage();
+                    recordPdfTocEntry(doc, "Complete Interval Telemetry Log");
+                    appendIntervalTablesToPdf(doc, combined, cfg, "Offline");
+                }
+                finalizePdfTocAndPageNumbers(doc);
+                doc.save(`UOS_Offline_Report_${toLocalYMD(new Date())}.pdf`);
                 showToast("Full Offline 3×3 Multi-Parameter PDF exported!", "success");
             } finally {
                 badge.innerHTML = oldHtml;
@@ -8178,6 +8304,7 @@
             if (tabs.has("tab1")) {
                 doc.addPage();
                 doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                recordPdfTocEntry(doc, "Tab 1 — Climate Indices, Water Balance & ERA5 Normals");
                 doc.text("Tab 1 — Scientific Hydro-Meteorological Figures (Water Balance, ERA5 Normals & Sunshine)", 14, 12.5);
                 doc.setFont("helvetica", "normal"); doc.setFontSize(8.3); doc.setTextColor(71, 85, 105);
                 const subLine1 = doc.splitTextToSize(`Station Focus: ${f.stationName} | ${subtitle} | Normals: 1991–2020 ERA5 (Open-Meteo CC BY 4.0) | © Hawber Ata`, 268);
@@ -8226,14 +8353,14 @@
                 doc.text(advLines, 17, yAdv + 5);
             }
 
-            // ---- TAB 2: DOUBLE MASS CURVE (DMC) & ALL-STORMS MASS CURVE ----
+            // ---- TAB 2: DOUBLE MASS CURVE (DMC) & PER-STATION STORM MASS CURVES ----
             if (tabs.has("tab2")) {
                 const dmcUrl = await buildDmcPdfUrl(mode);
-                const stormMassUrl = await buildAllStormsMassCurvePdfUrl(mode);
                 const stormEvs = stormEventsCache[mode]?.length ? stormEventsCache[mode] : extractStormEventsForMode(mode);
 
                 if (dmcUrl) {
                     doc.addPage();
+                    recordPdfTocEntry(doc, "Tab 2 — Double Mass Curve (DMC) & Piezo Verification");
                     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
                     doc.text("Tab 2 — Double Mass Curve (DMC) & Piezo Sensor Verification", 14, 13);
                     doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(71, 85, 105);
@@ -8243,34 +8370,62 @@
                     doc.addImage(dmcUrl, "PNG", 14.6, 22.6, 267.8, 130.8);
                 }
 
-                if (stormMassUrl || stormEvs.length) {
+                if (stormEvs.length) {
+                    const stationNames = [...new Set(stormEvs.map(ev => ev.station))].filter(Boolean);
                     doc.addPage();
+                    recordPdfTocEntry(doc, `Tab 2 — Automated Storm Event Separator (${stormEvs.length} Events)`);
                     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
-                    doc.text(`Tab 2 — Automated Storm Event Separator & All-Storms Mass Curve (${stormEvs.length} Events)`, 14, 13);
+                    doc.text(`Tab 2 — Automated Storm Event Separator & Mass Curves (${stormEvs.length} Events)`, 14, 13);
                     doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(71, 85, 105);
                     doc.text(`Meteorological Center — University of Sulaimani | ${subtitle} | © Hawber Ata`, 14, 18.5);
+
                     let curY = 22;
-                    if (stormMassUrl) {
-                        doc.setDrawColor(203, 213, 225);
-                        doc.rect(14, curY, 269, 92);
-                        doc.addImage(stormMassUrl, "PNG", 14.6, curY + 0.6, 267.8, 90.8);
-                        curY += 97;
+                    if (stationNames.length > 1) {
+                        for (let sIdx = 0; sIdx < stationNames.length; sIdx += 2) {
+                            if (sIdx > 0) {
+                                doc.addPage();
+                                doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                                doc.text(`Tab 2 — Storm Event Mass Curves by Station (Continued)`, 14, 13);
+                                curY = 22;
+                            }
+                            const pair = stationNames.slice(sIdx, sIdx + 2);
+                            for (let pIdx = 0; pIdx < pair.length; pIdx++) {
+                                const stName = pair[pIdx];
+                                const stEvs = stormEvs.filter(e => e.station === stName);
+                                const stUrl = await buildAllStormsMassCurvePdfUrl(mode, stEvs, `${stName} — Storm Mass Curves (${stEvs.length} Events)`, 820, 520);
+                                if (stUrl) {
+                                    const boxX = pIdx === 0 ? 14 : 151;
+                                    const boxW = pair.length === 1 ? 269 : 132;
+                                    doc.setDrawColor(203, 213, 225);
+                                    doc.rect(boxX, curY, boxW, 88);
+                                    doc.addImage(stUrl, "PNG", boxX + 0.6, curY + 0.6, boxW - 1.2, 86.8);
+                                }
+                            }
+                            curY += 93;
+                        }
+                    } else {
+                        const stormMassUrl = await buildAllStormsMassCurvePdfUrl(mode, stormEvs);
+                        if (stormMassUrl) {
+                            doc.setDrawColor(203, 213, 225);
+                            doc.rect(14, curY, 269, 92);
+                            doc.addImage(stormMassUrl, "PNG", 14.6, curY + 0.6, 267.8, 90.8);
+                            curY += 97;
+                        }
                     }
-                    if (stormEvs.length) {
-                        doc.autoTable({
-                            startY: curY,
-                            head: [["#", "Station", "Start Time", "End Time", "Duration (h)", "Total Depth (mm)", "Peak Rate (mm/h)", "Dry Before (h)"]],
-                            body: stormEvs.map((ev, i) => [
-                                i + 1, ev.station, ev.start, ev.end, ev.durH,
-                                ev.depth.toFixed(2), ev.peakRate.toFixed(1),
-                                ev.dryBefore !== null ? ev.dryBefore : "--"
-                            ]),
-                            theme: "striped",
-                            styles: { fontSize: 7.2, cellPadding: 1.4 },
-                            headStyles: { fillColor: [79, 70, 229], textColor: 255, fontStyle: "bold" },
-                            margin: { left: 14, right: 14 }
-                        });
-                    }
+
+                    doc.autoTable({
+                        startY: curY,
+                        head: [["#", "Station", "Start Time", "End Time", "Duration (h)", "Total Depth (mm)", "Peak Rate (mm/h)", "Dry Before (h)"]],
+                        body: stormEvs.map((ev, i) => [
+                            i + 1, ev.station, ev.start, ev.end, ev.durH,
+                            ev.depth.toFixed(2), ev.peakRate.toFixed(1),
+                            ev.dryBefore !== null ? ev.dryBefore : "--"
+                        ]),
+                        theme: "striped",
+                        styles: { fontSize: 7.4, cellPadding: 1.5 },
+                        headStyles: { fillColor: [79, 70, 229], textColor: 255, fontStyle: "bold" },
+                        margin: { left: 14, right: 14 }
+                    });
                 }
             }
 
@@ -8282,6 +8437,7 @@
                 if (sunUrl || csUrl || sunRows.length) {
                     doc.addPage();
                     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                    recordPdfTocEntry(doc, "Tab 3 — Solar, Daily Sunshine Duration & Clear-Sky Envelope");
                     doc.text("Tab 3 — Solar Radiation, Daily Sunshine Hours & Clear-Sky Envelope (Rs vs. Rso)", 14, 13);
                     doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(71, 85, 105);
                     doc.text(`Meteorological Center — University of Sulaimani | ${subtitle} | © Hawber Ata`, 14, 18.5);
@@ -8318,6 +8474,7 @@
                 if (wlUrl || regUrl) {
                     doc.addPage();
                     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                    recordPdfTocEntry(doc, "Tab 4 — Walter–Lieth Diagram & Inter-Station Regression");
                     doc.text("Tab 4 — Walter–Lieth Climate Diagram & Inter-Station Linear Regression", 14, 13);
                     doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(71, 85, 105);
                     doc.text(`Meteorological Center — University of Sulaimani | ${subtitle} | © Hawber Ata`, 14, 18.5);
@@ -8345,6 +8502,7 @@
                 if (td) {
                     doc.addPage();
                     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                    recordPdfTocEntry(doc, "Tab 5 — 10-Band Thermal Duration, Degree-Hours & Persistence");
                     doc.text("Tab 5 — 10-Band Thermal Duration, Degree-Hours & Persistence Figures", 14, 12.5);
                     doc.setFont("helvetica", "normal"); doc.setFontSize(8.3); doc.setTextColor(71, 85, 105);
                     doc.text(`Station Focus: ${td.fullFocus.label} | Heat Dose (>${td.hotCut}°C): ${td.fullFocus.heatDose} °C·h | Cold Dose (<${td.coldCut}°C): ${td.fullFocus.coldDose} °C·h | © Hawber Ata`, 14, 18);
@@ -9812,6 +9970,41 @@
             return events;
         }
 
+        function getFilteredStormEvents(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const allEvs = stormEventsCache[mode] || [];
+            const selSt = document.getElementById(`${prefix}StormStationFilter`)?.value || "ALL";
+            if (!selSt || selSt === "ALL") return allEvs;
+            return allEvs.filter(ev => ev.station === selSt);
+        }
+
+        function populateStormStationFilter(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const sel = document.getElementById(`${prefix}StormStationFilter`);
+            if (!sel) return;
+            const allEvs = stormEventsCache[mode] || [];
+            const stations = [...new Set(allEvs.map(ev => ev.station))].filter(Boolean);
+            if (stations.length > 1) {
+                const prev = sel.value || "ALL";
+                sel.innerHTML = `<option value="ALL">All Stations (${allEvs.length})</option>` +
+                    stations.map(st => {
+                        const cnt = allEvs.filter(e => e.station === st).length;
+                        return `<option value="${escapeHtml(st)}">${escapeHtml(st)} (${cnt})</option>`;
+                    }).join("");
+                sel.value = stations.includes(prev) ? prev : "ALL";
+                sel.classList.remove("hidden");
+            } else {
+                sel.value = "ALL";
+                sel.classList.add("hidden");
+            }
+        }
+
+        function onStormStationFilterChange(mode) {
+            selectedStormIdx[mode] = -1;
+            renderStormTableRowsOnly(mode);
+            renderStormMassCurveChart(mode);
+        }
+
         function selectStormEvent(mode, idx) {
             selectedStormIdx[mode] = (selectedStormIdx[mode] === idx && idx !== -1) ? -1 : idx;
             renderStormTableRowsOnly(mode);
@@ -9822,8 +10015,10 @@
             const prefix = mode === "offline" ? "off" : "live";
             const tbody = document.getElementById(`${prefix}StormTableBody`);
             const allBtn = document.getElementById(`${prefix}StormAllBtn`);
-            const events = stormEventsCache[mode] || [];
+            const badge = document.getElementById(`${prefix}StormCountBadge`);
+            const events = getFilteredStormEvents(mode);
             const selIdx = selectedStormIdx[mode];
+            if (badge) badge.textContent = `${events.length} Event${events.length === 1 ? "" : "s"}`;
 
             if (allBtn) {
                 allBtn.className = selIdx === -1
@@ -9865,7 +10060,7 @@
             if (!canvas) return;
 
             if (stormMassCharts[mode]) { stormMassCharts[mode].destroy(); stormMassCharts[mode] = null; }
-            const events = stormEventsCache[mode] || [];
+            const events = getFilteredStormEvents(mode);
             if (!events.length) {
                 if (subEl) subEl.textContent = "No discrete rainfall events (≥ 0.2 mm) detected in the selected window.";
                 return;
@@ -9974,12 +10169,12 @@
         }
 
         // Crisp light-mode offscreen All-Storms Mass Curve graph for PDF exports
-        async function buildAllStormsMassCurvePdfUrl(mode) {
-            const events = stormEventsCache[mode]?.length ? stormEventsCache[mode] : extractStormEventsForMode(mode);
+        async function buildAllStormsMassCurvePdfUrl(mode, eventsOverride = null, customTitle = null, width = 960, height = 430) {
+            const events = eventsOverride || (stormEventsCache[mode]?.length ? stormEventsCache[mode] : extractStormEventsForMode(mode));
             if (!events.length) return null;
             const axisCol = "#334155", gridCol = "rgba(15, 23, 42, 0.08)";
-            const datasets = events.map(ev => ({
-                label: `#${ev.id} ${ev.start.slice(0, 10)} (${ev.depth.toFixed(1)}mm / ${ev.durH}h)`,
+            const datasets = events.map((ev, idx) => ({
+                label: `#${idx + 1} ${ev.start.slice(0, 10)} (${ev.depth.toFixed(1)}mm / ${ev.durH}h)`,
                 data: ev.points.map(pt => ({ x: pt.relHr, y: pt.cumDepth })),
                 showLine: true,
                 borderColor: ev.color,
@@ -9988,24 +10183,25 @@
                 tension: 0.15,
                 fill: false
             }));
+            const titleText = customTitle || `All Detected Storm Mass Curves (${events.length} Events — Elapsed Time vs. Cumulative Rainfall)`;
             return await createOffscreenChartDataUrl("scatter", { datasets }, {
                 layout: { padding: { top: 6, right: 10, left: 6, bottom: 4 } },
                 plugins: {
-                    title: { display: true, text: `All Detected Storm Mass Curves (${events.length} Events — Elapsed Time vs. Cumulative Rainfall)`, color: "#0f172a", font: { size: 12.5, weight: "bold" } },
+                    title: { display: true, text: titleText, color: "#0f172a", font: { size: 12.5, weight: "bold" } },
                     legend: { display: events.length <= 16, labels: { color: "#1e293b", font: { size: 8.5, weight: "bold" }, boxWidth: 9 } }
                 },
                 scales: {
                     x: { beginAtZero: true, title: { display: true, text: "Elapsed Time Since Storm Start (Hours)", color: axisCol, font: { size: 9.5, weight: "bold" } }, ticks: { color: axisCol, font: { size: 8.5 } }, grid: { color: gridCol } },
                     y: { beginAtZero: true, title: { display: true, text: "Cumulative Storm Rainfall (mm)", color: axisCol, font: { size: 9.5, weight: "bold" } }, ticks: { color: axisCol, font: { size: 8.5 } }, grid: { color: gridCol } }
                 }
-            }, 900, 420);
+            }, width, height);
         }
 
         function renderStormEventsTable(mode) {
             const prefix = mode === "offline" ? "off" : "live";
             const badge = document.getElementById(`${prefix}StormCountBadge`);
             const events = extractStormEventsForMode(mode);
-            stormEventsCache[mode] = events;
+            stormEventsCache[mode] = events; populateStormStationFilter(mode);
             if (selectedStormIdx[mode] >= events.length) selectedStormIdx[mode] = -1;
             if (badge) badge.textContent = `${events.length} Storm Event(s)`;
             renderStormTableRowsOnly(mode);
