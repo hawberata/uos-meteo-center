@@ -53,6 +53,11 @@
         body.wide-mode .uos-chart-tall { height: 470px !important; }
         body.wide-mode .uos-chart-side { height: 370px !important; }
         body.wide-mode #miniMap { height: 320px !important; }
+        .sci-tab-btn { transition: all 0.2s ease; }
+        .sci-tab-active { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28); border-color: transparent !important; }
+        .sci-tab-active-eco { background: linear-gradient(135deg, #059669, #047857) !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28); border-color: transparent !important; }
+        .uos-card-polish { transition: box-shadow 0.2s ease, transform 0.2s ease; }
+        .uos-card-polish:hover { box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06); }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
@@ -311,6 +316,28 @@
             </div>
         </div>
 
+        <!-- UP-HEAD OPERATIONAL SYNOPTIC & ALERT STRIP -->
+        <div id="liveSynopticStrip" class="bg-white/90 dark:bg-slate-900/90 backdrop-blur border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <span id="synHeartbeatDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="font-extrabold text-slate-800 dark:text-white" id="synHeartbeatLabel">Station Status: Ready</span>
+                    <span id="synLastPacket" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">--</span>
+                </div>
+                <span class="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+                <div class="flex items-center gap-1.5" title="3-Hour Barometric Pressure Tendency (WMO Code)">
+                    <i id="synPressIcon" class="fa-solid fa-gauge-high text-purple-500"></i>
+                    <span class="text-slate-500 dark:text-slate-400 font-semibold">3h Baro:</span>
+                    <span id="synPressTendency" class="font-extrabold text-slate-800 dark:text-slate-100">--</span>
+                </div>
+            </div>
+            <div id="synAlertBadges" class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                    <i class="fa-solid fa-circle-check mr-1"></i>Normal Conditions
+                </span>
+            </div>
+        </div>
+
         <!-- 8 SUMMARY KPI CARDS -->
         <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
@@ -504,21 +531,21 @@
             </div>
         </div>
 
-        <!-- SCIENTIFIC ANALYSIS: CLIMATE INDICES, WATER BALANCE & AGRO-MET ANALYZER -->
-        <div id="liveSciPanel" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+        <!-- SCIENTIFIC STUDIO: 4 CLEAN TABS (CLIMATE, HYDROLOGY/DMC, SOLAR, CLIMOGRAPH/REGRESSION) -->
+        <div id="liveSciPanel" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div>
                     <h2 class="text-base md:text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
                         <i class="fa-solid fa-flask-vial text-blue-600"></i>
-                        <span data-i18n="sciTitle">Scientific Analysis: Climate Indices &amp; Water Balance</span>
+                        <span data-i18n="sciTitle">Scientific Analysis Studio: Climate, Hydrology &amp; Verification</span>
                     </h2>
                     <p data-i18n="sciSub" class="text-xs text-slate-500 dark:text-slate-400">
-                        FAO-56 Evapotranspiration (Hargreaves–Samani &amp; Penman–Monteith), WMO/ETCCDI Extremes, VPD, QC &amp; Agro-Climatic Advisory
+                        FAO-56 ET<sub>0</sub>, 1991–2020 ERA5 Normals, Double Mass Curve Piezo Correction, Clear-Sky Solar, Walter–Lieth &amp; Station Regression
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer" title="When checked, includes incomplete days / today so short 24h windows still show live estimates">
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                         <input type="checkbox" id="liveSciIncludePartial" checked onchange="renderScientificPanel('dashboard')" class="rounded text-blue-600">
                         <span data-i18n="sciIncludePartial">Include Partial / Today</span>
                     </label>
@@ -529,140 +556,304 @@
                 </div>
             </div>
 
-            <!-- 3-COLUMN EXPANDED SCIENTIFIC CARDS -->
-            <div id="liveSciCardsGrid" class="grid grid-cols-1 xl:grid-cols-3 gap-4"></div>
-
-            <!-- MULTI-STATION COMPARATIVE SCIENTIFIC MATRIX TABLE -->
-            <div class="space-y-2">
-                <div class="flex justify-between items-center">
-                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-table-list text-blue-600"></i> <span data-i18n="sciMatrixTitle">Complete Climate Indices &amp; Water Balance Matrix</span>
-                    </h3>
-                    <span id="liveSciQcSummaryBadge" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400"></span>
-                </div>
-                <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead id="liveSciTableHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"></thead>
-                        <tbody id="liveSciTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
-                    </table>
-                </div>
+            <!-- CLEAN 4-TAB NAVIGATION BAR -->
+            <div class="flex flex-wrap gap-2 bg-slate-100 dark:bg-slate-800/70 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <button type="button" id="liveSciTabBtn-climate" onclick="switchSciTab('dashboard', 'climate')" class="sci-tab-btn sci-tab-active px-3.5 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5">
+                    <i class="fa-solid fa-droplet"></i> 1. Climate &amp; Water Balance
+                </button>
+                <button type="button" id="liveSciTabBtn-hydro" onclick="switchSciTab('dashboard', 'hydro')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-wave-square text-blue-500"></i> 2. Double Mass Curve &amp; Piezo Fix
+                </button>
+                <button type="button" id="liveSciTabBtn-solar" onclick="switchSciTab('dashboard', 'solar')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-sun text-amber-500"></i> 3. Solar, Sunshine &amp; Clear-Sky
+                </button>
+                <button type="button" id="liveSciTabBtn-climo" onclick="switchSciTab('dashboard', 'climo')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chart-simple text-purple-500"></i> 4. Walter–Lieth &amp; Regression
+                </button>
             </div>
 
+            <!-- ================= TAB 1: CLIMATE, WATER BALANCE & ERA5 ================= -->
+            <div id="liveSciTab-climate" class="space-y-4">
+                <div id="liveSciCardsGrid" class="grid grid-cols-1 xl:grid-cols-3 gap-4"></div>
 
-
-            <!-- SCIENTIFIC CHARTS: CUMULATIVE RAIN vs ET0 & DAILY MEAN TEMP vs 1991-2020 ERA5 NORMAL -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
-                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                    <div class="flex flex-wrap justify-between items-center gap-2">
-                        <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
-                            <i class="fa-solid fa-cloud-rain text-blue-600"></i> Cumulative Rain vs. Cumulative ET<sub>0</sub> (mm)
-                        </h4>
-                        <button type="button" onclick="exportChartImage('liveSciRainEt0Chart', 'Cumulative_Rain_vs_ET0')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
-                            <i class="fa-solid fa-camera"></i> PNG
-                        </button>
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-table-list text-blue-600"></i> <span data-i18n="sciMatrixTitle">Complete Climate Indices &amp; Water Balance Matrix</span>
+                        </h3>
+                        <span id="liveSciQcSummaryBadge" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400"></span>
                     </div>
-                    <div class="relative w-full h-[260px]">
-                        <canvas id="liveSciRainEt0Chart"></canvas>
+                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead id="liveSciTableHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"></thead>
+                            <tbody id="liveSciTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
                     </div>
                 </div>
 
-                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                    <div class="flex flex-wrap justify-between items-center gap-2">
-                        <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
-                            <i class="fa-solid fa-temperature-half text-rose-500"></i> Daily Mean °C vs. 1991–2020 ERA5 Normal
-                        </h4>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" id="liveEra5Btn" onclick="fetchEra5NormalsForMode('dashboard', true)" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold shadow transition">
-                                <i class="fa-solid fa-earth-asia mr-1"></i>Load ERA5 Normal
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 uos-card-polish">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-rain text-blue-600"></i> Cumulative Rain vs. Cumulative ET<sub>0</sub> (mm)
+                            </h4>
+                            <button type="button" onclick="exportChartImage('liveSciRainEt0Chart', 'Cumulative_Rain_vs_ET0')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                                <i class="fa-solid fa-camera"></i> PNG
                             </button>
-                            <button type="button" onclick="exportChartImage('liveSciEra5TempChart', 'ERA5_Temp_Anomaly')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                        </div>
+                        <div class="relative w-full h-[260px]"><canvas id="liveSciRainEt0Chart"></canvas></div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 uos-card-polish">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-temperature-half text-rose-500"></i> Daily Mean °C vs. 1991–2020 ERA5 Normal
+                            </h4>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="liveEra5Btn" onclick="fetchEra5NormalsForMode('dashboard', true)" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold shadow transition">
+                                    <i class="fa-solid fa-earth-asia mr-1"></i>Load ERA5 Normal
+                                </button>
+                                <button type="button" onclick="exportChartImage('liveSciEra5TempChart', 'ERA5_Temp_Anomaly')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                                    <i class="fa-solid fa-camera"></i> PNG
+                                </button>
+                            </div>
+                        </div>
+                        <div class="relative w-full h-[260px]"><canvas id="liveSciEra5TempChart"></canvas></div>
+                        <div id="liveEra5Status" class="text-[10px] text-slate-500 dark:text-slate-400">
+                            Normals: ERA5 (1991–2020) via Open-Meteo.com (CC BY 4.0) — click Load ERA5 Normal to compute grid-cell climate anomalies.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 uos-card-polish">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-showers-water text-blue-600"></i> Precipitation vs. 1991–2020 ERA5 Normal (mm)
+                            </h4>
+                            <p id="liveEra5PrecipSummary" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Observed precipitation vs. 1991–2020 ERA5 normal — click Load ERA5 to overlay the 30-year baseline.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <select id="liveEra5PrecipMode" onchange="renderScientificPanel('dashboard')" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[10px] font-bold">
+                                <option value="cum_vs_norm" selected>Cumulative Rain vs. 1991–2020 ERA5 Normal</option>
+                                <option value="daily_vs_norm">Daily Rain vs. 1991–2020 ERA5 Normal</option>
+                                <option value="anomaly">Departure Anomaly (Δ = Obs − Normal)</option>
+                            </select>
+                            <button type="button" onclick="fetchEra5NormalsForMode('dashboard', true)" class="px-2 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold shadow transition">
+                                <i class="fa-solid fa-earth-asia mr-1"></i>Load ERA5
+                            </button>
+                            <button type="button" onclick="exportChartImage('liveSciEra5PrecipChart', 'ERA5_Precip_vs_Normal')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
                                 <i class="fa-solid fa-camera"></i> PNG
                             </button>
                         </div>
                     </div>
-                    <div class="relative w-full h-[260px]">
-                        <canvas id="liveSciEra5TempChart"></canvas>
+                    <div class="relative w-full h-[260px]"><canvas id="liveSciEra5PrecipChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 2: HYDROLOGY, DOUBLE MASS CURVE & PIEZO FIX ================= -->
+            <div id="liveSciTab-hydro" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-wrap justify-between items-start gap-3">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-chart-line text-blue-600"></i> Double Mass Curve (DMC) &amp; Piezo Sensor Auto-Correction
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Detect piezo over-reading or gauge drift against a reliable reference station, preview the corrected curve, and apply or revert recalculation safely.
+                            </p>
+                        </div>
+                        <button type="button" onclick="exportChartImage('liveDmcChart', 'Double_Mass_Curve')" class="px-2.5 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                            <i class="fa-solid fa-camera"></i> PNG
+                        </button>
                     </div>
-                    <div id="liveEra5Status" class="text-[10px] text-slate-500 dark:text-slate-400">
-                        Normals: ERA5 (1991–2020) via Open-Meteo.com (CC BY 4.0) — click Load ERA5 Normal to compute grid-cell climate anomalies.
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Target Station (Suspect / Piezo)</label>
+                            <select id="liveDmcTarget" onchange="renderHydrologyTab('dashboard')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Reference Station (Reliable)</label>
+                            <select id="liveDmcRef" onchange="renderHydrologyTab('dashboard')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Error Threshold (mm/interval)</label>
+                            <input type="number" step="0.5" min="0" id="liveDmcCap" value="15" oninput="renderHydrologyTab('dashboard')" placeholder="Optional cap" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Correction Mode</label>
+                            <select id="liveDmcMode" onchange="renderHydrologyTab('dashboard')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold">
+                                <option value="selective_only" selected>Selective Error-Only (Fix &gt; Threshold Only)</option>
+                                <option value="cap_and_slope">Full Series: Cap + DMC Slope Ratio</option>
+                                <option value="slope_only">Full Series: DMC Slope Ratio Only</option>
+                                <option value="cap_only">Cap Spikes Only (No Slope Scaling)</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="applyDmcCorrection('dashboard')" class="flex-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-extrabold shadow transition">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Apply Fix
+                            </button>
+                            <button type="button" id="liveDmcRevertBtn" onclick="revertDmcCorrection('dashboard')" class="hidden px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 rounded-lg font-bold" title="Restore Original Uncorrected Data">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="liveDmcStatsBar" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700">
+                        Select at least 2 stations to compute a Double Mass Curve comparison.
+                    </div>
+
+                    <div class="relative w-full h-[290px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                        <canvas id="liveDmcChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-bolt text-indigo-500"></i> Automated Storm Event Separator
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Identifies discrete storm events (separated by &ge;6 dry hours), computing duration, depth, peak intensity &amp; antecedent dry hours.</p>
+                        </div>
+                        <span id="liveStormCountBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">0 Events</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[230px] border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">#</th>
+                                    <th class="p-2.5">Station</th>
+                                    <th class="p-2.5">Start Time</th>
+                                    <th class="p-2.5">End Time</th>
+                                    <th class="p-2.5 text-right">Duration (h)</th>
+                                    <th class="p-2.5 text-right">Total Depth (mm)</th>
+                                    <th class="p-2.5 text-right">Peak Rate (mm/h)</th>
+                                    <th class="p-2.5 text-right">Dry Before (h)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveStormTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
 
-            <!-- PRECIPITATION vs 1991-2020 ERA5 NORMAL CHART -->
-            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                <div class="flex flex-wrap justify-between items-center gap-2">
-                    <div>
-                        <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
-                            <i class="fa-solid fa-cloud-showers-water text-blue-600"></i> Precipitation vs. 1991–2020 ERA5 Normal (mm)
-                        </h4>
-                        <p id="liveEra5PrecipSummary" class="text-[11px] text-slate-500 dark:text-slate-400">
-                            Observed precipitation vs. 1991–2020 ERA5 normal — click Load ERA5 Normal to overlay the 30-year baseline.
-                        </p>
+            <!-- ================= TAB 3: SOLAR, SUNSHINE & CLEAR-SKY ENVELOPE ================= -->
+            <div id="liveSciTab-solar" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-sun text-amber-500"></i> Daily &amp; Cumulative Sunshine Hours (WMO &ge; 120 W/m&sup2;)
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Supports 5-minute &amp; hourly solar radiation logs — plots daily sunshine bars, cumulative curve &amp; daylight completeness.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="renderDailySunshineTable('dashboard', true)" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold rounded-lg shadow transition">
+                                Calculate daily sunshine hours
+                            </button>
+                            <button type="button" onclick="exportChartImage('liveSunshineChart', 'Daily_Sunshine_Hours')" class="px-2.5 py-1.5 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition">
+                                <i class="fa-solid fa-camera"></i> PNG
+                            </button>
+                            <button type="button" onclick="downloadSunshineCSV('dashboard')" class="px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 transition">
+                                Download CSV
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <select id="liveEra5PrecipMode" onchange="renderScientificPanel('dashboard')" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[10px] font-bold">
-                            <option value="cum_vs_norm" selected>Cumulative Rain vs. 1991–2020 ERA5 Normal</option>
-                            <option value="daily_vs_norm">Daily Rain vs. 1991–2020 ERA5 Normal</option>
-                            <option value="anomaly">Departure Anomaly (Δ = Obs − Normal)</option>
-                        </select>
-                        <button type="button" onclick="fetchEra5NormalsForMode('dashboard', true)" class="px-2 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold shadow transition">
-                            <i class="fa-solid fa-earth-asia mr-1"></i>Load ERA5
-                        </button>
-                        <button type="button" onclick="exportChartImage('liveSciEra5PrecipChart', 'ERA5_Precip_vs_Normal')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                    <div class="relative w-full h-[250px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                        <canvas id="liveSunshineChart"></canvas>
+                    </div>
+                    <div class="overflow-x-auto max-h-[220px] border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">Date</th>
+                                    <th class="p-2.5">Station</th>
+                                    <th class="p-2.5 text-right">Sunshine (h)</th>
+                                    <th class="p-2.5 text-right">Cumulative (h)</th>
+                                    <th class="p-2.5 text-right">Possible (h)</th>
+                                    <th class="p-2.5 text-right">%</th>
+                                    <th class="p-2.5 text-right">Data %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveSunshineTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-sun-plant-wilt text-orange-500"></i> Clear-Sky Solar Envelope (R<sub>s</sub> vs. Theoretical R<sub>so</sub>, MJ/m&sup2;/day)
+                            </h4>
+                            <p id="liveClearSkySummary" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Compares observed daily solar energy against FAO-56 Eq. 37 clear-sky envelope to quantify cloud &amp; dust-storm attenuation.
+                            </p>
+                        </div>
+                        <button type="button" onclick="exportChartImage('liveClearSkyChart', 'Clear_Sky_Solar')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
                             <i class="fa-solid fa-camera"></i> PNG
                         </button>
                     </div>
-                </div>
-                <div class="relative w-full h-[260px]">
-                    <canvas id="liveSciEra5PrecipChart"></canvas>
+                    <div class="relative w-full h-[250px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                        <canvas id="liveClearSkyChart"></canvas>
+                    </div>
                 </div>
             </div>
 
-            <!-- DAILY SUNSHINE HOURS PANEL (CHART + TABLE + CSV) -->
-            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                <div class="flex flex-wrap justify-between items-center gap-2">
-                    <div>
-                        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <i class="fa-solid fa-sun text-amber-500"></i> Daily &amp; Cumulative Sunshine Hours (WMO &ge; 120 W/m&sup2;)
-                        </h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Supports 5-minute &amp; hourly solar radiation logs — plots daily sunshine bars, cumulative curve &amp; daylight completeness.</p>
+            <!-- ================= TAB 4: WALTER-LIETH & INTER-STATION REGRESSION ================= -->
+            <div id="liveSciTab-climo" class="hidden space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <div>
+                                <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                    <i class="fa-solid fa-temperature-arrow-up text-rose-500"></i> Walter–Lieth Climate Diagram (10°C = 20 mm)
+                                </h4>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Monthly/period mean temperature vs. precipitation — precipitation above temperature indicates humid conditions.</p>
+                            </div>
+                            <button type="button" onclick="exportChartImage('liveWalterLiethChart', 'Walter_Lieth_Diagram')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                                <i class="fa-solid fa-camera"></i> PNG
+                            </button>
+                        </div>
+                        <div class="relative w-full h-[280px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                            <canvas id="liveWalterLiethChart"></canvas>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="renderDailySunshineTable('dashboard', true)" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold rounded-lg shadow transition">
-                            Calculate daily sunshine hours
-                        </button>
-                        <button type="button" onclick="exportChartImage('liveSunshineChart', 'Daily_Sunshine_Hours')" class="px-2.5 py-1.5 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition">
-                            <i class="fa-solid fa-camera"></i> PNG
-                        </button>
-                        <button type="button" onclick="downloadSunshineCSV('dashboard')" class="px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 transition">
-                            Download CSV
-                        </button>
+
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <div>
+                                <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                    <i class="fa-solid fa-chart-simple text-purple-600"></i> Inter-Station Scatter &amp; Linear Regression
+                                </h4>
+                                <p id="liveRegStatsText" class="text-[11px] text-slate-500 dark:text-slate-400">Select 2+ stations to compute R², RMSE &amp; Mean Bias.</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <select id="liveRegParam" onchange="renderClimoAndRegressionTab('dashboard')" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[10px] font-bold">
+                                    <option value="temp" selected>Temperature (°C)</option>
+                                    <option value="precipTotal">Precipitation (mm)</option>
+                                    <option value="humidity">Humidity (%)</option>
+                                    <option value="pressure">Pressure (hPa)</option>
+                                    <option value="windSpeed">Wind Speed (km/h)</option>
+                                </select>
+                                <button type="button" onclick="exportChartImage('liveRegressionChart', 'Station_Regression')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                                    <i class="fa-solid fa-camera"></i> PNG
+                                </button>
+                            </div>
+                        </div>
+                        <div class="relative w-full h-[280px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                            <canvas id="liveRegressionChart"></canvas>
+                        </div>
                     </div>
-                </div>
-                <div class="relative w-full h-[250px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                    <canvas id="liveSunshineChart"></canvas>
-                </div>
-                <div class="overflow-x-auto max-h-[240px] border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
-                            <tr>
-                                <th class="p-2.5">Date</th>
-                                <th class="p-2.5">Station</th>
-                                <th class="p-2.5 text-right">Sunshine (h)</th>
-                                <th class="p-2.5 text-right">Cumulative (h)</th>
-                                <th class="p-2.5 text-right">Possible (h)</th>
-                                <th class="p-2.5 text-right">%</th>
-                                <th class="p-2.5 text-right">Data %</th>
-                            </tr>
-                        </thead>
-                        <tbody id="liveSunshineTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
-                    </table>
                 </div>
             </div>
 
             <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1 border-t border-slate-200 dark:border-slate-800">
-                <strong>Methodology:</strong> Reference evapotranspiration ET<sub>0</sub> uses <strong>FAO-56 Hargreaves–Samani (Eq. 52)</strong> with latitude-derived extraterrestrial radiation (R<sub>a</sub>) and <strong>FAO-56 Penman–Monteith (Eq. 6)</strong> when wind, humidity &amp; solar radiation are present. Strict WMO mode requires &ge;75% daily completeness (excluding today); enable <em>Include Partial / Today</em> for live sub-daily periods. Quality Control (QC) flags regional physical threshold violations (T &notin; [-35, 58]&deg;C, RH &notin; [0, 100]%, T<sub>min</sub> &gt; T<sub>max</sub>, Pressure &notin; [850, 1080] hPa, Wind &gt; 200 km/h, Rain rate &gt; 150 mm/h, or &gt;15&deg;C hourly spike).
+                <strong>Methodology:</strong> ET<sub>0</sub> uses <strong>FAO-56 Hargreaves–Samani (Eq. 52)</strong> &amp; <strong>Penman–Monteith (Eq. 6)</strong>; Clear-Sky R<sub>so</sub> uses <strong>FAO-56 Eq. 37</strong>; Effective Rainfall uses <strong>USDA-SCS</strong>; Wet-Bulb T<sub>w</sub> uses <strong>Stull (2011)</strong>; Normals use <strong>1991–2020 ERA5 via Open-Meteo (CC BY 4.0)</strong>.
             </p>
         </div>
     </main>
@@ -1225,21 +1416,21 @@
             </div>
         </div>
 
-        <!-- SCIENTIFIC ANALYSIS: CLIMATE INDICES, WATER BALANCE & AGRO-MET ANALYZER -->
-        <div id="offSciPanel" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+        <!-- SCIENTIFIC STUDIO: 4 CLEAN TABS (CLIMATE, HYDROLOGY/DMC, SOLAR, CLIMOGRAPH/REGRESSION) -->
+        <div id="offSciPanel" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div>
                     <h2 class="text-base md:text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
                         <i class="fa-solid fa-flask-vial text-emerald-600"></i>
-                        <span data-i18n="sciTitle">Scientific Analysis: Climate Indices &amp; Water Balance</span>
+                        <span data-i18n="sciTitle">Scientific Analysis Studio: Climate, Hydrology &amp; Verification</span>
                     </h2>
                     <p data-i18n="sciSub" class="text-xs text-slate-500 dark:text-slate-400">
-                        FAO-56 Evapotranspiration (Hargreaves–Samani &amp; Penman–Monteith), WMO/ETCCDI Extremes, VPD, QC &amp; Agro-Climatic Advisory
+                        FAO-56 ET<sub>0</sub>, 1991–2020 ERA5 Normals, Double Mass Curve Piezo Correction, Clear-Sky Solar, Walter–Lieth &amp; Station Regression
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer" title="When checked, includes incomplete days / today so short 24h windows still show live estimates">
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                         <input type="checkbox" id="offSciIncludePartial" checked onchange="renderScientificPanel('offline')" class="rounded text-emerald-600">
                         <span data-i18n="sciIncludePartial">Include Partial / Today</span>
                     </label>
@@ -1250,139 +1441,304 @@
                 </div>
             </div>
 
-            <!-- 3-COLUMN EXPANDED SCIENTIFIC CARDS -->
-            <div id="offSciCardsGrid" class="grid grid-cols-1 xl:grid-cols-3 gap-4"></div>
-
-            <!-- MULTI-STATION COMPARATIVE SCIENTIFIC MATRIX TABLE -->
-            <div class="space-y-2">
-                <div class="flex justify-between items-center">
-                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-table-list text-emerald-600"></i> <span data-i18n="sciMatrixTitle">Complete Climate Indices &amp; Water Balance Matrix</span>
-                    </h3>
-                    <span id="offSciQcSummaryBadge" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400"></span>
-                </div>
-                <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead id="offSciTableHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"></thead>
-                        <tbody id="offSciTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
-                    </table>
-                </div>
+            <!-- CLEAN 4-TAB NAVIGATION BAR -->
+            <div class="flex flex-wrap gap-2 bg-slate-100 dark:bg-slate-800/70 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <button type="button" id="offSciTabBtn-climate" onclick="switchSciTab('offline', 'climate')" class="sci-tab-btn sci-tab-active-eco px-3.5 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5">
+                    <i class="fa-solid fa-droplet"></i> 1. Climate &amp; Water Balance
+                </button>
+                <button type="button" id="offSciTabBtn-hydro" onclick="switchSciTab('offline', 'hydro')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-wave-square text-blue-500"></i> 2. Double Mass Curve &amp; Piezo Fix
+                </button>
+                <button type="button" id="offSciTabBtn-solar" onclick="switchSciTab('offline', 'solar')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-sun text-amber-500"></i> 3. Solar, Sunshine &amp; Clear-Sky
+                </button>
+                <button type="button" id="offSciTabBtn-climo" onclick="switchSciTab('offline', 'climo')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chart-simple text-purple-500"></i> 4. Walter–Lieth &amp; Regression
+                </button>
             </div>
 
+            <!-- ================= TAB 1: CLIMATE, WATER BALANCE & ERA5 ================= -->
+            <div id="offSciTab-climate" class="space-y-4">
+                <div id="offSciCardsGrid" class="grid grid-cols-1 xl:grid-cols-3 gap-4"></div>
 
-            <!-- SCIENTIFIC CHARTS: CUMULATIVE RAIN vs ET0 & DAILY MEAN TEMP vs 1991-2020 ERA5 NORMAL -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
-                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                    <div class="flex flex-wrap justify-between items-center gap-2">
-                        <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
-                            <i class="fa-solid fa-cloud-rain text-blue-600"></i> Cumulative Rain vs. Cumulative ET<sub>0</sub> (mm)
-                        </h4>
-                        <button type="button" onclick="exportChartImage('offSciRainEt0Chart', 'Cumulative_Rain_vs_ET0')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
-                            <i class="fa-solid fa-camera"></i> PNG
-                        </button>
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-table-list text-emerald-600"></i> <span data-i18n="sciMatrixTitle">Complete Climate Indices &amp; Water Balance Matrix</span>
+                        </h3>
+                        <span id="offSciQcSummaryBadge" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400"></span>
                     </div>
-                    <div class="relative w-full h-[260px]">
-                        <canvas id="offSciRainEt0Chart"></canvas>
+                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead id="offSciTableHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"></thead>
+                            <tbody id="offSciTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
                     </div>
                 </div>
 
-                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                    <div class="flex flex-wrap justify-between items-center gap-2">
-                        <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
-                            <i class="fa-solid fa-temperature-half text-rose-500"></i> Daily Mean °C vs. 1991–2020 ERA5 Normal
-                        </h4>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" id="offEra5Btn" onclick="fetchEra5NormalsForMode('offline', true)" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold shadow transition">
-                                <i class="fa-solid fa-earth-asia mr-1"></i>Load ERA5 Normal
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 uos-card-polish">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-rain text-blue-600"></i> Cumulative Rain vs. Cumulative ET<sub>0</sub> (mm)
+                            </h4>
+                            <button type="button" onclick="exportChartImage('offSciRainEt0Chart', 'Cumulative_Rain_vs_ET0')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                                <i class="fa-solid fa-camera"></i> PNG
                             </button>
-                            <button type="button" onclick="exportChartImage('offSciEra5TempChart', 'ERA5_Temp_Anomaly')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                        </div>
+                        <div class="relative w-full h-[260px]"><canvas id="offSciRainEt0Chart"></canvas></div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 uos-card-polish">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-temperature-half text-rose-500"></i> Daily Mean °C vs. 1991–2020 ERA5 Normal
+                            </h4>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="offEra5Btn" onclick="fetchEra5NormalsForMode('offline', true)" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold shadow transition">
+                                    <i class="fa-solid fa-earth-asia mr-1"></i>Load ERA5 Normal
+                                </button>
+                                <button type="button" onclick="exportChartImage('offSciEra5TempChart', 'ERA5_Temp_Anomaly')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                                    <i class="fa-solid fa-camera"></i> PNG
+                                </button>
+                            </div>
+                        </div>
+                        <div class="relative w-full h-[260px]"><canvas id="offSciEra5TempChart"></canvas></div>
+                        <div id="offEra5Status" class="text-[10px] text-slate-500 dark:text-slate-400">
+                            Normals: ERA5 (1991–2020) via Open-Meteo.com (CC BY 4.0) — click Load ERA5 Normal to compute grid-cell climate anomalies.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 uos-card-polish">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-showers-water text-blue-600"></i> Precipitation vs. 1991–2020 ERA5 Normal (mm)
+                            </h4>
+                            <p id="offEra5PrecipSummary" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Observed precipitation vs. 1991–2020 ERA5 normal — click Load ERA5 to overlay the 30-year baseline.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <select id="offEra5PrecipMode" onchange="renderScientificPanel('offline')" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[10px] font-bold">
+                                <option value="cum_vs_norm" selected>Cumulative Rain vs. 1991–2020 ERA5 Normal</option>
+                                <option value="daily_vs_norm">Daily Rain vs. 1991–2020 ERA5 Normal</option>
+                                <option value="anomaly">Departure Anomaly (Δ = Obs − Normal)</option>
+                            </select>
+                            <button type="button" onclick="fetchEra5NormalsForMode('offline', true)" class="px-2 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold shadow transition">
+                                <i class="fa-solid fa-earth-asia mr-1"></i>Load ERA5
+                            </button>
+                            <button type="button" onclick="exportChartImage('offSciEra5PrecipChart', 'ERA5_Precip_vs_Normal')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
                                 <i class="fa-solid fa-camera"></i> PNG
                             </button>
                         </div>
                     </div>
-                    <div class="relative w-full h-[260px]">
-                        <canvas id="offSciEra5TempChart"></canvas>
+                    <div class="relative w-full h-[260px]"><canvas id="offSciEra5PrecipChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 2: HYDROLOGY, DOUBLE MASS CURVE & PIEZO FIX ================= -->
+            <div id="offSciTab-hydro" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-wrap justify-between items-start gap-3">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-chart-line text-blue-600"></i> Double Mass Curve (DMC) &amp; Piezo Sensor Auto-Correction
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Detect piezo over-reading or gauge drift against a reliable reference station, preview the corrected curve, and apply or revert recalculation safely.
+                            </p>
+                        </div>
+                        <button type="button" onclick="exportChartImage('offDmcChart', 'Double_Mass_Curve')" class="px-2.5 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                            <i class="fa-solid fa-camera"></i> PNG
+                        </button>
                     </div>
-                    <div id="offEra5Status" class="text-[10px] text-slate-500 dark:text-slate-400">
-                        Normals: ERA5 (1991–2020) via Open-Meteo.com (CC BY 4.0) — click Load ERA5 Normal to compute grid-cell climate anomalies.
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Target Station (Suspect / Piezo)</label>
+                            <select id="offDmcTarget" onchange="renderHydrologyTab('offline')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Reference Station (Reliable)</label>
+                            <select id="offDmcRef" onchange="renderHydrologyTab('offline')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Error Threshold (mm/interval)</label>
+                            <input type="number" step="0.5" min="0" id="offDmcCap" value="15" oninput="renderHydrologyTab('offline')" placeholder="Optional cap" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Correction Mode</label>
+                            <select id="offDmcMode" onchange="renderHydrologyTab('offline')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold">
+                                <option value="selective_only" selected>Selective Error-Only (Fix &gt; Threshold Only)</option>
+                                <option value="cap_and_slope">Full Series: Cap + DMC Slope Ratio</option>
+                                <option value="slope_only">Full Series: DMC Slope Ratio Only</option>
+                                <option value="cap_only">Cap Spikes Only (No Slope Scaling)</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="applyDmcCorrection('offline')" class="flex-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-extrabold shadow transition">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Apply Fix
+                            </button>
+                            <button type="button" id="offDmcRevertBtn" onclick="revertDmcCorrection('offline')" class="hidden px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 rounded-lg font-bold" title="Restore Original Uncorrected Data">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="offDmcStatsBar" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700">
+                        Select at least 2 stations to compute a Double Mass Curve comparison.
+                    </div>
+
+                    <div class="relative w-full h-[290px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                        <canvas id="offDmcChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-bolt text-indigo-500"></i> Automated Storm Event Separator
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Identifies discrete storm events (separated by &ge;6 dry hours), computing duration, depth, peak intensity &amp; antecedent dry hours.</p>
+                        </div>
+                        <span id="offStormCountBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">0 Events</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[230px] border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">#</th>
+                                    <th class="p-2.5">Station</th>
+                                    <th class="p-2.5">Start Time</th>
+                                    <th class="p-2.5">End Time</th>
+                                    <th class="p-2.5 text-right">Duration (h)</th>
+                                    <th class="p-2.5 text-right">Total Depth (mm)</th>
+                                    <th class="p-2.5 text-right">Peak Rate (mm/h)</th>
+                                    <th class="p-2.5 text-right">Dry Before (h)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="offStormTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
 
-            <!-- PRECIPITATION vs 1991-2020 ERA5 NORMAL CHART -->
-            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                <div class="flex flex-wrap justify-between items-center gap-2">
-                    <div>
-                        <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
-                            <i class="fa-solid fa-cloud-showers-water text-blue-600"></i> Precipitation vs. 1991–2020 ERA5 Normal (mm)
-                        </h4>
-                        <p id="offEra5PrecipSummary" class="text-[11px] text-slate-500 dark:text-slate-400">
-                            Observed precipitation vs. 1991–2020 ERA5 normal — click Load ERA5 Normal to overlay the 30-year baseline.
-                        </p>
+            <!-- ================= TAB 3: SOLAR, SUNSHINE & CLEAR-SKY ENVELOPE ================= -->
+            <div id="offSciTab-solar" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-sun text-amber-500"></i> Daily &amp; Cumulative Sunshine Hours (WMO &ge; 120 W/m&sup2;)
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Supports 5-minute &amp; hourly solar radiation logs — plots daily sunshine bars, cumulative curve &amp; daylight completeness.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="renderDailySunshineTable('offline', true)" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold rounded-lg shadow transition">
+                                Calculate daily sunshine hours
+                            </button>
+                            <button type="button" onclick="exportChartImage('offSunshineChart', 'Daily_Sunshine_Hours')" class="px-2.5 py-1.5 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition">
+                                <i class="fa-solid fa-camera"></i> PNG
+                            </button>
+                            <button type="button" onclick="downloadSunshineCSV('offline')" class="px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 transition">
+                                Download CSV
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <select id="offEra5PrecipMode" onchange="renderScientificPanel('offline')" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[10px] font-bold">
-                            <option value="cum_vs_norm" selected>Cumulative Rain vs. 1991–2020 ERA5 Normal</option>
-                            <option value="daily_vs_norm">Daily Rain vs. 1991–2020 ERA5 Normal</option>
-                            <option value="anomaly">Departure Anomaly (Δ = Obs − Normal)</option>
-                        </select>
-                        <button type="button" onclick="fetchEra5NormalsForMode('offline', true)" class="px-2 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold shadow transition">
-                            <i class="fa-solid fa-earth-asia mr-1"></i>Load ERA5
-                        </button>
-                        <button type="button" onclick="exportChartImage('offSciEra5PrecipChart', 'ERA5_Precip_vs_Normal')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                    <div class="relative w-full h-[250px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                        <canvas id="offSunshineChart"></canvas>
+                    </div>
+                    <div class="overflow-x-auto max-h-[220px] border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">Date</th>
+                                    <th class="p-2.5">Station</th>
+                                    <th class="p-2.5 text-right">Sunshine (h)</th>
+                                    <th class="p-2.5 text-right">Cumulative (h)</th>
+                                    <th class="p-2.5 text-right">Possible (h)</th>
+                                    <th class="p-2.5 text-right">%</th>
+                                    <th class="p-2.5 text-right">Data %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="offSunshineTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-sun-plant-wilt text-orange-500"></i> Clear-Sky Solar Envelope (R<sub>s</sub> vs. Theoretical R<sub>so</sub>, MJ/m&sup2;/day)
+                            </h4>
+                            <p id="offClearSkySummary" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Compares observed daily solar energy against FAO-56 Eq. 37 clear-sky envelope to quantify cloud &amp; dust-storm attenuation.
+                            </p>
+                        </div>
+                        <button type="button" onclick="exportChartImage('offClearSkyChart', 'Clear_Sky_Solar')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
                             <i class="fa-solid fa-camera"></i> PNG
                         </button>
                     </div>
-                </div>
-                <div class="relative w-full h-[260px]">
-                    <canvas id="offSciEra5PrecipChart"></canvas>
+                    <div class="relative w-full h-[250px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                        <canvas id="offClearSkyChart"></canvas>
+                    </div>
                 </div>
             </div>
 
-            <!-- DAILY SUNSHINE HOURS PANEL (CHART + TABLE + CSV) -->
-            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                <div class="flex flex-wrap justify-between items-center gap-2">
-                    <div>
-                        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <i class="fa-solid fa-sun text-amber-500"></i> Daily &amp; Cumulative Sunshine Hours (WMO &ge; 120 W/m&sup2;)
-                        </h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Supports 5-minute &amp; hourly solar radiation logs — plots daily sunshine bars, cumulative curve &amp; daylight completeness.</p>
+            <!-- ================= TAB 4: WALTER-LIETH & INTER-STATION REGRESSION ================= -->
+            <div id="offSciTab-climo" class="hidden space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <div>
+                                <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                    <i class="fa-solid fa-temperature-arrow-up text-rose-500"></i> Walter–Lieth Climate Diagram (10°C = 20 mm)
+                                </h4>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Monthly/period mean temperature vs. precipitation — precipitation above temperature indicates humid conditions.</p>
+                            </div>
+                            <button type="button" onclick="exportChartImage('offWalterLiethChart', 'Walter_Lieth_Diagram')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                                <i class="fa-solid fa-camera"></i> PNG
+                            </button>
+                        </div>
+                        <div class="relative w-full h-[280px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                            <canvas id="offWalterLiethChart"></canvas>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="renderDailySunshineTable('offline', true)" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold rounded-lg shadow transition">
-                            Calculate daily sunshine hours
-                        </button>
-                        <button type="button" onclick="exportChartImage('offSunshineChart', 'Daily_Sunshine_Hours')" class="px-2.5 py-1.5 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition">
-                            <i class="fa-solid fa-camera"></i> PNG
-                        </button>
-                        <button type="button" onclick="downloadSunshineCSV('offline')" class="px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 transition">
-                            Download CSV
-                        </button>
+
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <div>
+                                <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                    <i class="fa-solid fa-chart-simple text-purple-600"></i> Inter-Station Scatter &amp; Linear Regression
+                                </h4>
+                                <p id="offRegStatsText" class="text-[11px] text-slate-500 dark:text-slate-400">Select 2+ stations to compute R², RMSE &amp; Mean Bias.</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <select id="offRegParam" onchange="renderClimoAndRegressionTab('offline')" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-[10px] font-bold">
+                                    <option value="temp" selected>Temperature (°C)</option>
+                                    <option value="precipTotal">Precipitation (mm)</option>
+                                    <option value="humidity">Humidity (%)</option>
+                                    <option value="pressure">Pressure (hPa)</option>
+                                    <option value="windSpeed">Wind Speed (km/h)</option>
+                                </select>
+                                <button type="button" onclick="exportChartImage('offRegressionChart', 'Station_Regression')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                                    <i class="fa-solid fa-camera"></i> PNG
+                                </button>
+                            </div>
+                        </div>
+                        <div class="relative w-full h-[280px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                            <canvas id="offRegressionChart"></canvas>
+                        </div>
                     </div>
-                </div>
-                <div class="relative w-full h-[250px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                    <canvas id="offSunshineChart"></canvas>
-                </div>
-                <div class="overflow-x-auto max-h-[240px] border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
-                            <tr>
-                                <th class="p-2.5">Date</th>
-                                <th class="p-2.5">Station</th>
-                                <th class="p-2.5 text-right">Sunshine (h)</th>
-                                <th class="p-2.5 text-right">Cumulative (h)</th>
-                                <th class="p-2.5 text-right">Possible (h)</th>
-                                <th class="p-2.5 text-right">%</th>
-                                <th class="p-2.5 text-right">Data %</th>
-                            </tr>
-                        </thead>
-                        <tbody id="offSunshineTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
-                    </table>
                 </div>
             </div>
 
             <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1 border-t border-slate-200 dark:border-slate-800">
-                <strong>Methodology:</strong> Reference evapotranspiration ET<sub>0</sub> uses <strong>FAO-56 Hargreaves–Samani (Eq. 52)</strong> with latitude-derived extraterrestrial radiation (R<sub>a</sub>) and <strong>FAO-56 Penman–Monteith (Eq. 6)</strong> when wind, humidity &amp; solar radiation are present. Strict WMO mode requires &ge;75% daily completeness (excluding today); enable <em>Include Partial / Today</em> for live sub-daily periods. Quality Control (QC) flags regional physical threshold violations (T &notin; [-35, 58]&deg;C, RH &notin; [0, 100]%, T<sub>min</sub> &gt; T<sub>max</sub>, Pressure &notin; [850, 1080] hPa, Wind &gt; 200 km/h, Rain rate &gt; 150 mm/h, or &gt;15&deg;C hourly spike).
+                <strong>Methodology:</strong> ET<sub>0</sub> uses <strong>FAO-56 Hargreaves–Samani (Eq. 52)</strong> &amp; <strong>Penman–Monteith (Eq. 6)</strong>; Clear-Sky R<sub>so</sub> uses <strong>FAO-56 Eq. 37</strong>; Effective Rainfall uses <strong>USDA-SCS</strong>; Wet-Bulb T<sub>w</sub> uses <strong>Stull (2011)</strong>; Normals use <strong>1991–2020 ERA5 via Open-Meteo (CC BY 4.0)</strong>.
             </p>
         </div>
     </section>
@@ -1872,7 +2228,7 @@
             }
         }
 
-        function buildDynamicIntervalTableColumns(tableParamsSet) {
+        function buildDynamicIntervalTableColumns(tableParamsSet, hasDmcFixed = false) {
             const cols = [{ header: "Timestamp", getter: r => r.timeLocal }];
             if (tableParamsSet.has("temp")) {
                 cols.push({ header: "Temp Avg (°C)", getter: r => r.temp ?? "--" });
@@ -1881,8 +2237,14 @@
             }
             if (tableParamsSet.has("dewpt")) cols.push({ header: "Dew Pt (°C)", getter: r => r.dewpt ?? "--" });
             if (tableParamsSet.has("humidity")) cols.push({ header: "Hum (%)", getter: r => r.humidity ?? "--" });
-            if (tableParamsSet.has("precipTotal")) cols.push({ header: "Precip (mm)", getter: r => r.precipTotal ?? "0" });
-            if (tableParamsSet.has("precipRate")) cols.push({ header: "Rate (mm/h)", getter: r => r.precipRate ?? "0" });
+            if (tableParamsSet.has("precipTotal")) {
+                if (hasDmcFixed) cols.push({ header: "Orig Precip (mm)", getter: r => r._dmcFixed ? (r._origPrecip ?? "0") : (r.precipTotal ?? "0"), isOrigCol: true });
+                cols.push({ header: hasDmcFixed ? "Fixed Precip (mm)" : "Precip (mm)", getter: r => r.precipTotal ?? "0", isFixedCol: hasDmcFixed });
+            }
+            if (tableParamsSet.has("precipRate")) {
+                if (hasDmcFixed) cols.push({ header: "Orig Rate (mm/h)", getter: r => r._dmcFixed ? (r._origRate ?? "0") : (r.precipRate ?? "0"), isOrigCol: true });
+                cols.push({ header: hasDmcFixed ? "Fixed Rate (mm/h)" : "Rate (mm/h)", getter: r => r.precipRate ?? "0", isFixedCol: hasDmcFixed });
+            }
             if (tableParamsSet.has("windSpeed")) {
                 cols.push({ header: "Wind (km/h)", getter: r => r.windSpeed ?? "--" });
                 cols.push({ header: "Gust (km/h)", getter: r => r.windGust ?? "--" });
@@ -1892,15 +2254,30 @@
             }
             if (tableParamsSet.has("pressure")) cols.push({ header: "Press (hPa)", getter: r => r.pressure ?? "--" });
             if (tableParamsSet.has("uvSolar")) cols.push({ header: "UV / Solar", getter: r => `${r.uv ?? '--'} / ${r.solarRadiation ?? '--'}` });
+            if (hasDmcFixed) cols.push({ header: "DMC Status", getter: r => r._dmcFixed ? "DMC FIXED" : "Original", isFixedCol: true });
             return cols;
         }
 
         function appendIntervalTablesToPdf(doc, records, cfg, sectionLabel = "") {
             if (!cfg.includeIntervalLog || !records || records.length === 0) return;
 
-            const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams);
             const sortLabel = `${cfg.sortField} (${cfg.sortOrder.toUpperCase()})`;
             const headerFill = activeSource === "ecowitt" ? [16, 185, 129] : [37, 99, 235];
+
+            const makeDmcHighlightHook = (rowsRef, dynCols, colOffset = 0) => (data) => {
+                if (data.section !== "body") return;
+                const rec = rowsRef[data.row.index];
+                if (rec && rec._dmcFixed) {
+                    data.cell.styles.fillColor = [254, 243, 199]; // soft amber highlight
+                    const colDef = dynCols[data.column.index - colOffset];
+                    if (colDef && colDef.isFixedCol) {
+                        data.cell.styles.fontStyle = "bold";
+                        data.cell.styles.textColor = [146, 64, 14];
+                    } else if (colDef && colDef.isOrigCol) {
+                        data.cell.styles.textColor = [185, 28, 28];
+                    }
+                }
+            };
 
             if (cfg.separateStations) {
                 const stationIds = [...new Set(records.map(r => r.stationId))];
@@ -1909,6 +2286,8 @@
                     if (stRows.length === 0) return;
                     const stName = stRows[0].stationName || stId;
                     const sortedRows = sortRecordsArray(stRows, cfg.sortField, cfg.sortOrder);
+                    const fixedCnt = sortedRows.filter(r => r._dmcFixed).length;
+                    const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams, fixedCnt > 0);
 
                     let yPos = doc.lastAutoTable ? doc.lastAutoTable.finalY + 9 : 25;
                     if (yPos > 175) { doc.addPage(); yPos = 16; }
@@ -1917,19 +2296,28 @@
                     doc.setTextColor(30, 58, 138);
                     const prefix = sectionLabel ? `[${sectionLabel}] ` : "";
                     doc.text(`${prefix}Station Interval Log: ${stName} (${stId}) — ${sortedRows.length} Intervals (Sorted by ${sortLabel})`, 14, yPos);
+                    if (fixedCnt > 0) {
+                        yPos += 4;
+                        doc.setFontSize(7.5);
+                        doc.setTextColor(180, 83, 9);
+                        doc.text(`* Highlighted rows (${fixedCnt} interval${fixedCnt > 1 ? 's' : ''}) were corrected via Double Mass Curve (Original vs. Fixed Precip & Intensity columns shown).`, 14, yPos);
+                    }
 
                     doc.autoTable({
                         startY: yPos + 2.5,
                         head: [dynCols.map(c => c.header)],
                         body: sortedRows.map(r => dynCols.map(c => c.getter(r))),
                         theme: 'striped',
-                        styles: { fontSize: 7, cellPadding: 1.5 },
+                        styles: { fontSize: 6.8, cellPadding: 1.4 },
                         headStyles: { fillColor: headerFill, textColor: 255, fontStyle: 'bold' },
+                        didParseCell: makeDmcHighlightHook(sortedRows, dynCols, 0),
                         margin: { left: 14, right: 14 }
                     });
                 });
             } else {
                 const sortedAll = sortRecordsArray(records, cfg.sortField, cfg.sortOrder);
+                const fixedCnt = sortedAll.filter(r => r._dmcFixed).length;
+                const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams, fixedCnt > 0);
                 let yPos = doc.lastAutoTable ? doc.lastAutoTable.finalY + 9 : 25;
                 if (yPos > 175) { doc.addPage(); yPos = 16; }
 
@@ -1937,14 +2325,21 @@
                 doc.setTextColor(30, 58, 138);
                 const prefix = sectionLabel ? `[${sectionLabel}] ` : "";
                 doc.text(`${prefix}Combined Station Interval Log (${sortedAll.length} Intervals — Sorted by ${sortLabel})`, 14, yPos);
+                if (fixedCnt > 0) {
+                    yPos += 4;
+                    doc.setFontSize(7.5);
+                    doc.setTextColor(180, 83, 9);
+                    doc.text(`* Highlighted rows (${fixedCnt} interval${fixedCnt > 1 ? 's' : ''}) were corrected via Double Mass Curve (Original vs. Fixed Precip & Intensity columns shown).`, 14, yPos);
+                }
 
                 doc.autoTable({
                     startY: yPos + 2.5,
                     head: [["Station", ...dynCols.map(c => c.header)]],
                     body: sortedAll.map(r => [`${r.stationName} (${r.stationId})`, ...dynCols.map(c => c.getter(r))]),
                     theme: 'striped',
-                    styles: { fontSize: 7, cellPadding: 1.5 },
+                    styles: { fontSize: 6.8, cellPadding: 1.4 },
                     headStyles: { fillColor: headerFill, textColor: 255, fontStyle: 'bold' },
+                    didParseCell: makeDmcHighlightHook(sortedAll, dynCols, 1),
                     margin: { left: 14, right: 14 }
                 });
             }
@@ -2510,8 +2905,11 @@
                 "Temp Min (°C)": r.tempLow,
                 "Dew Point (°C)": r.dewpt,
                 "Humidity (%)": r.humidity,
+                ...(globalDataset.some(x => x._dmcFixed) ? { "Orig Precip (mm)": r._dmcFixed ? r._origPrecip : r.precipTotal } : {}),
                 "Interval Precip (mm)": r.precipTotal,
+                ...(globalDataset.some(x => x._dmcFixed) ? { "Orig Rate (mm/hr)": r._dmcFixed ? r._origRate : r.precipRate } : {}),
                 "Precip Rate (mm/hr)": r.precipRate,
+                ...(globalDataset.some(x => x._dmcFixed) ? { "DMC Status": r._dmcFixed ? "DMC FIXED" : "Original" } : {}),
                 "Wind Speed (km/h)": r.windSpeed,
                 "Wind Gust (km/h)": r.windGust,
                 "Wind Dir (°)": r.winddir,
@@ -3975,6 +4373,7 @@
             document.getElementById("kpi-press").textContent = press.length ? `${mean(press).toFixed(1)} hPa` : "-- hPa";
             document.getElementById("kpi-uv").textContent = `UV: ${uvs.length ? Math.max(...uvs).toFixed(1) : '--'}`;
             document.getElementById("kpi-solar-sub").textContent = `Peak: ${solars.length ? Math.max(...solars).toFixed(0) : '--'} W/m²`;
+            updateSynopticStrip();
         }
 
         function updateChart() {
@@ -4125,7 +4524,12 @@
                     tbody.appendChild(hdrTr);
                 }
                 const tr = document.createElement("tr");
-                tr.className = "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+                tr.className = r._dmcFixed
+                    ? "bg-amber-500/15 dark:bg-amber-500/15 hover:bg-amber-500/25 transition"
+                    : "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+                const precipCellHtml = r._dmcFixed
+                    ? `<span class="line-through text-rose-500 text-[10px] mr-1">${r._origPrecip ?? 0}</span><span class="text-amber-700 dark:text-amber-300 font-extrabold">${r.precipTotal ?? '0'}</span> <span class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[9px] font-extrabold" title="Intensity: ${r._origRate ?? 0} → ${r.precipRate ?? 0} mm/h">DMC</span>`
+                    : `${r.precipTotal ?? '0'}`;
                 tr.innerHTML = `
                     <td class="p-2.5 font-mono text-slate-500 dark:text-slate-400">${r.timeLocal}</td>
                     <td class="p-2.5 font-bold">${escapeHtml(r.stationName)}</td>
@@ -4133,7 +4537,7 @@
                     <td class="p-2.5 text-rose-500">${r.tempHigh ?? '--'}</td>
                     <td class="p-2.5 text-cyan-600">${r.tempLow ?? '--'}</td>
                     <td class="p-2.5">${r.humidity ?? '--'}</td>
-                    <td class="p-2.5 text-blue-600 dark:text-blue-400 font-bold">${r.precipTotal ?? '0'}</td>
+                    <td class="p-2.5 text-blue-600 dark:text-blue-400 font-bold">${precipCellHtml}</td>
                     <td class="p-2.5">${r.windSpeed ?? '--'}</td>
                     <td class="p-2.5">${r.windGust ?? '--'}</td>
                     <td class="p-2.5">${r.winddir ?? '--'}° (${degToCompass(r.winddir)})</td>
@@ -4980,6 +5384,9 @@
                         : Number((v.reduce((a, b) => a + b, 0) / v.length).toFixed(2));
                 });
 
+                const hasDmcFixed = arr.some(x => x._dmcFixed);
+                const origPrecipSum = hasDmcFixed ? Number(arr.reduce((s, x) => s + Number(x._dmcFixed ? (x._origPrecip ?? x.precipTotal ?? 0) : (x.precipTotal ?? 0)), 0).toFixed(2)) : undefined;
+                const origRateMax = hasDmcFixed ? Number(Math.max(...arr.map(x => Number(x._dmcFixed ? (x._origRate ?? x.precipRate ?? 0) : (x.precipRate ?? 0)))).toFixed(2)) : undefined;
                 return {
                     stationId: ds.id,
                     stationName: ds.label,
@@ -4991,6 +5398,7 @@
                     humidity: avg("humidity"), precipTotal: sum("precipTotal"), precipRate: max("precipRate"),
                     windSpeed: avg("windSpeed"), windGust: max("windGust"), winddir: avg("winddir"),
                     pressure: avg("pressure"), uv: max("uv"), solarRadiation: max("solarRadiation"),
+                    ...(hasDmcFixed ? { _dmcFixed: true, _origPrecip: origPrecipSum, _origRate: origRateMax, _dmcRef: arr.find(x => x._dmcRef)?._dmcRef } : {}),
                     extra
                 };
             });
@@ -5509,7 +5917,12 @@
                     tbody.appendChild(hdrTr);
                 }
                 const tr = document.createElement("tr");
-                tr.className = "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+                tr.className = r._dmcFixed
+                    ? "bg-amber-500/15 dark:bg-amber-500/15 hover:bg-amber-500/25 transition"
+                    : "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+                const offPrecipHtml = r._dmcFixed
+                    ? `<span class="line-through text-rose-500 text-[10px] mr-1">${r._origPrecip ?? 0}</span><span class="text-amber-700 dark:text-amber-300 font-extrabold">${r.precipTotal ?? '0'}</span> <span class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[9px] font-extrabold" title="Intensity: ${r._origRate ?? 0} → ${r.precipRate ?? 0} mm/h">DMC</span>`
+                    : `${r.precipTotal ?? '0'}`;
                 tr.innerHTML = `
                     <td class="p-2.5 font-mono text-slate-500 dark:text-slate-400">${escapeHtml(r.timeLocal)}</td>
                     <td class="p-2.5 font-bold">${escapeHtml(r.stationName)}</td>
@@ -5517,7 +5930,7 @@
                     <td class="p-2.5 text-rose-500">${r.tempHigh ?? '--'}</td>
                     <td class="p-2.5 text-cyan-600">${r.tempLow ?? '--'}</td>
                     <td class="p-2.5">${r.humidity ?? '--'}</td>
-                    <td class="p-2.5 text-blue-600 dark:text-blue-400 font-bold">${r.precipTotal ?? '0'}</td>
+                    <td class="p-2.5 text-blue-600 dark:text-blue-400 font-bold">${offPrecipHtml}</td>
                     <td class="p-2.5">${r.windSpeed ?? '--'}</td>
                     <td class="p-2.5">${r.windGust ?? '--'}</td>
                     <td class="p-2.5">${r.winddir !== null ? `${r.winddir}° (${degToCompass(r.winddir)})` : '--'}</td>
@@ -5746,7 +6159,11 @@
                 "Timestamp": r.timeLocal, "Station": r.stationName,
                 "Temp Avg (°C)": r.temp, "Temp Max (°C)": r.tempHigh, "Temp Min (°C)": r.tempLow,
                 "Dew Point (°C)": r.dewpt, "Humidity (%)": r.humidity,
-                "Interval Precip (mm)": r.precipTotal, "Precip Rate (mm/hr)": r.precipRate,
+                ...(combined.some(x => x._dmcFixed) ? { "Orig Precip (mm)": r._dmcFixed ? r._origPrecip : r.precipTotal } : {}),
+                "Interval Precip (mm)": r.precipTotal,
+                ...(combined.some(x => x._dmcFixed) ? { "Orig Rate (mm/hr)": r._dmcFixed ? r._origRate : r.precipRate } : {}),
+                "Precip Rate (mm/hr)": r.precipRate,
+                ...(combined.some(x => x._dmcFixed) ? { "DMC Status": r._dmcFixed ? "DMC FIXED" : "Original" } : {}),
                 "Wind Speed (km/h)": r.windSpeed, "Wind Gust (km/h)": r.windGust,
                 "Wind Dir (°)": r.winddir, "Wind Sector": degToCompass(r.winddir),
                 "Pressure (hPa)": r.pressure, "UV Index": r.uv, "Solar Radiation (W/m²)": r.solarRadiation,
@@ -6383,9 +6800,9 @@
                     }
                 }
 
+                const Ra = calcExtraterrestrialRadiationRa(lat, doy);
                 let et0HS = null, et0PM = null;
                 if (tMax !== null && tMin !== null && tMean !== null) {
-                    const Ra = calcExtraterrestrialRadiationRa(lat, doy);
                     const td = Math.max(0.1, tMax - tMin);
                     et0HS = Math.max(0, 0.0023 * (tMean + 17.8) * Math.sqrt(td) * (0.408 * Ra));
 
@@ -6410,11 +6827,14 @@
                 }
 
                 const dayFrac = isStrictComplete ? 1 : Math.max(0.04, completeness);
+                const rsMJ_day = sVals.length ? Number(((sVals.reduce((a, b) => a + b, 0) / sVals.length) * 0.0864).toFixed(2)) : null;
                 dailyStats.push({
                     day, tMax, tMin, tMean,
                     dtr: (tMax !== null && tMin !== null) ? (tMax - tMin) : null,
                     rain,
                     sunshineHrs,
+                    Ra: Number(Ra.toFixed(2)),
+                    rsMJ: rsMJ_day,
                     maxDaylightN: Number(maxDaylightN.toFixed(2)),
                     et0HS: et0HS !== null ? et0HS * dayFrac : null,
                     et0PM: et0PM !== null ? et0PM * dayFrac : null,
@@ -6462,6 +6882,41 @@
             const meanTmax = meanOf(dailyStats.map(d => d.tMax).filter(v => v !== null));
             const meanTmin = meanOf(dailyStats.map(d => d.tMin).filter(v => v !== null));
             const meanDew = meanOf(dewArr), meanDep = meanOf(depArr);
+
+            // Stull (2011) Wet-Bulb Temperature (Tw)
+            const twArr = [];
+            sorted.forEach(r => {
+                if (r.temp !== null && r.humidity !== null) {
+                    const T = r.temp, RH = Math.max(1, Math.min(100, r.humidity));
+                    const tw = T * Math.atan(0.151977 * Math.sqrt(RH + 8.313659))
+                        + Math.atan(T + RH) - Math.atan(RH - 1.676331)
+                        + 0.00391838 * Math.pow(RH, 1.5) * Math.atan(0.023101 * RH) - 4.686035;
+                    if (isFinite(tw)) twArr.push(tw);
+                }
+            });
+            const meanTw = meanOf(twArr);
+            const maxTw = twArr.length ? Number(Math.max(...twArr).toFixed(2)) : null;
+
+            // Degree Days (HDD18, CDD18), USDA-SCS Effective Rainfall (Pe), and Clear-Sky Solar Ratio (Rs/Rso)
+            let totalHDD18 = 0, totalCDD18 = 0, totalPe = 0, rsRatioSum = 0, rsRatioCnt = 0;
+            dailyStats.forEach(d => {
+                if (d.tMean !== null) {
+                    totalHDD18 += Math.max(0, 18 - d.tMean);
+                    totalCDD18 += Math.max(0, d.tMean - 18);
+                }
+                const P = d.rain || 0;
+                totalPe += P > 0 ? (P < 8 ? P * (1 - 0.02 * P) : (0.72 * P + 0.96)) : 0;
+                const rso = Number(((0.75 + 2e-5 * elev) * (d.Ra || 20)).toFixed(2));
+                d.rsoMJ = rso;
+                if (d.rsMJ !== null && d.rsMJ !== undefined && rso > 0.5) {
+                    d.clearSkyRatio = Number(Math.min(1.15, d.rsMJ / rso).toFixed(2));
+                    rsRatioSum += d.clearSkyRatio;
+                    rsRatioCnt++;
+                } else {
+                    d.clearSkyRatio = null;
+                }
+            });
+            const meanClearSkyRatio = rsRatioCnt ? Number((rsRatioSum / rsRatioCnt).toFixed(2)) : null;
             const meanHum = humArr.length ? Number((humArr.reduce((a, b) => a + b, 0) / humArr.length).toFixed(1)) : null;
             const meanAppT = meanOf(appArr), meanEs = meanOf(esArr), meanEa = meanOf(eaArr);
 
@@ -6518,6 +6973,8 @@
                 wettestDayMm, wettestDayDate, wetDays, heavyRainDays,
                 longestDrySpell, longestWetSpell, summerDays, veryHotDays, tropicalNights, frostDays,
                 totalGDD10: Number(totalGDD10.toFixed(1)), chillingHours: Number(chillingHours.toFixed(1)),
+                totalHDD18: Number(totalHDD18.toFixed(1)), totalCDD18: Number(totalCDD18.toFixed(1)),
+                meanTw, maxTw, effectiveRainMm: Number(totalPe.toFixed(2)), meanClearSkyRatio,
                 meanDew, meanDep, meanHum, meanAppT,
                 meanWind: meanOf(windArr), maxGust: gustArr.length ? Number(Math.max(...gustArr).toFixed(1)) : null,
                 advisory: advParts.join(" "),
@@ -6720,6 +7177,10 @@
 
             renderScientificCharts(mode, results, focusIdx);
             renderDailySunshineTable(mode, false);
+            populateDmcSelectors(mode, results);
+            renderHydrologyTab(mode);
+            renderClearSkyChart(mode, results, focusIdx);
+            renderClimoAndRegressionTab(mode);
         }
 
         function getScientificMatrixHeaders(results) {
@@ -6760,6 +7221,10 @@
                 ["Temp anomaly vs 1991–2020 ERA5 (°C)", ...results.map(r => r.era5TempAnom !== null && r.era5TempAnom !== undefined ? `${r.era5TempAnom >= 0 ? "+" : ""}${r.era5TempAnom} °C` : "Click Load ERA5")],
                 ["Precip anomaly vs 1991–2020 ERA5 (mm)", ...results.map(r => r.era5RainAnom !== null && r.era5RainAnom !== undefined ? `${r.era5RainAnom >= 0 ? "+" : ""}${r.era5RainAnom} mm (${r.era5RainPct}%)` : "Click Load ERA5")],
                 ["UNEP Aridity Index (P / ET₀)", ...results.map(r => r.aridityIndex !== null ? `${r.aridityIndex} (${r.aridityClass})` : "--")],
+                ["Effective Rainfall USDA-SCS (mm)", ...results.map(r => r.effectiveRainMm !== undefined ? `${r.effectiveRainMm} mm` : "--")],
+                ["Clear-Sky Solar Index (Rs / Rso)", ...results.map(r => r.meanClearSkyRatio !== null && r.meanClearSkyRatio !== undefined ? `${(r.meanClearSkyRatio * 100).toFixed(0)}% (${r.meanClearSkyRatio})` : "--")],
+                ["Heating / Cooling Degree Days (18°C)", ...results.map(r => `${r.totalHDD18 ?? "--"} / ${r.totalCDD18 ?? "--"}`)],
+                ["Wet-Bulb Temp Mean / Max (°C)", ...results.map(r => r.meanTw !== null && r.meanTw !== undefined ? `${r.meanTw} / ${r.maxTw}` : "--")],
                 ["Wettest day (mm)", ...results.map(r => r.wettestDayMm !== null ? `${r.wettestDayMm} (${r.wettestDayDate})` : "--")],
                 ["Wet days (≥1 mm) / Heavy (≥10 mm)", ...results.map(r => `${r.wetDays} / ${r.heavyRainDays}`)],
                 ["Longest dry / wet spell (days)", ...results.map(r => `${r.longestDrySpell} / ${r.longestWetSpell}`)],
@@ -7091,6 +7556,36 @@
                         theme: "striped",
                         styles: { fontSize: 7.5, cellPadding: 1.6 },
                         headStyles: { fillColor: [217, 119, 6], textColor: 255, fontStyle: "bold" },
+                        margin: { left: 12, right: 12 }
+                    });
+                }
+
+                // ==================== DMC PIEZO CORRECTION AUDIT LOG (IF APPLIED) ====================
+                const dmcFixedRows = getRawRecordsByMode(mode).filter(r => r._dmcFixed);
+                if (dmcFixedRows.length > 0) {
+                    doc.addPage();
+                    doc.setFont("helvetica", "bold"); doc.setFontSize(11.5); doc.setTextColor(180, 83, 9);
+                    doc.text("7. Double Mass Curve (DMC) Piezo Sensor Correction Log (Original vs. Fixed)", 12, 15);
+                    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
+                    doc.text(`Total corrected intervals: ${dmcFixedRows.length} | Highlighted below for full scientific transparency & verification.`, 12, 20);
+                    doc.autoTable({
+                        startY: 23,
+                        head: [["Timestamp", "Station", "Orig Precip (mm)", "Fixed Precip (mm)", "Orig Intensity (mm/h)", "Fixed Intensity (mm/h)", "Reference"]],
+                        body: dmcFixedRows.map(r => [
+                            r.timeLocal, r.stationName,
+                            r._origPrecip ?? 0, r.precipTotal ?? 0,
+                            r._origRate ?? 0, r.precipRate ?? 0,
+                            r._dmcRef || "Reference"
+                        ]),
+                        theme: "grid",
+                        styles: { fontSize: 7.4, cellPadding: 1.6, fillColor: [254, 243, 199] },
+                        columnStyles: {
+                            2: { textColor: [185, 28, 28] },
+                            3: { fontStyle: "bold", textColor: [146, 64, 14] },
+                            4: { textColor: [185, 28, 28] },
+                            5: { fontStyle: "bold", textColor: [146, 64, 14] }
+                        },
+                        headStyles: { fillColor: [180, 83, 9], textColor: 255, fontStyle: "bold" },
                         margin: { left: 12, right: 12 }
                     });
                 }
@@ -7844,6 +8339,614 @@
             a.href = encodeURI("data:text/csv;charset=utf-8," + lines.join("\n"));
             a.download = `UOS_Daily_Sunshine_Hours_${toLocalYMD(new Date())}.csv`;
             a.click();
+        }
+
+
+        // ============================================================================
+        // UP-HEAD OPERATIONAL SYNOPTIC & ALERT STRIP
+        // ============================================================================
+        function updateSynopticStrip() {
+            const dot = document.getElementById("synHeartbeatDot");
+            const lbl = document.getElementById("synHeartbeatLabel");
+            const pkt = document.getElementById("synLastPacket");
+            const pressEl = document.getElementById("synPressTendency");
+            const pressIcon = document.getElementById("synPressIcon");
+            const alertsEl = document.getElementById("synAlertBadges");
+            if (!lbl || !alertsEl || !globalDataset.length) return;
+
+            const sorted = [...globalDataset].sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+            const latest = sorted[sorted.length - 1];
+            const latestTime = latest.timeLocal || "--";
+            pkt.textContent = `Latest: ${latestTime}`;
+
+            const parsedLatest = new Date(latestTime.replace(" ", "T"));
+            const ageMin = !isNaN(parsedLatest) ? Math.round((Date.now() - parsedLatest.getTime()) / 60000) : null;
+            if (ageMin !== null && ageMin <= 45) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+                lbl.textContent = `Live (${ageMin <= 1 ? "just now" : ageMin + "m ago"})`;
+            } else if (ageMin !== null && ageMin <= 240) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+                lbl.textContent = `Delayed (${Math.round(ageMin / 60)}h ago)`;
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-blue-500";
+                lbl.textContent = "Archive Range";
+            }
+
+            const primarySt = sorted.filter(r => r.stationId === latest.stationId && r.pressure !== null);
+            if (primarySt.length >= 2) {
+                const pNow = primarySt[primarySt.length - 1].pressure;
+                const refIdx = Math.max(0, primarySt.length - (currentInterval === "5min" ? 36 : 4));
+                const dp = Number((pNow - primarySt[refIdx].pressure).toFixed(1));
+                let desc = "Steady", col = "text-slate-600 dark:text-slate-300", ico = "fa-arrows-left-right text-slate-400";
+                if (dp <= -2.0) { desc = "Falling Rapidly"; col = "text-rose-600 dark:text-rose-400"; ico = "fa-arrow-trend-down text-rose-500"; }
+                else if (dp <= -0.6) { desc = "Falling"; col = "text-amber-600 dark:text-amber-400"; ico = "fa-arrow-down-right text-amber-500"; }
+                else if (dp >= 2.0) { desc = "Rising Rapidly"; col = "text-emerald-600 dark:text-emerald-400"; ico = "fa-arrow-trend-up text-emerald-500"; }
+                else if (dp >= 0.6) { desc = "Rising"; col = "text-blue-600 dark:text-blue-400"; ico = "fa-arrow-up-right text-blue-500"; }
+                pressEl.className = `font-extrabold ${col}`;
+                pressEl.textContent = `${dp >= 0 ? "+" : ""}${dp} hPa (${desc})`;
+                pressIcon.className = `fa-solid ${ico}`;
+            } else {
+                pressEl.textContent = "--";
+            }
+
+            const alerts = [];
+            const tMins = globalDataset.map(r => r.tempLow).filter(v => v !== null);
+            const tMaxs = globalDataset.map(r => r.tempHigh).filter(v => v !== null);
+            const gusts = globalDataset.map(r => r.windGust).filter(v => v !== null);
+            const rates = globalDataset.map(r => r.precipRate).filter(v => v !== null);
+            const uvs = globalDataset.map(r => r.uv).filter(v => v !== null);
+
+            if (tMins.length && Math.min(...tMins) < 0) alerts.push({ txt: `Frost (${Math.min(...tMins).toFixed(1)}°C)`, cls: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30", ico: "fa-snowflake" });
+            if (tMaxs.length && Math.max(...tMaxs) >= 40) alerts.push({ txt: `Extreme Heat (${Math.max(...tMaxs).toFixed(1)}°C)`, cls: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30", ico: "fa-temperature-arrow-up" });
+            if (gusts.length && Math.max(...gusts) >= 50) alerts.push({ txt: `High Gust (${Math.max(...gusts).toFixed(0)} km/h)`, cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30", ico: "fa-wind" });
+            if (rates.length && Math.max(...rates) >= 15) alerts.push({ txt: `Heavy Rain (${Math.max(...rates).toFixed(1)} mm/h)`, cls: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30", ico: "fa-cloud-showers-heavy" });
+            if (uvs.length && Math.max(...uvs) >= 8) alerts.push({ txt: `Extreme UV (${Math.max(...uvs).toFixed(1)})`, cls: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30", ico: "fa-sun" });
+
+            if (!alerts.length) {
+                alertsEl.innerHTML = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"><i class="fa-solid fa-circle-check mr-1"></i>Normal Conditions</span>`;
+            } else {
+                alertsEl.innerHTML = alerts.map(a => `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${a.cls}"><i class="fa-solid ${a.ico} mr-1"></i>${a.txt}</span>`).join("");
+            }
+        }
+
+        // ============================================================================
+        // SCIENTIFIC STUDIO 4-TAB SWITCHER
+        // ============================================================================
+        function switchSciTab(mode, tabName) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const activeCls = mode === "offline" ? "sci-tab-active-eco" : "sci-tab-active";
+            ["climate", "hydro", "solar", "climo"].forEach(t => {
+                document.getElementById(`${prefix}SciTab-${t}`)?.classList.toggle("hidden", t !== tabName);
+                const btn = document.getElementById(`${prefix}SciTabBtn-${t}`);
+                if (btn) {
+                    btn.classList.toggle(activeCls, t === tabName);
+                    if (t === tabName) btn.classList.remove("text-slate-600", "dark:text-slate-300");
+                    else btn.classList.add("text-slate-600", "dark:text-slate-300");
+                }
+            });
+            const results = getScientificResultsForMode(mode);
+            const focusIdx = parseInt(document.getElementById(`${prefix}SciStationFocus`)?.value || "0", 10) || 0;
+            if (tabName === "hydro") renderHydrologyTab(mode);
+            if (tabName === "solar") { renderDailySunshineTable(mode, false); renderClearSkyChart(mode, results, focusIdx); }
+            if (tabName === "climo") renderClimoAndRegressionTab(mode);
+        }
+
+        // ============================================================================
+        // DOUBLE MASS CURVE (DMC), PIEZO AUTO-CORRECTION & STORM SEPARATOR
+        // ============================================================================
+        const dmcCharts = { dashboard: null, offline: null };
+        const clearSkyCharts = { dashboard: null, offline: null };
+        const walterLiethCharts = { dashboard: null, offline: null };
+        const regressionCharts = { dashboard: null, offline: null };
+        const DMC_ORIGINAL_BACKUP = { dashboard: new Map(), offline: new Map() };
+
+        function getRawRecordsByMode(mode) {
+            return mode === "offline" ? offlineGetCombinedRecords() : globalDataset;
+        }
+
+        function populateDmcSelectors(mode, results) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const tgtSel = document.getElementById(`${prefix}DmcTarget`);
+            const refSel = document.getElementById(`${prefix}DmcRef`);
+            if (!tgtSel || !refSel) return;
+            const active = results.filter(r => r && !r.empty);
+            if (!active.length) return;
+            const prevT = tgtSel.value, prevR = refSel.value;
+            const opts = active.map(r => `<option value="${escapeHtml(r.stationId)}">${escapeHtml(r.stationName)}</option>`).join("");
+            tgtSel.innerHTML = opts;
+            refSel.innerHTML = opts;
+            if (active.some(r => r.stationId === prevT)) tgtSel.value = prevT;
+            else tgtSel.value = active[0].stationId;
+            if (active.some(r => r.stationId === prevR)) refSel.value = prevR;
+            else refSel.value = active.length > 1 ? active[1].stationId : active[0].stationId;
+        }
+
+        function computeDmcComparison(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const tgtId = document.getElementById(`${prefix}DmcTarget`)?.value;
+            const refId = document.getElementById(`${prefix}DmcRef`)?.value;
+            const capVal = parseFloat(document.getElementById(`${prefix}DmcCap`)?.value);
+            const threshold = (!isNaN(capVal) && capVal > 0) ? capVal : 15;
+            const corrMode = document.getElementById(`${prefix}DmcMode`)?.value || "selective_only";
+            const allRecs = getRawRecordsByMode(mode);
+            const tgtRecs = allRecs.filter(r => r.stationId === tgtId || r.stationName === tgtId);
+            const refRecs = allRecs.filter(r => r.stationId === refId || r.stationName === refId);
+            if (!tgtRecs.length || !refRecs.length || tgtId === refId) return null;
+
+            const byTimeT = {}, byTimeR = {}, byTimeTRate = {}, byTimeRRate = {};
+            tgtRecs.forEach(r => {
+                const k = (r.timeLocal || "").slice(0, 16);
+                byTimeT[k] = (byTimeT[k] || 0) + Number(r.precipTotal || 0);
+                byTimeTRate[k] = Math.max(byTimeTRate[k] || 0, Number(r.precipRate || 0));
+            });
+            refRecs.forEach(r => {
+                const k = (r.timeLocal || "").slice(0, 16);
+                byTimeR[k] = (byTimeR[k] || 0) + Number(r.precipTotal || 0);
+                byTimeRRate[k] = Math.max(byTimeRRate[k] || 0, Number(r.precipRate || 0));
+            });
+
+            const times = [...new Set([...Object.keys(byTimeT), ...Object.keys(byTimeR)])].sort();
+
+            // 1. Compute normal-data slope (using ONLY normal intervals <= threshold in both depth & intensity)
+            let normXY = 0, normXX = 0, cumR = 0, cumT = 0, cumCapped = 0;
+            const origPts = [], cappedPts = [];
+            times.forEach(t => {
+                const rVal = byTimeR[t] || 0;
+                const tVal = byTimeT[t] || 0;
+                const tRate = byTimeTRate[t] || 0;
+                if (tVal <= threshold && tRate <= threshold && rVal > 0) { normXY += rVal * tVal; normXX += rVal * rVal; }
+                const cVal = (corrMode === "cap_and_slope" || corrMode === "cap_only") ? Math.min(tVal, threshold) : tVal;
+                cumR += rVal; cumT += tVal; cumCapped += cVal;
+                origPts.push({ x: Number(cumR.toFixed(2)), y: Number(cumT.toFixed(2)) });
+                cappedPts.push({ x: Number(cumR.toFixed(2)), y: Number(cumCapped.toFixed(2)) });
+            });
+            const normalSlope = normXX > 0 ? Math.max(0.2, Math.min(2.5, normXY / normXX)) : 1.0;
+
+            const sXY = origPts.reduce((s, p) => s + p.x * p.y, 0);
+            const sXX = origPts.reduce((s, p) => s + p.x * p.x, 0);
+            const slopeOrig = sXX > 0 ? sXY / sXX : 1;
+
+            const sXYc = cappedPts.reduce((s, p) => s + p.x * p.y, 0);
+            const slopeCapped = sXX > 0 ? sXYc / sXX : 1;
+            const multiplier = (corrMode === "cap_only") ? 1 : (slopeCapped > 0.05 ? (1 / slopeCapped) : 1);
+
+            // 2. Build corrected preview curve (Selective mode fixes ONLY intervals where depth > threshold OR intensity > threshold)
+            let fixedCount = 0, preservedCount = 0, cumSel = 0, cumRefRun = 0;
+            const corrPts = [];
+            times.forEach((t, idx) => {
+                const rVal = byTimeR[t] || 0;
+                const tVal = byTimeT[t] || 0;
+                const tRate = byTimeTRate[t] || 0;
+                cumRefRun += rVal;
+                if (corrMode === "selective_only") {
+                    if (tVal > threshold || tRate > threshold) {
+                        const fixedVal = rVal > 0 ? Number((rVal * normalSlope).toFixed(2)) : Number(Math.min(tVal, threshold).toFixed(2));
+                        cumSel += fixedVal;
+                        fixedCount++;
+                    } else {
+                        cumSel += tVal;
+                        preservedCount++;
+                    }
+                    corrPts.push({ x: Number(cumRefRun.toFixed(2)), y: Number(cumSel.toFixed(2)) });
+                } else {
+                    if (tVal > threshold || tRate > threshold) fixedCount++; else preservedCount++;
+                    corrPts.push({ x: cappedPts[idx].x, y: Number((cappedPts[idx].y * multiplier).toFixed(2)) });
+                }
+            });
+
+            const meanY = origPts.reduce((s, p) => s + p.y, 0) / (origPts.length || 1);
+            const ssTot = origPts.reduce((s, p) => s + (p.y - meanY) ** 2, 0);
+            const ssRes = origPts.reduce((s, p) => s + (p.y - slopeOrig * p.x) ** 2, 0);
+            const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1;
+
+            return {
+                tgtId, refId,
+                tgtName: tgtRecs[0].stationName || tgtId,
+                refName: refRecs[0].stationName || refId,
+                threshold, corrMode, slopeOrig, normalSlope, multiplier, r2,
+                fixedCount, preservedCount, byTimeR, byTimeRRate,
+                cumRefTotal: Number(cumR.toFixed(2)),
+                cumTgtOrig: Number(cumT.toFixed(2)),
+                cumTgtCorr: corrMode === "selective_only" ? Number(cumSel.toFixed(2)) : Number((cumCapped * multiplier).toFixed(2)),
+                origPts, corrPts
+            };
+        }
+
+        function renderHydrologyTab(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const canvas = document.getElementById(`${prefix}DmcChart`);
+            const statsBar = document.getElementById(`${prefix}DmcStatsBar`);
+            const revertBtn = document.getElementById(`${prefix}DmcRevertBtn`);
+            if (revertBtn) revertBtn.classList.toggle("hidden", DMC_ORIGINAL_BACKUP[mode].size === 0);
+
+            if (dmcCharts[mode]) { dmcCharts[mode].destroy(); dmcCharts[mode] = null; }
+            const dmc = computeDmcComparison(mode);
+            if (!dmc) {
+                if (statsBar) statsBar.innerHTML = `<i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> Select <strong>2 or more stations</strong> (Target vs. Reference) to plot the Double Mass Curve and enable Piezo sensor auto-correction.`;
+            } else {
+                const biasPct = dmc.cumRefTotal > 0 ? (((dmc.cumTgtOrig - dmc.cumRefTotal) / dmc.cumRefTotal) * 100).toFixed(1) : "0.0";
+                const modeNote = dmc.corrMode === "selective_only"
+                    ? `<span class="text-emerald-600 dark:text-emerald-400">Selective Fix: <strong>${dmc.fixedCount}</strong> error interval(s) &gt; ${dmc.threshold} mm or mm/h (recalculates both Precip &amp; Intensity), <strong>${dmc.preservedCount}</strong> normal intervals untouched</span>`
+                    : `Full-Series Factor ×${dmc.multiplier.toFixed(3)} (updates both Precip &amp; Intensity)`;
+                if (statsBar) {
+                    statsBar.innerHTML = `<strong>${escapeHtml(dmc.tgtName)}</strong> vs. <strong>${escapeHtml(dmc.refName)}</strong> &nbsp;|&nbsp; Slope: <strong>${dmc.slopeOrig.toFixed(2)}</strong> (R² = <strong>${dmc.r2.toFixed(3)}</strong>, Bias: <strong class="${Math.abs(biasPct) > 20 ? 'text-rose-600' : 'text-emerald-600'}">${biasPct >= 0 ? '+' : ''}${biasPct}%</strong>) &nbsp;|&nbsp; <strong>${dmc.cumTgtOrig} mm</strong> → <strong class="text-emerald-600">${dmc.cumTgtCorr} mm</strong> (Ref: ${dmc.cumRefTotal} mm) &nbsp;|&nbsp; ${modeNote}`;
+                }
+                if (canvas) {
+                    const isDark = document.documentElement.classList.contains("dark");
+                    const textColor = isDark ? "#cbd5e1" : "#334155";
+                    const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+                    const maxRef = Math.max(dmc.cumRefTotal, 1);
+                    dmcCharts[mode] = new Chart(canvas.getContext("2d"), {
+                        type: "scatter",
+                        data: {
+                            datasets: [
+                                { label: `Original ${dmc.tgtName} (mm)`, data: dmc.origPts, showLine: true, borderColor: "#ef4444", borderDash: [5, 4], borderWidth: 2.2, pointRadius: 0 },
+                                { label: dmc.corrMode === "selective_only" ? `Selective Fix (> ${dmc.threshold}mm Only)` : `Corrected Preview (×${dmc.multiplier.toFixed(2)})`, data: dmc.corrPts, showLine: true, borderColor: "#10b981", borderWidth: 2.6, pointRadius: 0 },
+                                { label: "1:1 Reference Line", data: [{ x: 0, y: 0 }, { x: maxRef, y: maxRef }], showLine: true, borderColor: "#64748b", borderDash: [3, 3], borderWidth: 1.5, pointRadius: 0 }
+                            ]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: { legend: { labels: { color: textColor, font: { size: 11, weight: "bold" } } } },
+                            scales: {
+                                x: { title: { display: true, text: `Cumulative Reference: ${dmc.refName} (mm)`, color: textColor, font: { size: 10, weight: "bold" } }, ticks: { color: textColor }, grid: { color: gridColor } },
+                                y: { title: { display: true, text: `Cumulative Target: ${dmc.tgtName} (mm)`, color: textColor, font: { size: 10, weight: "bold" } }, ticks: { color: textColor }, grid: { color: gridColor } }
+                            }
+                        }
+                    });
+                }
+            }
+            renderStormEventsTable(mode);
+        }
+
+        function applyDmcCorrection(mode) {
+            const dmc = computeDmcComparison(mode);
+            if (!dmc) { showToast("Select 2 different stations (Target & Reference) first.", "warn"); return; }
+
+            const targetArr = mode === "offline"
+                ? (offlineDatasets.find(d => d.id === dmc.tgtId || d.label === dmc.tgtName)?.records || [])
+                : globalDataset.filter(r => r.stationId === dmc.tgtId);
+
+            if (!targetArr.length) return;
+
+            // Backup BOTH original precipitation AND original intensity (precipRate)
+            if (!DMC_ORIGINAL_BACKUP[mode].has(dmc.tgtId)) {
+                DMC_ORIGINAL_BACKUP[mode].set(dmc.tgtId, targetArr.map(r => ({
+                    precipTotal: r.precipTotal,
+                    precipRate: r.precipRate
+                })));
+            }
+
+            const origVals = DMC_ORIGINAL_BACKUP[mode].get(dmc.tgtId);
+            let changed = 0;
+            targetArr.forEach((r, idx) => {
+                const raw = Number(origVals[idx]?.precipTotal || 0);
+                const rawRate = Number(origVals[idx]?.precipRate || 0);
+                const k = (r.timeLocal || "").slice(0, 16);
+                const refVal = dmc.byTimeR[k] || 0;
+                const refRate = dmc.byTimeRRate[k] || 0;
+
+                if (dmc.corrMode === "selective_only") {
+                    if (raw > dmc.threshold || rawRate > dmc.threshold) {
+                        const newPrecip = refVal > 0
+                            ? Number((refVal * dmc.normalSlope).toFixed(2))
+                            : Number(Math.min(raw, dmc.threshold).toFixed(2));
+                        let newRate;
+                        if (refRate > 0) {
+                            newRate = Number((refRate * dmc.normalSlope).toFixed(2));
+                        } else if (raw > 0 && rawRate > 0) {
+                            newRate = Number(Math.min(dmc.threshold, rawRate * (newPrecip / raw)).toFixed(2));
+                        } else {
+                            newRate = Number(Math.min(rawRate, dmc.threshold).toFixed(2));
+                        }
+                        if (currentInterval === "hourly" && newRate < newPrecip) newRate = newPrecip;
+
+                        r.precipTotal = newPrecip;
+                        r.precipRate = newRate;
+                        r._dmcFixed = true;
+                        r._origPrecip = raw;
+                        r._origRate = rawRate;
+                        r._dmcRef = dmc.refName;
+                        changed++;
+                    } else {
+                        r.precipTotal = raw;
+                        r.precipRate = rawRate;
+                        delete r._dmcFixed; delete r._origPrecip; delete r._origRate; delete r._dmcRef;
+                    }
+                } else {
+                    const capped = (dmc.corrMode === "cap_and_slope" || dmc.corrMode === "cap_only") ? Math.min(raw, dmc.threshold) : raw;
+                    const newPrecip = Number((capped * dmc.multiplier).toFixed(2));
+                    let newRate = rawRate;
+                    if (raw > 0 && rawRate > 0) {
+                        newRate = Number((rawRate * (newPrecip / raw)).toFixed(2));
+                    } else if (rawRate > 0) {
+                        const capR = (dmc.corrMode === "cap_and_slope" || dmc.corrMode === "cap_only") ? Math.min(rawRate, dmc.threshold) : rawRate;
+                        newRate = Number((capR * dmc.multiplier).toFixed(2));
+                    }
+                    r.precipTotal = newPrecip;
+                    r.precipRate = newRate;
+                    if (newPrecip !== raw || newRate !== rawRate) {
+                        r._dmcFixed = true;
+                        r._origPrecip = raw;
+                        r._origRate = rawRate;
+                        r._dmcRef = dmc.refName;
+                        changed++;
+                    } else {
+                        delete r._dmcFixed; delete r._origPrecip; delete r._origRate; delete r._dmcRef;
+                    }
+                }
+            });
+
+            if (mode === "offline") offlineRenderAll();
+            else { updateKPIs(); updateChart(); updateTable(); renderScientificPanel("dashboard"); }
+
+            showToast(
+                dmc.corrMode === "selective_only"
+                    ? `Selective Fix applied to ${dmc.tgtName}: ${changed} interval(s) > ${dmc.threshold} mm/h corrected (both Precip & Intensity updated, flagged for PDF/Excel)!`
+                    : `Full DMC correction applied to ${dmc.tgtName} (${dmc.cumTgtOrig} mm → ${dmc.cumTgtCorr} mm, Precip & Intensity updated)!`,
+                "success"
+            );
+        }
+
+        function revertDmcCorrection(mode) {
+            const backup = DMC_ORIGINAL_BACKUP[mode];
+            if (!backup.size) return;
+            backup.forEach((origVals, tgtId) => {
+                const targetArr = mode === "offline"
+                    ? (offlineDatasets.find(d => d.id === tgtId)?.records || [])
+                    : globalDataset.filter(r => r.stationId === tgtId);
+                targetArr.forEach((r, idx) => {
+                    if (origVals[idx] !== undefined) {
+                        r.precipTotal = origVals[idx].precipTotal;
+                        r.precipRate = origVals[idx].precipRate;
+                    }
+                    delete r._dmcFixed; delete r._origPrecip; delete r._origRate; delete r._dmcRef;
+                });
+            });
+            backup.clear();
+            if (mode === "offline") offlineRenderAll();
+            else { updateKPIs(); updateChart(); updateTable(); renderScientificPanel("dashboard"); }
+            showToast("Restored original uncorrected precipitation & intensity data.", "info");
+        }
+
+        function renderStormEventsTable(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const tbody = document.getElementById(`${prefix}StormTableBody`);
+            const badge = document.getElementById(`${prefix}StormCountBadge`);
+            if (!tbody) return;
+            const recs = getRawRecordsByMode(mode);
+            const byStation = {};
+            recs.forEach(r => { (byStation[r.stationName || r.stationId] ||= []).push(r); });
+
+            const events = [];
+            Object.entries(byStation).forEach(([stName, list]) => {
+                const sorted = [...list].sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                let cur = null, lastWetMs = null;
+                sorted.forEach(r => {
+                    const p = Number(r.precipTotal || 0);
+                    const ms = new Date((r.timeLocal || "").replace(" ", "T")).getTime();
+                    if (isNaN(ms)) return;
+                    if (p > 0) {
+                        if (!cur || (ms - cur.endMs) > 6 * 3600000) {
+                            if (cur && cur.depth >= 0.2) events.push(cur);
+                            const dryBefore = lastWetMs ? Math.max(0, Math.round((ms - lastWetMs) / 3600000)) : null;
+                            cur = { station: stName, start: r.timeLocal, end: r.timeLocal, startMs: ms, endMs: ms, depth: p, peakRate: Math.max(Number(r.precipRate || 0), p), dryBefore };
+                        } else {
+                            cur.end = r.timeLocal; cur.endMs = ms; cur.depth += p;
+                            cur.peakRate = Math.max(cur.peakRate, Number(r.precipRate || 0), p);
+                        }
+                        lastWetMs = ms;
+                    }
+                });
+                if (cur && cur.depth >= 0.2) events.push(cur);
+            });
+
+            if (badge) badge.textContent = `${events.length} Storm Event(s)`;
+            if (!events.length) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">No discrete rainfall events (&ge;0.2 mm) detected in the selected window.</td></tr>`;
+                return;
+            }
+            events.sort((a, b) => b.startMs - a.startMs);
+            tbody.innerHTML = events.map((ev, i) => {
+                const durH = Math.max(1, Number(((ev.endMs - ev.startMs) / 3600000 + 1).toFixed(1)));
+                return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="p-2.5 font-bold">${i + 1}</td>
+                    <td class="p-2.5 font-bold">${escapeHtml(ev.station)}</td>
+                    <td class="p-2.5 font-mono">${escapeHtml(ev.start)}</td>
+                    <td class="p-2.5 font-mono">${escapeHtml(ev.end)}</td>
+                    <td class="p-2.5 text-right font-mono">${durH}</td>
+                    <td class="p-2.5 text-right font-mono font-extrabold text-blue-600 dark:text-blue-400">${ev.depth.toFixed(2)}</td>
+                    <td class="p-2.5 text-right font-mono">${ev.peakRate.toFixed(1)}</td>
+                    <td class="p-2.5 text-right font-mono">${ev.dryBefore !== null ? ev.dryBefore : "--"}</td>
+                </tr>`;
+            }).join("");
+        }
+
+        // ============================================================================
+        // CLEAR-SKY SOLAR ENVELOPE CHART (Rs vs Rso)
+        // ============================================================================
+        function renderClearSkyChart(mode, results, focusIdx = 0) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const canvas = document.getElementById(`${prefix}ClearSkyChart`);
+            const sumEl = document.getElementById(`${prefix}ClearSkySummary`);
+            if (!canvas) return;
+            if (clearSkyCharts[mode]) { clearSkyCharts[mode].destroy(); clearSkyCharts[mode] = null; }
+            const activeRes = results.filter(r => r && !r.empty && r.dailyStats?.length);
+            if (!activeRes.length) return;
+            const f = results[focusIdx] || activeRes[0];
+
+            const days = [...new Set(activeRes.flatMap(r => r.dailyStats.map(d => d.day)))].sort();
+            const refByDay = {}; (f.dailyStats || []).forEach(d => { refByDay[d.day] = d; });
+            const rsoArr = days.map(day => (refByDay[day] && refByDay[day].rsoMJ !== undefined) ? refByDay[day].rsoMJ : null);
+
+            const isDark = document.documentElement.classList.contains("dark");
+            const textColor = isDark ? "#cbd5e1" : "#334155";
+            const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+
+            const datasets = [
+                { label: "Theoretical Clear-Sky Rso (MJ/m²/d)", data: rsoArr, borderColor: "#f59e0b", borderDash: [5, 5], borderWidth: 2, pointRadius: 0, tension: 0.25, spanGaps: true }
+            ];
+            const summaryParts = [];
+            activeRes.forEach((st, idx) => {
+                const col = getSciStationColor(st.stationId, idx);
+                const byDay = {}; st.dailyStats.forEach(d => { byDay[d.day] = d; });
+                const rsArr = days.map(day => (byDay[day] && byDay[day].rsMJ !== null && byDay[day].rsMJ !== undefined) ? Number(byDay[day].rsMJ.toFixed(2)) : null);
+                if (rsArr.some(v => v !== null)) {
+                    datasets.push({
+                        label: `${st.stationName}: Observed Rs (MJ/m²/d)`,
+                        data: rsArr,
+                        borderColor: col,
+                        backgroundColor: col + "22",
+                        borderWidth: 2.5,
+                        pointRadius: days.length > 35 ? 0 : 2.5,
+                        tension: 0.2,
+                        spanGaps: true,
+                        fill: activeRes.length === 1
+                    });
+                    if (st.meanClearSkyRatio !== null) {
+                        summaryParts.push(`${st.stationName}: ${(st.meanClearSkyRatio * 100).toFixed(0)}% of Clear-Sky`);
+                    }
+                }
+            });
+
+            if (sumEl) {
+                sumEl.textContent = summaryParts.length
+                    ? `${summaryParts.join("  |  ")} — values <70% indicate cloud cover or dust-storm attenuation.`
+                    : `${f.stationName}: No solar radiation sensor data available for Rs/Rso comparison.`;
+            }
+
+            clearSkyCharts[mode] = new Chart(canvas.getContext("2d"), {
+                type: "line",
+                data: { labels: days, datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: { legend: { labels: { color: textColor, font: { size: 11, weight: "bold" } } } },
+                    scales: {
+                        x: { ticks: { color: textColor, maxTicksLimit: 8, font: { size: 10 } }, grid: { color: gridColor } },
+                        y: { beginAtZero: true, title: { display: true, text: "Solar Energy (MJ/m²/day)", color: textColor, font: { size: 10, weight: "bold" } }, ticks: { color: textColor }, grid: { color: gridColor } }
+                    }
+                }
+            });
+        }
+
+        // ============================================================================
+        // WALTER-LIETH CLIMATE DIAGRAM & INTER-STATION SCATTER REGRESSION
+        // ============================================================================
+        function renderClimoAndRegressionTab(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const results = getScientificResultsForMode(mode);
+            const focusIdx = parseInt(document.getElementById(`${prefix}SciStationFocus`)?.value || "0", 10) || 0;
+            const f = results[focusIdx] || results[0];
+            const isDark = document.documentElement.classList.contains("dark");
+            const textColor = isDark ? "#cbd5e1" : "#334155";
+            const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+
+            const wlCanvas = document.getElementById(`${prefix}WalterLiethChart`);
+            if (walterLiethCharts[mode]) { walterLiethCharts[mode].destroy(); walterLiethCharts[mode] = null; }
+            if (wlCanvas && f && !f.empty && f.dailyStats?.length) {
+                const byMonth = {};
+                f.dailyStats.forEach(d => {
+                    const mk = d.day.slice(0, 7);
+                    if (!byMonth[mk]) byMonth[mk] = { tSum: 0, tCnt: 0, rain: 0 };
+                    if (d.tMean !== null) { byMonth[mk].tSum += d.tMean; byMonth[mk].tCnt++; }
+                    byMonth[mk].rain += Number(d.rain || 0);
+                });
+                const months = Object.keys(byMonth).sort();
+                const labels = months.length >= 2 ? months : f.dailyStats.map(d => d.day);
+                const tArr = months.length >= 2 ? months.map(m => byMonth[m].tCnt ? Number((byMonth[m].tSum / byMonth[m].tCnt).toFixed(1)) : null) : f.dailyStats.map(d => d.tMean !== null ? Number(d.tMean.toFixed(1)) : null);
+                const pArr = months.length >= 2 ? months.map(m => Number(byMonth[m].rain.toFixed(1))) : f.dailyStats.map(d => Number((d.rain || 0).toFixed(1)));
+
+                const maxT = Math.max(30, ...tArr.filter(v => v !== null));
+                const maxP = Math.max(maxT * 2, ...pArr);
+                const yTempMax = Math.ceil(maxP / 20) * 10;
+
+                walterLiethCharts[mode] = new Chart(wlCanvas.getContext("2d"), {
+                    type: "bar",
+                    data: {
+                        labels,
+                        datasets: [
+                            { type: "line", label: "Mean Temp (°C)", data: tArr, yAxisID: "yT", borderColor: "#ef4444", backgroundColor: "#ef444422", borderWidth: 2.5, pointRadius: 3, tension: 0.25 },
+                            { type: "bar", label: "Precipitation (mm)", data: pArr, yAxisID: "yP", backgroundColor: "#2563ebAA", borderColor: "#1d4ed8", borderWidth: 1, borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: textColor, font: { size: 10.5, weight: "bold" } } } },
+                        scales: {
+                            x: { ticks: { color: textColor, maxTicksLimit: 12, font: { size: 10 } }, grid: { color: gridColor } },
+                            yT: { position: "left", min: 0, max: yTempMax, title: { display: true, text: "Temperature (°C)", color: "#ef4444", font: { size: 10, weight: "bold" } }, ticks: { color: "#ef4444" }, grid: { color: gridColor } },
+                            yP: { position: "right", min: 0, max: yTempMax * 2, title: { display: true, text: "Precipitation (mm) [2× Scale]", color: "#2563eb", font: { size: 10, weight: "bold" } }, ticks: { color: "#2563eb" }, grid: { drawOnChartArea: false } }
+                        }
+                    }
+                });
+            }
+
+            const regCanvas = document.getElementById(`${prefix}RegressionChart`);
+            const regText = document.getElementById(`${prefix}RegStatsText`);
+            const param = document.getElementById(`${prefix}RegParam`)?.value || "temp";
+            if (regressionCharts[mode]) { regressionCharts[mode].destroy(); regressionCharts[mode] = null; }
+            if (!regCanvas) return;
+
+            const activeRes = results.filter(r => r && !r.empty);
+            if (activeRes.length < 2) {
+                if (regText) regText.textContent = "Select 2 or more stations to compute Inter-Station Regression (R², RMSE & Mean Bias).";
+                return;
+            }
+
+            const st1 = activeRes[0], st2 = activeRes[1];
+            const recs = getRawRecordsByMode(mode);
+            const map1 = {}, map2 = {};
+            recs.forEach(r => {
+                const k = (r.timeLocal || "").slice(0, 16);
+                const val = r[param];
+                if (val === null || val === undefined || isNaN(val)) return;
+                if (r.stationId === st1.stationId || r.stationName === st1.stationName) map1[k] = Number(val);
+                if (r.stationId === st2.stationId || r.stationName === st2.stationName) map2[k] = Number(val);
+            });
+
+            const pts = [];
+            Object.keys(map1).forEach(k => { if (map2[k] !== undefined) pts.push({ x: map1[k], y: map2[k] }); });
+            if (pts.length < 2) {
+                if (regText) regText.textContent = `Insufficient overlapping timestamps between ${st1.stationName} and ${st2.stationName} for ${param}.`;
+                return;
+            }
+
+            const n = pts.length;
+            const mx = pts.reduce((s, p) => s + p.x, 0) / n;
+            const my = pts.reduce((s, p) => s + p.y, 0) / n;
+            const sxy = pts.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0);
+            const sxx = pts.reduce((s, p) => s + (p.x - mx) ** 2, 0);
+            const syy = pts.reduce((s, p) => s + (p.y - my) ** 2, 0);
+            const m = sxx > 0 ? sxy / sxx : 0;
+            const b = my - m * mx;
+            const r2 = (sxx > 0 && syy > 0) ? (sxy * sxy) / (sxx * syy) : 0;
+            const rmse = Math.sqrt(pts.reduce((s, p) => s + (p.y - p.x) ** 2, 0) / n);
+            const bias = pts.reduce((s, p) => s + (p.y - p.x), 0) / n;
+
+            const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+            if (regText) {
+                regText.innerHTML = `y = <strong>${m.toFixed(2)}x ${b >= 0 ? "+" : ""}${b.toFixed(2)}</strong> &nbsp;|&nbsp; R² = <strong>${r2.toFixed(3)}</strong> &nbsp;|&nbsp; RMSE = <strong>${rmse.toFixed(2)}</strong> &nbsp;|&nbsp; Bias = <strong>${bias >= 0 ? "+" : ""}${bias.toFixed(2)}</strong> (n=${n})`;
+            }
+
+            regressionCharts[mode] = new Chart(regCanvas.getContext("2d"), {
+                type: "scatter",
+                data: {
+                    datasets: [
+                        { label: `${st1.stationName} vs ${st2.stationName}`, data: pts, backgroundColor: "#8b5cf6AA", pointRadius: 3.5 },
+                        { label: `Linear Fit (R²=${r2.toFixed(2)})`, data: [{ x: minX, y: m * minX + b }, { x: maxX, y: m * maxX + b }], showLine: true, borderColor: "#ef4444", borderWidth: 2, pointRadius: 0 },
+                        { label: "1:1 Line", data: [{ x: minX, y: minX }, { x: maxX, y: maxX }], showLine: true, borderColor: "#94a3b8", borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: textColor, font: { size: 10.5, weight: "bold" } } } },
+                    scales: {
+                        x: { title: { display: true, text: `${st1.stationName} (${PARAM_META[param]?.unit || ""})`, color: textColor, font: { size: 10, weight: "bold" } }, ticks: { color: textColor }, grid: { color: gridColor } },
+                        y: { title: { display: true, text: `${st2.stationName} (${PARAM_META[param]?.unit || ""})`, color: textColor, font: { size: 10, weight: "bold" } }, ticks: { color: textColor }, grid: { color: gridColor } }
+                    }
+                }
+            });
         }
 
     </script>
