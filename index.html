@@ -77,7 +77,7 @@
             <!-- Left: University Branding & Active Source Badge -->
             <div class="flex items-center gap-4">
                 <div class="w-14 h-14 rounded-full bg-white border-2 border-amber-500 flex items-center justify-center shadow-md overflow-hidden flex-shrink-0">
-                    <img src="NEW%20DEPT%20LOGO%20soft%20copy2.png" alt="Department Logo" class="w-full h-full object-contain bg-white" onerror="this.style.display='none'; document.getElementById('fallbackLogoSvg').style.display='block';">
+                    <img id="deptLogoImg" crossorigin="anonymous" src="NEW%20DEPT%20LOGO%20soft%20copy2.png" alt="Department Logo" class="w-full h-full object-contain bg-white" onerror="this.style.display='none'; document.getElementById('fallbackLogoSvg').style.display='block';">
                     <svg id="fallbackLogoSvg" style="display:none;" viewBox="0 0 100 100" class="w-12 h-12 bg-slate-900 rounded-full">
                         <circle cx="50" cy="50" r="46" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="4,2"/>
                         <polygon points="18,65 38,35 55,58 70,40 84,65" fill="#3b82f6" opacity="0.85"/>
@@ -1049,6 +1049,12 @@
                     <button onclick="exportComparisonExcel()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5">
                         <i class="fa-solid fa-file-excel"></i> <span data-i18n="exportCompExcel">Export Comparison (.xlsx)</span>
                     </button>
+                    <button onclick="openPdfConfigModal('compare', 'grid')" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold rounded-lg shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-pdf"></i> <span>All-Pages PDF (P1–P4)</span>
+                    </button>
+                    <button onclick="exportComparisonCardsPNG()" class="px-3 py-1.5 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-300 border border-blue-500/30 text-xs font-bold rounded-lg transition flex items-center gap-1.5" title="Save the Series Summary Cards as a PNG image">
+                        <i class="fa-solid fa-camera"></i> <span>Cards PNG</span>
+                    </button>
                 </div>
             </div>
 
@@ -1191,11 +1197,21 @@
             <div id="compPage2" class="hidden space-y-4">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Thermal & Wind Extremes (°C / km/h)</h4>
+                        <div class="flex justify-between items-center mb-2 gap-2">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Thermal &amp; Wind Extremes (°C / km/h)</h4>
+                            <button type="button" onclick="exportChartImage('compBarChartLeft', 'Comparison_Thermal_Wind_Bars')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold transition flex items-center gap-1">
+                                <i class="fa-solid fa-camera"></i> PNG
+                            </button>
+                        </div>
                         <div class="relative w-full h-[320px]"><canvas id="compBarChartLeft"></canvas></div>
                     </div>
                     <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Hydrology, Humidity & UV Metrics</h4>
+                        <div class="flex justify-between items-center mb-2 gap-2">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Hydrology, Humidity &amp; UV Metrics</h4>
+                            <button type="button" onclick="exportChartImage('compBarChartRight', 'Comparison_Hydro_Humidity_Bars')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold transition flex items-center gap-1">
+                                <i class="fa-solid fa-camera"></i> PNG
+                            </button>
+                        </div>
                         <div class="relative w-full h-[320px]"><canvas id="compBarChartRight"></canvas></div>
                     </div>
                 </div>
@@ -2360,6 +2376,24 @@
                 <button onclick="closePdfConfigModal()" class="text-slate-400 hover:text-rose-500 text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
+            <!-- IMAGE RESOLUTION & QUALITY SELECTOR -->
+            <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                <div>
+                    <label for="pdfImageQuality" class="font-extrabold uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-1.5">
+                        <i class="fa-solid fa-image text-purple-600"></i> Graph Image Resolution &amp; Quality
+                    </label>
+                    <p class="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Use <strong>Full Resolution</strong> or <strong>Ultra-HD Print</strong> for razor-sharp lossless PNG charts on shorter intervals; use <strong>Auto</strong> or <strong>Compact</strong> for huge multi-month combined PDFs.
+                    </p>
+                </div>
+                <select id="pdfImageQuality" class="sm:w-72 bg-white dark:bg-slate-900 border border-purple-400/60 rounded-lg px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-white flex-shrink-0">
+                    <option value="auto" selected>⚡ Auto (Balanced — Safe for Large Batches)</option>
+                    <option value="full">✨ Full Resolution (Lossless PNG, 2.5× HD)</option>
+                    <option value="ultra">🔬 Ultra-HD Print (Lossless PNG, 3× DPI)</option>
+                    <option value="compact">📦 Compact / Fast (Small File, 1.25× JPEG)</option>
+                </select>
+            </div>
+
             <!-- SECTION 1: CHECKLIST OF PARAMETERS TO PRESENT AS GRAPHS -->
             <div id="pdfGraphChecklistSection" class="p-4 rounded-xl bg-purple-500/5 border border-purple-500/30 space-y-2.5">
                 <div class="flex flex-wrap justify-between items-center gap-2">
@@ -2516,6 +2550,49 @@
                 </div>
             </div>
 
+            <!-- SECTION 6: MULTI-STATION & PERIOD-SPLIT BATCH PDF EXPORT -->
+            <div id="pdfBatchSplitSection" class="p-4 rounded-xl bg-cyan-500/5 border border-cyan-500/30 space-y-2.5">
+                <label class="text-xs font-extrabold uppercase tracking-wider text-cyan-700 dark:text-cyan-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-layer-group"></i> 6. Multi-Station &amp; Period-Split Batch PDF Export
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Multi-Station Export Mode:</label>
+                        <select id="pdfStationMode" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold">
+                            <option value="combine" selected>📊 Combine All Selected Stations</option>
+                            <option value="separate">📍 Export Each Station Separately</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Split Report By Period:</label>
+                        <select id="pdfSplitPeriod" onchange="onPdfSplitPeriodChange()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold">
+                            <option value="none" selected>📄 Full Selected Range</option>
+                            <option value="monthly">📅 By Month (Full Package)</option>
+                            <option value="weekly">🗓️ By Week (Full Package)</option>
+                            <option value="yearly">📆 By Year (Full Package)</option>
+                        </select>
+                    </div>
+                    <div id="pdfSplitOutputWrap" class="opacity-50 pointer-events-none">
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Period Batch Format:</label>
+                        <select id="pdfSplitOutput" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold">
+                            <option value="separate" selected>📂 Separate PDF per Period</option>
+                            <option value="combined">📚 Combined PDF (Period Chapters)</option>
+                        </select>
+                    </div>
+                    <div id="pdfWeekStartWrap" class="opacity-50 pointer-events-none">
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Week Starts On:</label>
+                        <select id="pdfWeekStartDay" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold">
+                            <option value="6" selected>🇮🇶 Saturday (Iraq / Kurdistan)</option>
+                            <option value="0">Sunday</option>
+                            <option value="1">Monday (ISO)</option>
+                        </select>
+                    </div>
+                </div>
+                <p class="text-[10.5px] text-slate-500 dark:text-slate-400">
+                    Choose <strong>Combine All Selected Stations</strong> to keep all stations together, or <strong>Export Each Station Separately</strong> to generate independent PDF report(s) for every selected station (works with Full Range, Monthly, Weekly, or Yearly splits).
+                </p>
+            </div>
+
             <div class="flex justify-end items-center gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button type="button" onclick="closePdfConfigModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300">Cancel</button>
                 <button type="button" onclick="confirmAndGeneratePDF()" class="px-5 py-2 rounded-lg text-xs font-extrabold bg-purple-600 hover:bg-purple-500 text-white shadow-lg flex items-center gap-2">
@@ -2593,21 +2670,328 @@
                 mapPlacement: document.getElementById("pdfMapPlacement")?.value || "both",
                 mapStyle: document.getElementById("pdfMapStyle")?.value || "topo",
                 sciTabs,
-                includeScientific: sciTabs.size > 0
+                includeScientific: sciTabs.size > 0,
+                stationMode: document.getElementById("pdfStationMode")?.value || "combine",
+                splitPeriod: document.getElementById("pdfSplitPeriod")?.value || "none",
+                splitOutput: document.getElementById("pdfSplitOutput")?.value || "separate",
+                weekStartDay: parseInt(document.getElementById("pdfWeekStartDay")?.value ?? "6", 10),
+                imageQuality: document.getElementById("pdfImageQuality")?.value || "auto"
             };
+        }
+
+        function onPdfSplitPeriodChange() {
+            const val = document.getElementById("pdfSplitPeriod")?.value || "none";
+            const wrap = document.getElementById("pdfSplitOutputWrap");
+            if (wrap) {
+                const disabled = (val === "none");
+                wrap.classList.toggle("opacity-50", disabled);
+                wrap.classList.toggle("pointer-events-none", disabled);
+            }
+            const wkWrap = document.getElementById("pdfWeekStartWrap");
+            if (wkWrap) {
+                const wkDisabled = (val !== "weekly");
+                wkWrap.classList.toggle("opacity-50", wkDisabled);
+                wkWrap.classList.toggle("pointer-events-none", wkDisabled);
+            }
+        }
+
+        function getPdfStationFilenameTag(mode, batchCtx = null) {
+            if (batchCtx?.stationSlug) return batchCtx.stationSlug;
+            let names = [];
+            if (mode === "offline") {
+                names = offlineDatasets.filter(d => d.active).map(d => d.label);
+            } else if (mode === "compare") {
+                names = getCompSelectedStations().map(s => s.name);
+            } else {
+                names = getSelectedStations().map(s => s.name);
+            }
+            if (!names.length) return "Station";
+            if (names.length === 1) return sanitizeFilenameSlug(names[0]);
+            if (names.length <= 3) return names.map(n => sanitizeFilenameSlug(n)).join("_and_").slice(0, 60);
+            return `All_${names.length}_Stations`;
+        }
+
+        function buildPeriodBucketsFromRecords(records, splitPeriod, weekStartDay = 6) {
+            const map = new Map();
+            const wkStart = isNaN(weekStartDay) ? 6 : weekStartDay;
+            records.forEach(r => {
+                const dateStr = (r.dateOnly || (r.timeLocal || "").slice(0, 10)).trim();
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+                let key = dateStr.slice(0, 7);
+                if (splitPeriod === "yearly") {
+                    key = dateStr.slice(0, 4);
+                } else if (splitPeriod === "weekly") {
+                    const [yy, mm, dd] = dateStr.split("-").map(Number);
+                    const d = new Date(yy, mm - 1, dd);
+                    const diff = (d.getDay() - wkStart + 7) % 7;
+                    const weekAnchor = new Date(d);
+                    weekAnchor.setDate(d.getDate() - diff);
+                    key = toLocalYMD(weekAnchor);
+                }
+                if (!map.has(key)) map.set(key, []);
+                map.get(key).push(r);
+            });
+            const mNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            return [...map.keys()].sort().map(key => {
+                const recs = map.get(key);
+                const dates = recs.map(r => (r.dateOnly || (r.timeLocal || "").slice(0, 10))).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+                const start = dates[0] || key;
+                const end = dates[dates.length - 1] || key;
+                let label = key;
+                if (splitPeriod === "monthly") {
+                    const [y, m] = key.split("-");
+                    label = `${mNames[parseInt(m, 10) - 1] || m} ${y}`;
+                } else if (splitPeriod === "weekly") {
+                    label = `Week of ${key} (${start} to ${end})`;
+                } else if (splitPeriod === "yearly") {
+                    label = `Year ${key}`;
+                }
+                return { key, label, start, end, records: recs };
+            });
+        }
+
+        async function exportBatchSplitPDF(mode, cfg, stationCtx = null) {
+            const allRecs = mode === "offline" ? offlineGetCombinedRecords() : globalDataset;
+            const buckets = buildPeriodBucketsFromRecords(allRecs, cfg.splitPeriod, cfg.weekStartDay);
+            if (!buckets.length) {
+                showToast("No dated records found to split by period.", "warn");
+                return;
+            }
+            if (buckets.length === 1) {
+                const singleCtx = stationCtx ? { stationLabel: stationCtx.label, stationSlug: stationCtx.slug } : null;
+                if (mode === "dashboard") await exportDashboardAllParamsPDF(cfg, singleCtx);
+                else await exportOfflineAllParamsPDF(cfg, singleCtx);
+                return;
+            }
+
+            const badge = document.getElementById("statusBadge");
+            const oldBadgeHtml = badge ? badge.innerHTML : "";
+            const progWrap = document.getElementById("progressWrapper");
+            const progBar = document.getElementById("progressBar");
+            const progText = document.getElementById("progressText");
+            const progPct = document.getElementById("progressPercent");
+
+            if (progWrap) progWrap.classList.remove("hidden");
+            const isCombined = (cfg.splitOutput === "combined");
+            const origGlobal = mode === "dashboard" ? [...globalDataset] : null;
+            const origOffStart = document.getElementById("offlineFilterStart")?.value || "";
+            const origOffEnd = document.getElementById("offlineFilterEnd")?.value || "";
+
+            try {
+                _uosPdfAutoCompactActive = (cfg.imageQuality === 'auto') && isCombined && buckets.length >= 4;
+                await getPdfLogoDataUrl();
+                let sharedDoc = null;
+                if (isCombined) {
+                    const { jsPDF } = window.jspdf;
+                    sharedDoc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+                    const stLabel = stationCtx?.label || (mode === "offline"
+                        ? offlineDatasets.filter(d => d.active).map(d => d.label).join(", ")
+                        : (document.getElementById("meta-name")?.textContent || "Sulaimani Network"));
+                    initPdfToc(
+                        sharedDoc,
+                        `${stationCtx ? stationCtx.label + " — " : ""}Combined ${cfg.splitPeriod.toUpperCase()} Report (${buckets.length} Periods)`,
+                        `Station: ${stLabel} | Range: ${buckets[0].start} to ${buckets[buckets.length - 1].end}`
+                    );
+                }
+
+                for (let bIdx = 0; bIdx < buckets.length; bIdx++) {
+                    const b = buckets[bIdx];
+                    const pct = Math.round(((bIdx + 1) / buckets.length) * 100);
+                    if (progBar) progBar.style.width = `${pct}%`;
+                    if (progPct) progPct.textContent = `${pct}%`;
+                    if (progText) progText.textContent = `Building ${cfg.splitPeriod} PDF (${bIdx + 1}/${buckets.length}): ${b.label}...`;
+                    if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> PDF ${bIdx + 1}/${buckets.length} (${b.key})`;
+
+                    // Scope data to this exact period bucket
+                    if (mode === "dashboard") {
+                        globalDataset = b.records;
+                        if (typeof stormEventsCache !== "undefined") stormEventsCache["dashboard"] = [];
+                    } else {
+                        const sEl = document.getElementById("offlineFilterStart");
+                        const eEl = document.getElementById("offlineFilterEnd");
+                        if (sEl) sEl.value = b.start;
+                        if (eEl) eEl.value = b.end;
+                        if (typeof stormEventsCache !== "undefined") stormEventsCache["offline"] = [];
+                    }
+
+                    const batchCtx = {
+                        sharedDoc,
+                        isFirstBucket: bIdx === 0,
+                        periodKey: b.key,
+                        periodLabel: b.label,
+                        periodStart: b.start,
+                        periodEnd: b.end,
+                        stationLabel: stationCtx?.label || null,
+                        stationSlug: stationCtx?.slug || null
+                    };
+
+                    if (mode === "dashboard") {
+                        await exportDashboardAllParamsPDF(cfg, batchCtx);
+                    } else {
+                        await exportOfflineAllParamsPDF(cfg, batchCtx);
+                    }
+
+                    if (!isCombined && bIdx < buckets.length - 1) {
+                        await sleep(420); // Allow browser to accept multiple sequential PDF downloads
+                    }
+                }
+
+                if (isCombined && sharedDoc) {
+                    if (progText) progText.textContent = "Finalizing Table of Contents & packaging PDF file...";
+                    await sleep(30);
+                    await finalizePdfTocAndPageNumbers(sharedDoc);
+                    const stSlugPart = getPdfStationFilenameTag(mode, stationCtx ? { stationSlug: stationCtx.slug } : null);
+                    const fname = `UOS_${stSlugPart}_${mode === "offline" ? "Offline_" : ""}Combined_${cfg.splitPeriod}_${buckets[0].key}_to_${buckets[buckets.length - 1].key}.pdf`;
+                    savePdfBlobSafely(sharedDoc, fname);
+                    if (!stationCtx) showToast(`Combined ${cfg.splitPeriod} PDF (${buckets.length} chapters) exported!`, "success");
+                } else {
+                    if (!stationCtx) showToast(`Batch export complete: ${buckets.length} separate ${cfg.splitPeriod} PDF files downloaded!`, "success");
+                }
+            } catch (err) {
+                console.error("Batch PDF Export Error:", err);
+                showToast(`PDF export failed: ${err?.message || "Dataset too large for single file — try Separate PDF per Period."}`, "error");
+            } finally {
+                _uosPdfAutoCompactActive = false;
+                // Always restore original dataset & filters
+                if (mode === "dashboard" && origGlobal) {
+                    globalDataset = origGlobal;
+                    if (typeof stormEventsCache !== "undefined") stormEventsCache["dashboard"] = [];
+                } else if (mode === "offline") {
+                    const sEl = document.getElementById("offlineFilterStart");
+                    const eEl = document.getElementById("offlineFilterEnd");
+                    if (sEl) sEl.value = origOffStart;
+                    if (eEl) eEl.value = origOffEnd;
+                    if (typeof stormEventsCache !== "undefined") stormEventsCache["offline"] = [];
+                }
+                if (badge) badge.innerHTML = oldBadgeHtml;
+                if (progWrap) setTimeout(() => progWrap.classList.add("hidden"), 350);
+            }
+        }
+
+        function sanitizeFilenameSlug(str) {
+            return String(str || "Station").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 36) || "Station";
+        }
+
+        async function exportSeparateStationsPDF(mode, cfg) {
+            const badge = document.getElementById("statusBadge");
+            const oldBadgeHtml = badge ? badge.innerHTML : "";
+            const progWrap = document.getElementById("progressWrapper");
+            const progBar = document.getElementById("progressBar");
+            const progText = document.getElementById("progressText");
+            const progPct = document.getElementById("progressPercent");
+
+            if (mode === "dashboard") {
+                const stations = getSelectedStations();
+                if (stations.length <= 1) {
+                    if (cfg.splitPeriod !== "none") await exportBatchSplitPDF("dashboard", cfg);
+                    else await exportDashboardAllParamsPDF(cfg);
+                    return;
+                }
+
+                const idSet = getSelectedIdSet();
+                const origIds = [...idSet];
+                const origGlobal = [...globalDataset];
+                if (progWrap) progWrap.classList.remove("hidden");
+
+                try {
+                    for (let i = 0; i < stations.length; i++) {
+                        const st = stations[i];
+                        const stRecs = origGlobal.filter(r => r.stationId === st.id);
+                        if (!stRecs.length) continue;
+
+                        const pct = Math.round(((i + 1) / stations.length) * 100);
+                        if (progBar) progBar.style.width = `${pct}%`;
+                        if (progPct) progPct.textContent = `${pct}%`;
+                        if (progText) progText.textContent = `Exporting Station ${i + 1}/${stations.length}: ${st.name}...`;
+                        if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Station ${i + 1}/${stations.length}: ${st.name}`;
+
+                        idSet.clear();
+                        idSet.add(st.id);
+                        globalDataset = stRecs;
+                        if (typeof stormEventsCache !== "undefined") stormEventsCache["dashboard"] = [];
+
+                        const stationCtx = { label: `${st.name} (${st.id})`, slug: sanitizeFilenameSlug(st.name) };
+                        if (cfg.splitPeriod !== "none") {
+                            await exportBatchSplitPDF("dashboard", cfg, stationCtx);
+                        } else {
+                            await exportDashboardAllParamsPDF(cfg, { stationLabel: stationCtx.label, stationSlug: stationCtx.slug });
+                        }
+                        if (i < stations.length - 1) await sleep(450);
+                    }
+                    showToast(`Exported separate PDF report(s) for ${stations.length} stations!`, "success");
+                } finally {
+                    idSet.clear();
+                    origIds.forEach(id => idSet.add(id));
+                    globalDataset = origGlobal;
+                    if (typeof stormEventsCache !== "undefined") stormEventsCache["dashboard"] = [];
+                    if (badge) badge.innerHTML = oldBadgeHtml;
+                    if (progWrap) setTimeout(() => progWrap.classList.add("hidden"), 350);
+                }
+            } else if (mode === "offline") {
+                const activeList = offlineDatasets.filter(d => d.active);
+                if (activeList.length <= 1) {
+                    if (cfg.splitPeriod !== "none") await exportBatchSplitPDF("offline", cfg);
+                    else await exportOfflineAllParamsPDF(cfg);
+                    return;
+                }
+
+                const origActiveStates = offlineDatasets.map(d => ({ id: d.id, active: d.active }));
+                if (progWrap) progWrap.classList.remove("hidden");
+
+                try {
+                    for (let i = 0; i < activeList.length; i++) {
+                        const targetDs = activeList[i];
+                        const pct = Math.round(((i + 1) / activeList.length) * 100);
+                        if (progBar) progBar.style.width = `${pct}%`;
+                        if (progPct) progPct.textContent = `${pct}%`;
+                        if (progText) progText.textContent = `Exporting Offline Station ${i + 1}/${activeList.length}: ${targetDs.label}...`;
+                        if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Station ${i + 1}/${activeList.length}: ${targetDs.label}`;
+
+                        offlineDatasets.forEach(d => { d.active = (d.id === targetDs.id); });
+                        if (typeof stormEventsCache !== "undefined") stormEventsCache["offline"] = [];
+
+                        const stationCtx = { label: targetDs.label, slug: sanitizeFilenameSlug(targetDs.label) };
+                        if (cfg.splitPeriod !== "none") {
+                            await exportBatchSplitPDF("offline", cfg, stationCtx);
+                        } else {
+                            await exportOfflineAllParamsPDF(cfg, { stationLabel: stationCtx.label, stationSlug: stationCtx.slug });
+                        }
+                        if (i < activeList.length - 1) await sleep(450);
+                    }
+                    showToast(`Exported separate PDF report(s) for ${activeList.length} offline stations!`, "success");
+                } finally {
+                    origActiveStates.forEach(s => {
+                        const ds = offlineDatasets.find(d => d.id === s.id);
+                        if (ds) ds.active = s.active;
+                    });
+                    if (typeof stormEventsCache !== "undefined") stormEventsCache["offline"] = [];
+                    if (badge) badge.innerHTML = oldBadgeHtml;
+                    if (progWrap) setTimeout(() => progWrap.classList.add("hidden"), 350);
+                }
+            }
         }
 
         async function confirmAndGeneratePDF() {
             const cfg = getPdfUserConfig();
             closePdfConfigModal();
-            if (pendingPdfContext.reportType === "single") {
-                await generateSingleChartPDF(pendingPdfContext.canvasId, pendingPdfContext.filePrefix, pendingPdfContext.mode, cfg);
-            } else if (pendingPdfContext.mode === "dashboard") {
-                await exportDashboardAllParamsPDF(cfg);
-            } else if (pendingPdfContext.mode === "offline") {
-                await exportOfflineAllParamsPDF(cfg);
-            } else {
-                await exportComparisonAllParamsPDF(cfg);
+            _uosPdfQualityMode = cfg.imageQuality || "auto";
+            try {
+                if (pendingPdfContext.reportType === "single") {
+                    await generateSingleChartPDF(pendingPdfContext.canvasId, pendingPdfContext.filePrefix, pendingPdfContext.mode, cfg);
+                } else if ((pendingPdfContext.mode === "dashboard" || pendingPdfContext.mode === "offline") && cfg.stationMode === "separate") {
+                    await exportSeparateStationsPDF(pendingPdfContext.mode, cfg);
+                } else if ((pendingPdfContext.mode === "dashboard" || pendingPdfContext.mode === "offline") && cfg.splitPeriod !== "none") {
+                    await exportBatchSplitPDF(pendingPdfContext.mode, cfg);
+                } else if (pendingPdfContext.mode === "dashboard") {
+                    await exportDashboardAllParamsPDF(cfg);
+                } else if (pendingPdfContext.mode === "offline") {
+                    await exportOfflineAllParamsPDF(cfg);
+                } else {
+                    await exportComparisonAllParamsPDF(cfg);
+                }
+            } finally {
+                _uosPdfQualityMode = "auto";
+                _uosPdfAutoCompactActive = false;
             }
         }
 
@@ -2672,12 +3056,15 @@
                     const fixedCnt = sortedRows.filter(r => r._dmcFixed).length;
                     const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams, fixedCnt > 0);
 
-                    let yPos = doc.lastAutoTable ? doc.lastAutoTable.finalY + 9 : 25;
-                    if (yPos > 175) { doc.addPage(); yPos = 16; }
-
-                    doc.setFontSize(10);
-                    doc.setTextColor(30, 58, 138);
+                    // Always start each station's interval table cleanly at the top of a fresh page
+                    doc.addPage();
+                    let yPos = 15;
                     const prefix = sectionLabel ? `[${sectionLabel}] ` : "";
+                    recordPdfTocEntry(doc, `${prefix}Interval Log: ${stName} (${stId})`);
+
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(10.5);
+                    doc.setTextColor(30, 58, 138);
                     doc.text(`${prefix}Station Interval Log: ${stName} (${stId}) — ${sortedRows.length} Intervals (Sorted by ${sortLabel})`, 14, yPos);
                     if (fixedCnt > 0) {
                         yPos += 4;
@@ -2701,12 +3088,16 @@
                 const sortedAll = sortRecordsArray(records, cfg.sortField, cfg.sortOrder);
                 const fixedCnt = sortedAll.filter(r => r._dmcFixed).length;
                 const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams, fixedCnt > 0);
-                let yPos = doc.lastAutoTable ? doc.lastAutoTable.finalY + 9 : 25;
-                if (yPos > 175) { doc.addPage(); yPos = 16; }
 
-                doc.setFontSize(10);
-                doc.setTextColor(30, 58, 138);
+                // Always start the combined interval log cleanly at the top of a fresh page
+                doc.addPage();
+                let yPos = 15;
                 const prefix = sectionLabel ? `[${sectionLabel}] ` : "";
+                recordPdfTocEntry(doc, `${prefix}Combined Interval Log (${sortedAll.length} Intervals)`);
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(10.5);
+                doc.setTextColor(30, 58, 138);
                 doc.text(`${prefix}Combined Station Interval Log (${sortedAll.length} Intervals — Sorted by ${sortLabel})`, 14, yPos);
                 if (fixedCnt > 0) {
                     yPos += 4;
@@ -2789,8 +3180,9 @@
                 activeStations.forEach((st, idx) => {
                     const stRecords = globalDataset.filter(r => r.stationId === st.id);
                     if (stRecords.length === 0) return;
-                    let yPos = doc.lastAutoTable.finalY + 8;
-                    if (yPos > 170) { doc.addPage(); yPos = 16; }
+                    doc.addPage();
+                    let yPos = 15;
+                    recordPdfTocEntry(doc, `Station ${idx + 1} Summary: ${st.name} (${st.id})`);
 
                     doc.setFontSize(10);
                     doc.setTextColor(30, 58, 138);
@@ -2898,6 +3290,91 @@
         }
 
         // ============================================================================
+        // PDF DEPARTMENT LOGO LOADER (GITHUB PNG -> CIRCULAR BADGE, SVG FALLBACK)
+        // ============================================================================
+        let _uosPdfLogoCache = null;
+
+        async function getPdfLogoDataUrl() {
+            if (_uosPdfLogoCache) return _uosPdfLogoCache;
+
+            const drawCircularBadge = (imgOrNull) => {
+                const size = 240;
+                const c = document.createElement("canvas");
+                c.width = size; c.height = size;
+                const ctx = c.getContext("2d");
+
+                // White circle background
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, size / 2 - 6, 0, Math.PI * 2);
+                ctx.fillStyle = "#ffffff";
+                ctx.fill();
+                ctx.clip();
+
+                if (imgOrNull) {
+                    const pad = 12;
+                    const scale = Math.min((size - pad * 2) / imgOrNull.naturalWidth, (size - pad * 2) / imgOrNull.naturalHeight);
+                    const dw = imgOrNull.naturalWidth * scale;
+                    const dh = imgOrNull.naturalHeight * scale;
+                    ctx.drawImage(imgOrNull, (size - dw) / 2, (size - dh) / 2, dw, dh);
+                } else {
+                    // Clean fallback crest
+                    ctx.fillStyle = "#0f172a";
+                    ctx.fillRect(0, 0, size, size);
+                    ctx.fillStyle = "#3b82f6";
+                    ctx.beginPath(); ctx.moveTo(42, 156); ctx.lineTo(92, 84); ctx.lineTo(132, 138); ctx.lineTo(168, 96); ctx.lineTo(202, 156); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = "#fbbf24";
+                    ctx.beginPath(); ctx.arc(120, 72, 18, 0, Math.PI * 2); ctx.fill();
+                    ctx.font = "bold 24px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText("UOS • SCI", 120, 206);
+                }
+                ctx.restore();
+
+                // Gold ring border
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, size / 2 - 6, 0, Math.PI * 2);
+                ctx.strokeStyle = "#d97706";
+                ctx.lineWidth = 7;
+                ctx.stroke();
+
+                return c.toDataURL("image/png", 1.0);
+            };
+
+            // 1. Try existing loaded header <img>
+            const domImg = document.getElementById("deptLogoImg");
+            if (domImg && domImg.complete && domImg.naturalWidth > 0) {
+                try {
+                    _uosPdfLogoCache = drawCircularBadge(domImg);
+                    return _uosPdfLogoCache;
+                } catch (e) { /* CORS fallback below */ }
+            }
+
+            // 2. Try loading relative path or GitHub raw URL with anonymous CORS
+            const urls = [
+                "NEW%20DEPT%20LOGO%20soft%20copy2.png",
+                "https://hawberata.github.io/uos-meteo-center/NEW%20DEPT%20LOGO%20soft%20copy2.png"
+            ];
+            for (const url of urls) {
+                try {
+                    const img = await new Promise((resolve, reject) => {
+                        const im = new Image();
+                        im.crossOrigin = "anonymous";
+                        im.onload = () => resolve(im);
+                        im.onerror = () => reject(new Error("load failed"));
+                        im.src = url;
+                    });
+                    _uosPdfLogoCache = drawCircularBadge(img);
+                    return _uosPdfLogoCache;
+                } catch (e) {}
+            }
+
+            // 3. Offline fallback emblem
+            _uosPdfLogoCache = drawCircularBadge(null);
+            return _uosPdfLogoCache;
+        }
+
+        // ============================================================================
         // PDF TABLE OF CONTENTS (PAGE 1) & PAGE NUMBERING HELPERS
         // ============================================================================
         function initPdfToc(doc, reportTitle, subtitle) {
@@ -2918,29 +3395,51 @@
             doc._uosToc.entries.push({ title, page });
         }
 
-        function finalizePdfTocAndPageNumbers(doc) {
+        async function finalizePdfTocAndPageNumbers(doc) {
             if (!doc) return;
             const totalPages = doc.internal.getNumberOfPages();
             const pageW = doc.internal.pageSize.getWidth();
             const pageH = doc.internal.pageSize.getHeight();
+            const logoUrl = await getPdfLogoDataUrl();
 
             if (doc._uosToc) {
+                const entries = doc._uosToc.entries.length ? doc._uosToc.entries : [{ title: "Report Content", page: 2 }];
+                const rowsPerFirstPage = 16;
+                const rowsPerNextPage = 22;
+                const totalTocPages = entries.length <= rowsPerFirstPage
+                    ? 1
+                    : 1 + Math.ceil((entries.length - rowsPerFirstPage) / rowsPerNextPage);
+                const extraTocPages = totalTocPages - 1;
+
+                // Insert dedicated continuation pages right after Page 1 so TOC NEVER covers Page 2 graphs
+                if (extraTocPages > 0) {
+                    for (let k = 0; k < extraTocPages; k++) {
+                        doc.insertPage(2);
+                    }
+                    entries.forEach(e => { e.page += extraTocPages; });
+                }
+
+                // Render TOC Page 1 (with Banner & Department Logo)
                 doc.setPage(1);
                 doc.setFillColor(30, 58, 138);
                 doc.rect(0, 0, pageW, 28, "F");
+                const textX = logoUrl ? 38 : 14;
+                if (logoUrl) {
+                    doc.addImage(logoUrl, "PNG", 12, 3.5, 21, 21);
+                }
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(16);
                 doc.setTextColor(255, 255, 255);
-                doc.text("Meteorological Center — University of Sulaimani", 14, 13);
+                doc.text("Meteorological Center — University of Sulaimani", textX, 13);
                 doc.setFont("helvetica", "normal");
                 doc.setFontSize(9.5);
                 doc.setTextColor(219, 234, 254);
-                doc.text("Department of Earth Sciences & Petroleum • College of Science • Developed by Hawber Ata", 14, 21.5);
+                doc.text("Department of Earth Sciences & Petroleum • College of Science • Developed by Hawber Ata", textX, 21.5);
 
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(14);
                 doc.setTextColor(15, 23, 42);
-                doc.text("Table of Contents", 14, 41);
+                doc.text(totalTocPages > 1 ? `Table of Contents (Page 1 of ${totalTocPages})` : "Table of Contents", 14, 41);
 
                 doc.setFont("helvetica", "normal");
                 doc.setFontSize(9);
@@ -2951,30 +3450,53 @@
                     doc.text(doc._uosToc.subtitle, 14, 53.5);
                 }
 
-                const tocRows = doc._uosToc.entries.map((e, idx) => [
-                    String(idx + 1),
+                const makeRows = (slice, offset) => slice.map((e, i) => [
+                    String(offset + i + 1),
                     e.title,
                     `Page ${e.page}`
                 ]);
 
-                doc.autoTable({
-                    startY: 60,
+                const tocTableOpts = {
                     head: [["#", "Report Section / Content", "Page"]],
-                    body: tocRows.length ? tocRows : [["1", "Report Content", "Page 2"]],
                     theme: "striped",
-                    styles: { fontSize: 9.5, cellPadding: 2.8, textColor: [15, 23, 42] },
+                    styles: { fontSize: 8.5, cellPadding: 2.0, textColor: [15, 23, 42] },
                     headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: "bold" },
                     columnStyles: {
                         0: { cellWidth: 14, halign: "center", fontStyle: "bold" },
                         1: { cellWidth: "auto" },
                         2: { cellWidth: 28, halign: "right", fontStyle: "bold", textColor: [30, 58, 138] }
                     },
-                    margin: { left: 14, right: 14 }
+                    margin: { left: 14, right: 14, bottom: 14 },
+                    pageBreak: "avoid"
+                };
+
+                doc.autoTable({
+                    ...tocTableOpts,
+                    startY: 59,
+                    body: makeRows(entries.slice(0, rowsPerFirstPage), 0)
                 });
+
+                // Render any continuation TOC pages cleanly on Pages 2..totalTocPages
+                for (let tp = 2; tp <= totalTocPages; tp++) {
+                    doc.setPage(tp);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(12);
+                    doc.setTextColor(30, 58, 138);
+                    doc.text(`Table of Contents (Continued — Page ${tp} of ${totalTocPages})`, 14, 14);
+                    const startIdx = rowsPerFirstPage + (tp - 2) * rowsPerNextPage;
+                    const chunk = entries.slice(startIdx, startIdx + rowsPerNextPage);
+                    doc.autoTable({
+                        ...tocTableOpts,
+                        startY: 19,
+                        body: makeRows(chunk, startIdx)
+                    });
+                }
             }
 
+            // Recompute final page count after any inserted TOC continuation pages
+            const finalTotalPages = doc.internal.getNumberOfPages();
             // Stamp Page X of Y footer on EVERY page
-            for (let p = 1; p <= totalPages; p++) {
+            for (let p = 1; p <= finalTotalPages; p++) {
                 doc.setPage(p);
                 doc.setDrawColor(203, 213, 225);
                 doc.setLineWidth(0.25);
@@ -2985,7 +3507,7 @@
                 doc.text("Meteorological Center — University of Sulaimani  |  © Hawber Ata", 12, pageH - 5.5);
                 doc.setFont("helvetica", "bold");
                 doc.setTextColor(30, 58, 138);
-                doc.text(`Page ${p} of ${totalPages}`, pageW - 12, pageH - 5.5, { align: "right" });
+                doc.text(`Page ${p} of ${finalTotalPages}`, pageW - 12, pageH - 5.5, { align: "right" });
             }
         }
 
@@ -3011,16 +3533,26 @@
             ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
             ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
             const maxHdrPx = tempCanvas.width - 40;
+            const singleLogoUrl = await getPdfLogoDataUrl();
+            let singleTextX = 20;
+            if (singleLogoUrl) {
+                try {
+                    const lImg = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = singleLogoUrl; });
+                    ctx.drawImage(lImg, 16, 10, 46, 46);
+                    singleTextX = 72;
+                } catch (e) {}
+            }
             ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
             ctx.font = "bold 16px Inter, sans-serif";
-            ctx.fillText("Meteorological Center — University of Sulaimani", 20, 28, maxHdrPx);
+            ctx.fillText("Meteorological Center — University of Sulaimani", singleTextX, 28, maxHdrPx - (singleTextX - 20));
             ctx.fillStyle = isDark ? "#94a3b8" : "#475569";
             ctx.font = "12px Inter, sans-serif";
-            ctx.fillText(`Station: ${stName} | Range: ${startD} to ${endD} | Interval: ${currentInterval.toUpperCase()} | Developed by Hawber Ata`, 20, 48, maxHdrPx);
+            ctx.fillText(`Station: ${stName} | Range: ${startD} to ${endD} | Interval: ${currentInterval.toUpperCase()} | Developed by Hawber Ata`, singleTextX, 48, maxHdrPx - (singleTextX - 20));
             ctx.drawImage(srcCanvas, 20, headerHeight);
 
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+            await getPdfLogoDataUrl();
             initPdfToc(doc, `${filePrefix.replace(/_/g, " ")}`, `Station: ${stName} | Range: ${startD} to ${endD}`);
             recordPdfTocEntry(doc, `Primary Chart & Summary (${filePrefix.replace(/_/g, " ")})`);
             const pageW = doc.internal.pageSize.getWidth();
@@ -3096,12 +3628,26 @@
             }
 
             const fnamePrefix = mode === "offline" ? "offline" : activeSource;
-            finalizePdfTocAndPageNumbers(doc);
-            doc.save(`UOS_${filePrefix}_${startD || "export"}_${endD || "data"}.pdf`);
+            await finalizePdfTocAndPageNumbers(doc);
+            doc.save(`UOS_${getPdfStationFilenameTag(mode)}_${filePrefix}_${startD || "export"}_${endD || "data"}.pdf`);
             showToast("Full PDF report exported!", "success");
         }
 
+        let _uosPdfQualityMode = "auto"; // "auto" | "full" | "ultra" | "compact"
+        let _uosPdfAutoCompactActive = false;
+
+        function getActivePdfRenderSpec() {
+            const mode = _uosPdfQualityMode || "auto";
+            if (mode === "ultra")   return { dpr: 3.0,  mime: "image/png",  quality: 1.0,  compression: "NONE" };
+            if (mode === "full")    return { dpr: 2.5,  mime: "image/png",  quality: 1.0,  compression: "FAST" };
+            if (mode === "compact") return { dpr: 1.25, mime: "image/jpeg", quality: 0.82, compression: "FAST" };
+            // "auto" mode
+            if (_uosPdfAutoCompactActive) return { dpr: 1.35, mime: "image/jpeg", quality: 0.84, compression: "FAST" };
+            return { dpr: 2.0, mime: "image/jpeg", quality: 0.92, compression: "FAST" };
+        }
+
         async function createOffscreenChartDataUrl(type, data, options, width = 820, height = 430) {
+            const spec = getActivePdfRenderSpec();
             const canvas = document.createElement("canvas");
             canvas.width = width;
             canvas.height = height;
@@ -3117,26 +3663,45 @@
             const ch = new Chart(canvas.getContext("2d"), {
                 type,
                 data,
-                options: { ...options, responsive: false, animation: false, devicePixelRatio: 2 },
+                options: { ...options, responsive: false, animation: false, devicePixelRatio: spec.dpr },
                 plugins: [bgPlugin]
             });
             ch.update();
-            const url = canvas.toDataURL("image/png", 1.0);
+            const url = spec.mime === "image/png"
+                ? canvas.toDataURL("image/png", 1.0)
+                : canvas.toDataURL("image/jpeg", spec.quality);
             ch.destroy();
             return url;
         }
 
-        async function exportDashboardAllParamsPDF(cfg) {
+        function savePdfBlobSafely(doc, filename) {
+            const blob = doc.output("blob");
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 4000);
+        }
+
+        async function exportDashboardAllParamsPDF(cfg, batchCtx = null) {
             const badge = document.getElementById("statusBadge");
             const oldHtml = badge.innerHTML;
             badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Building PDF...`;
 
             try {
                 const { jsPDF } = window.jspdf;
-                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+                const isShared = !!(batchCtx && batchCtx.sharedDoc);
+                const doc = isShared ? batchCtx.sharedDoc : new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
                 const activeStations = getSelectedStations(), isMulti = activeStations.length > 1;
-                const stName = document.getElementById("meta-name")?.textContent || "Sulaimani Network";
-                const startD = document.getElementById("startDate")?.value || "", endD = document.getElementById("endDate")?.value || "";
+                const stName = batchCtx?.stationLabel || document.getElementById("meta-name")?.textContent || "Sulaimani Network";
+                const startD = batchCtx?.periodStart || document.getElementById("startDate")?.value || "";
+                const endD = batchCtx?.periodEnd || document.getElementById("endDate")?.value || "";
+                const periodPrefix = batchCtx?.periodLabel ? `[${batchCtx.periodLabel}] ` : "";
                 const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud v3" : "Weather Underground";
                 const gridParams = cfg.graphParams;
 
@@ -3147,8 +3712,14 @@
                     return { max: max.toFixed(1), min: min.toFixed(1), avg: (sum / vals.length).toFixed(1), sum: sum.toFixed(2) };
                 };
 
-                initPdfToc(doc, `Multi-Parameter Meteorological Report (${gridParams.length} Parameters)`, `Station: ${stName} | Period: ${startD} to ${endD} | Interval: ${currentInterval.toUpperCase()}`);
-                recordPdfTocEntry(doc, `Meteorological Parameter Graphs (${cfg.gridLayout === "2perpage" ? "2 Graphs/Page" : "3×3 Grid"})`);
+                await getPdfLogoDataUrl();
+                if (!isShared) {
+                    initPdfToc(doc, `${periodPrefix}Multi-Parameter Meteorological Report (${gridParams.length} Parameters)`, `Station: ${stName} | Period: ${startD} to ${endD} | Interval: ${currentInterval.toUpperCase()}`);
+                } else if (!batchCtx.isFirstBucket) {
+                    doc.addPage();
+                }
+                const firstGridPageNum = doc.internal.getCurrentPageInfo().pageNumber;
+                recordPdfTocEntry(doc, `${periodPrefix}Meteorological Parameter Graphs (${cfg.gridLayout === "2perpage" ? "2 Graphs/Page" : "3×3 Grid"})`);
                 const isTwoPerPage = cfg.gridLayout === "2perpage";
                 const perPage = isTwoPerPage ? 2 : 9;
                 for (let i = 0; i < gridParams.length; i++) {
@@ -3238,34 +3809,197 @@
                     const x = 12 + col * (cellW + 3), y = 24.5 + row * (cellH + (isTwoPerPage ? 4 : 2.5));
                     doc.setDrawColor(203, 213, 225);
                     doc.rect(x, y, cellW, cellH);
-                    doc.addImage(imgUrl, "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+                    doc.addImage(imgUrl, imgUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1, undefined, "FAST");
                 }
 
                 const dashMapStns = getPdfMapStationsForMode("dashboard");
                 if (cfg.includeMap && (cfg.mapPlacement === "corner" || cfg.mapPlacement === "both") && dashMapStns.length > 0) {
-                    doc.setPage(2);
+                    doc.setPage(firstGridPageNum);
                     await drawCornerMapInsetOnPdf(doc, dashMapStns, cfg.mapStyle, 223, 3.5, 62, 19, true);
                     doc.setPage(doc.internal.getNumberOfPages());
                 }
-                if (cfg.includeMap && (cfg.mapPlacement === "page" || cfg.mapPlacement === "both") && dashMapStns.length > 0) {
+                if (cfg.includeMap && (cfg.mapPlacement === "page" || cfg.mapPlacement === "both") && dashMapStns.length > 0 && (!isShared || batchCtx.isFirstBucket)) {
                     await appendMapPageToPdf(doc, dashMapStns, cfg.mapStyle, `${startD} to ${endD}`);
-                    recordPdfTocEntry(doc, "Station Network Map & Geographic Coordinates");
+                    recordPdfTocEntry(doc, `${periodPrefix}Station Network Map & Geographic Coordinates`);
                 }
                 doc.addPage();
-                recordPdfTocEntry(doc, "Executive Parameter Summary Tables");
+                recordPdfTocEntry(doc, `${periodPrefix}Executive Parameter Summary Tables`);
                 appendDashboardStationSummaryTables(doc, 15, cfg);
-                if (cfg.includeScientific) await appendScientificPageToPdf(doc, "dashboard", `${startD} to ${endD}`, cfg.sciTabs);
+                if (cfg.includeScientific) await appendScientificPageToPdf(doc, "dashboard", `${periodPrefix}${startD} to ${endD}`, cfg.sciTabs);
                 if (cfg.includeIntervalLog) {
-                    doc.addPage();
-                    recordPdfTocEntry(doc, "Complete Interval Telemetry Log");
-                    appendIntervalTablesToPdf(doc, globalDataset, cfg);
+                    appendIntervalTablesToPdf(doc, globalDataset, cfg, batchCtx?.periodLabel || "");
                 }
-                finalizePdfTocAndPageNumbers(doc);
-                doc.save(`UOS_Weather_Report_${startD}_${endD}.pdf`);
-                showToast("Full 3×3 Multi-Parameter PDF exported!", "success");
+                if (!isShared) {
+                    await finalizePdfTocAndPageNumbers(doc);
+                    const stTag = getPdfStationFilenameTag("dashboard", batchCtx);
+                    const fileTag = batchCtx?.periodKey ? batchCtx.periodKey : `${startD}_${endD}`;
+                    savePdfBlobSafely(doc, `UOS_${stTag}_${fileTag}.pdf`);
+                    if (!batchCtx) showToast("Full Multi-Parameter PDF exported!", "success");
+                }
             } finally {
                 badge.innerHTML = oldHtml;
             }
+        }
+
+        function renderComparisonSummaryCardsToDataUrl() {
+            if (!compResults || !compResults.length) return null;
+            const n = compResults.length;
+            const pad = 18, gap = 18, cardW = n === 2 ? 560 : 374, cardH = 225;
+            const totalW = pad * 2 + n * cardW + (n - 1) * gap;
+            const totalH = pad * 2 + cardH;
+
+            const c = document.createElement("canvas");
+            c.width = totalW * 2;
+            c.height = totalH * 2;
+            const ctx = c.getContext("2d");
+            ctx.scale(2, 2);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, totalW, totalH);
+
+            const p1 = compResults[0];
+            compResults.forEach((p, idx) => {
+                const s = p.stats || {};
+                const x = pad + idx * (cardW + gap);
+                const y = pad;
+
+                // Card background & colored border
+                ctx.fillStyle = "#f8fafc";
+                ctx.strokeStyle = p.color || "#2563eb";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(x, y, cardW, cardH, 12);
+                else ctx.rect(x, y, cardW, cardH);
+                ctx.fill();
+                ctx.stroke();
+
+                // Top pill badge (SERIES 1 / 2 / 3)
+                ctx.fillStyle = (p.color || "#2563eb") + "22";
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(x + 14, y + 12, 68, 18, 5);
+                else ctx.rect(x + 14, y + 12, 68, 18);
+                ctx.fill();
+
+                ctx.fillStyle = p.color || "#2563eb";
+                ctx.font = "bold 10px Inter, sans-serif";
+                ctx.fillText(`SERIES ${idx + 1}`, x + 22, y + 24.5);
+
+                // Year / Series Title & Date range
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "bold 18px Inter, sans-serif";
+                ctx.fillText(String(p.label || `Series ${idx + 1}`), x + 14, y + 50, cardW - 28);
+
+                ctx.fillStyle = "#64748b";
+                ctx.font = "600 10.5px Inter, sans-serif";
+                ctx.fillText(`${p.start}  →  ${p.end}`, x + 14, y + 66, cardW - 28);
+
+                // Divider
+                ctx.strokeStyle = "#e2e8f0";
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(x + 14, y + 76); ctx.lineTo(x + cardW - 14, y + 76); ctx.stroke();
+
+                const col1X = x + 14, col2X = x + Math.round(cardW * 0.52);
+
+                // Row 1: Avg Temp & Total Precip
+                ctx.fillStyle = "#64748b"; ctx.font = "600 10px Inter, sans-serif";
+                ctx.fillText("Avg Temp", col1X, y + 92);
+                ctx.fillText("Total Precip", col2X, y + 92);
+
+                ctx.fillStyle = "#0f172a"; ctx.font = "bold 14px Inter, sans-serif";
+                ctx.fillText(`${s.tempAvg ?? "--"} °C`, col1X, y + 109);
+                ctx.fillStyle = "#2563eb";
+                ctx.fillText(`${s.precipTotal ?? "--"} mm`, col2X, y + 109);
+
+                ctx.fillStyle = "#e11d48"; ctx.font = "600 10px Inter, sans-serif";
+                ctx.fillText(`H: ${s.tempMax ?? "--"}°  L: ${s.tempMin ?? "--"}°`, col1X, y + 123);
+                ctx.fillStyle = "#64748b";
+                ctx.fillText(`Max: ${s.precipRateMax ?? "--"} mm/h`, col2X, y + 123);
+
+                // Row 2: Humidity/Dew & Wind/Gust
+                ctx.fillStyle = "#64748b"; ctx.font = "600 10px Inter, sans-serif";
+                ctx.fillText("Humidity / Dew", col1X, y + 147);
+                ctx.fillText("Wind / Gust", col2X, y + 147);
+
+                ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px Inter, sans-serif";
+                ctx.fillText(`${s.humAvg ?? "--"}% / ${s.dewAvg ?? "--"}°`, col1X, y + 164);
+                ctx.fillText(`${s.windAvg ?? "--"} / ${s.windMaxGust ?? "--"} km/h`, col2X, y + 164);
+
+                // Bottom Delta footer (for Series 2 & 3 vs Series 1)
+                if (idx > 0 && p1 && p1.stats) {
+                    ctx.strokeStyle = "#e2e8f0";
+                    ctx.beginPath(); ctx.moveTo(x + 14, y + 184); ctx.lineTo(x + cardW - 14, y + 184); ctx.stroke();
+                    const tDiff = (p1.stats.tempAvg !== null && s.tempAvg !== null) ? (p1.stats.tempAvg - s.tempAvg).toFixed(1) : "--";
+                    const pDiff = (p1.stats.precipTotal !== null && s.precipTotal !== null) ? (p1.stats.precipTotal - s.precipTotal).toFixed(1) : "--";
+                    ctx.fillStyle = "#475569"; ctx.font = "bold 10px Inter, sans-serif";
+                    ctx.fillText(`vs ${p1.label}  Temp Δ: ${tDiff !== "--" && Number(tDiff) >= 0 ? "+" : ""}${tDiff}°C`, col1X, y + 203, cardW * 0.55);
+                    ctx.fillStyle = "#0284c7";
+                    ctx.fillText(`Precip Δ: ${pDiff !== "--" && Number(pDiff) >= 0 ? "+" : ""}${pDiff} mm`, col2X, y + 203, cardW * 0.44);
+                }
+            });
+
+            return c.toDataURL("image/png", 1.0);
+        }
+
+        function exportComparisonCardsPNG() {
+            const url = renderComparisonSummaryCardsToDataUrl();
+            if (!url) { showToast("Run a comparison first before exporting cards.", "warn"); return; }
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `UOS_Comparison_Summary_Cards_${toLocalYMD(new Date())}.png`;
+            a.click();
+        }
+
+        async function buildComparisonAnomalyPdfData() {
+            if (!compResults || compResults.length < 2) return null;
+            const param = document.getElementById("compAnomalyParam")?.value || "temp";
+            const mode = document.getElementById("compAnomalyMode")?.value || "delta";
+            const meta = PARAM_META[param] || { label: param, unit: "" };
+            const isRain = (param === "precipTotal");
+            const target = compResults[0];
+            const baselines = compResults.slice(1);
+            const baseLabel = baselines.length > 1 ? `Historical Mean (${baselines.map(b => b.label).join(" & ")})` : baselines[0].label;
+
+            const maxLen = Math.max(target.stats.series.length, ...baselines.map(b => b.stats.series.length), 0);
+            const rows = [];
+            for (let i = 0; i < maxLen; i++) {
+                const tItem = target.stats.series[i];
+                const bVals = baselines.map(b => b.stats.series[i]?.[param]).filter(v => v !== null && v !== undefined && !isNaN(v));
+                const tVal = (tItem && tItem[param] !== null && tItem[param] !== undefined && !isNaN(tItem[param])) ? Number(tItem[param]) : null;
+                const bMean = bVals.length ? (bVals.reduce((a, b) => a + b, 0) / bVals.length) : null;
+                const label = tItem ? (tItem.timeLocal.length === 7 ? tItem.timeLocal.slice(5) : tItem.timeLocal.slice(5)) : `#${i + 1}`;
+                const delta = (tVal !== null && bMean !== null) ? Number((tVal - bMean).toFixed(2)) : null;
+                const pct = (tVal !== null && bMean !== null && Math.abs(bMean) > 0.01) ? Number((((tVal - bMean) / Math.abs(bMean)) * 100).toFixed(1)) : null;
+                rows.push({ label, tVal, bMean: bMean !== null ? Number(bMean.toFixed(2)) : null, delta, pct });
+            }
+
+            const deltas = rows.map(r => r.delta).filter(v => v !== null);
+            const meanD = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : 0;
+            const stdD = deltas.length > 1 ? Math.sqrt(deltas.reduce((a, b) => a + Math.pow(b - meanD, 2), 0) / deltas.length) : 0;
+            rows.forEach(r => { r.z = (r.delta !== null && stdD > 0.001) ? Number(((r.delta - meanD) / stdD).toFixed(2)) : 0; });
+
+            const chartVals = rows.map(r => mode === "pct" ? r.pct : mode === "zscore" ? r.z : r.delta);
+            const barColors = chartVals.map(v => {
+                if (v === null) return "rgba(148,163,184,0.3)";
+                if (isRain) return v >= 0 ? "rgba(37, 99, 235, 0.82)" : "rgba(217, 119, 6, 0.82)";
+                return v >= 0 ? "rgba(239, 68, 68, 0.82)" : "rgba(6, 182, 212, 0.82)";
+            });
+
+            const yLabel = mode === "pct" ? "% Departure" : mode === "zscore" ? "Z-Score (σ)" : `Δ ${meta.label} (${meta.unit})`;
+            const imgUrl = await createOffscreenChartDataUrl("bar", {
+                labels: rows.map(r => r.label),
+                datasets: [{ label: `${target.label} vs ${baseLabel} (${yLabel})`, data: chartVals, backgroundColor: barColors, borderRadius: 4 }]
+            }, {
+                plugins: {
+                    title: { display: true, text: `Page 4 — Historical Anomaly: ${meta.label} (${target.label} vs ${baseLabel})`, color: "#0f172a", font: { size: 13, weight: "bold" } },
+                    legend: { labels: { color: "#334155", font: { size: 9.5, weight: "bold" } } }
+                },
+                scales: {
+                    x: { ticks: { color: "#475569", font: { size: 8.5 } }, grid: { color: "rgba(15,23,42,0.07)" } },
+                    y: { title: { display: true, text: yLabel, color: "#334155", font: { size: 9.5, weight: "bold" } }, ticks: { color: "#475569", font: { size: 9 } }, grid: { color: "rgba(15,23,42,0.07)" } }
+                }
+            }, 960, 420);
+
+            return { imgUrl, rows, meta, targetLabel: target.label, baseLabel };
         }
 
         async function exportComparisonAllParamsPDF(cfg) {
@@ -3275,7 +4009,7 @@
 
             try {
                 const { jsPDF } = window.jspdf;
-                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
                 const srcLabel = activeSource === "ecowitt" ? "Ecowitt Cloud v3" : "Weather Underground";
                 const gridParams = cfg.graphParams;
                 const maxLen = Math.max(...compResults.map(r => r.stats.series.length), 1);
@@ -3288,6 +4022,7 @@
                     return item.timeLocal.slice(5);
                 });
 
+                await getPdfLogoDataUrl();
                 initPdfToc(doc, `Multi-Period Comparison Report (${gridParams.length} Parameters)`, `Periods: ${compResults.map(p => `${p.label} (${p.start}→${p.end})`).join(" vs ")}`);
                 recordPdfTocEntry(doc, `Comparison Parameter Graphs (${cfg.gridLayout === "2perpage" ? "2 Graphs/Page" : "3×3 Grid"})`);
                 const isTwoPerPage = cfg.gridLayout === "2perpage";
@@ -3335,13 +4070,57 @@
                     const x = 12 + col * (cellW + 3), y = 24.5 + row * (cellH + (isTwoPerPage ? 4 : 2.5));
                     doc.setDrawColor(203, 213, 225);
                     doc.rect(x, y, cellW, cellH);
-                    doc.addImage(imgUrl, "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+                    doc.addImage(imgUrl, imgUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1, undefined, "FAST");
                 }
 
+                // ---- PAGE 2: MULTI-PARAMETER BAR COMPARISON (LEFT & RIGHT CHARTS) ----
+                const barLeftUrl = await createOffscreenChartDataUrl("bar", {
+                    labels: ["Temp Avg", "Temp Max", "Temp Min", "Dew Point", "Wind Avg", "Max Gust"],
+                    datasets: compResults.map(p => ({ label: p.label, data: [p.stats.tempAvg, p.stats.tempMax, p.stats.tempMin, p.stats.dewAvg, p.stats.windAvg, p.stats.windMaxGust], backgroundColor: p.color + "CC", borderRadius: 5 }))
+                }, {
+                    plugins: {
+                        title: { display: true, text: "Thermal & Wind Extremes (°C / km/h)", color: "#0f172a", font: { size: 13, weight: "bold" } },
+                        legend: { labels: { color: "#334155", font: { size: 10, weight: "bold" } } }
+                    },
+                    scales: { x: { ticks: { color: "#475569", font: { size: 9.5 } } }, y: { ticks: { color: "#475569", font: { size: 9.5 } } } }
+                }, 820, 480);
+
+                const barRightUrl = await createOffscreenChartDataUrl("bar", {
+                    labels: ["Total Precip", "Max Rate", "Hum Avg", "Hum Max", "Max UV"],
+                    datasets: compResults.map(p => ({ label: p.label, data: [p.stats.precipTotal, p.stats.precipRateMax, p.stats.humAvg, p.stats.humMax, p.stats.uvMax], backgroundColor: p.color + "CC", borderRadius: 5 }))
+                }, {
+                    plugins: {
+                        title: { display: true, text: "Hydrology, Humidity & UV Metrics", color: "#0f172a", font: { size: 13, weight: "bold" } },
+                        legend: { labels: { color: "#334155", font: { size: 10, weight: "bold" } } }
+                    },
+                    scales: { x: { ticks: { color: "#475569", font: { size: 9.5 } } }, y: { ticks: { color: "#475569", font: { size: 9.5 } } } }
+                }, 820, 480);
+
                 doc.addPage();
-                recordPdfTocEntry(doc, "Multi-Period Parameter Comparison Matrix & Deltas");
-                doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(30, 58, 138);
-                doc.text("1. Multi-Period Parameter Comparison Matrix & Deltas", 14, 15);
+                recordPdfTocEntry(doc, "Page 2 — Multi-Parameter Bar Comparison");
+                doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                doc.text("Page 2 — Multi-Parameter Bar Comparison", 14, 14);
+                doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(71, 85, 105);
+                doc.text(`Meteorological Center — University of Sulaimani | ${compResults.map(p => p.label).join(" vs ")} | © Hawber Ata`, 14, 19.5);
+                doc.setDrawColor(203, 213, 225);
+                doc.rect(14, 24, 132, 118);
+                doc.addImage(barLeftUrl, (barLeftUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 14.6, 24.6, 130.8, 116.8);
+                doc.rect(151, 24, 132, 118);
+                doc.addImage(barRightUrl, (barRightUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 151.6, 24.6, 130.8, 116.8);
+
+                // ---- PAGE 3: SERIES SUMMARY CARDS HEADER DISPLAY + PARAMETER MATRIX & DELTAS ----
+                doc.addPage();
+                recordPdfTocEntry(doc, "Page 3 — Series Summary Cards & Complete Parameter Matrix");
+                doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                doc.text("Page 3 — Series Summary Overview & Complete Parameter Matrix", 14, 14);
+
+                let matrixStartY = 20;
+                const cardsImgUrl = renderComparisonSummaryCardsToDataUrl();
+                if (cardsImgUrl) {
+                    doc.addImage(cardsImgUrl, "PNG", 14, 17, 269, 54);
+                    matrixStartY = 75;
+                }
+
                 const isThree = compResults.length === 3;
                 const head = [[
                     "Meteorological Parameter",
@@ -3361,14 +4140,45 @@
                 });
 
                 doc.autoTable({
-                    startY: 19,
+                    startY: matrixStartY,
                     head,
                     body,
                     theme: 'grid',
-                    styles: { fontSize: 8.5, cellPadding: 2.2 },
+                    styles: { fontSize: 8, cellPadding: 1.9 },
                     headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' },
                     margin: { left: 14, right: 14 }
                 });
+
+                // ---- PAGE 4: HISTORICAL ANOMALY ANALYSIS ----
+                const anomData = await buildComparisonAnomalyPdfData();
+                if (anomData && anomData.imgUrl) {
+                    doc.addPage();
+                    recordPdfTocEntry(doc, `Page 4 — Historical Anomaly Analysis (${anomData.meta.label})`);
+                    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 138);
+                    doc.text(`Page 4 — Historical Anomaly Analysis (${anomData.meta.label})`, 14, 14);
+                    doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(71, 85, 105);
+                    doc.text(`Target: ${anomData.targetLabel} vs. Baseline: ${anomData.baseLabel} | © Hawber Ata`, 14, 19.5);
+                    doc.setDrawColor(203, 213, 225);
+                    doc.rect(14, 23, 269, 96);
+                    doc.addImage(anomData.imgUrl, (anomData.imgUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 14.6, 23.6, 267.8, 94.8);
+
+                    doc.autoTable({
+                        startY: 123,
+                        head: [["Interval", `Target (${anomData.targetLabel})`, `Baseline (${anomData.baseLabel})`, "Anomaly (Δ)", "% Departure", "Z-Score (σ)"]],
+                        body: anomData.rows.map(r => [
+                            r.label,
+                            r.tVal !== null ? `${r.tVal} ${anomData.meta.unit}` : "--",
+                            r.bMean !== null ? `${r.bMean} ${anomData.meta.unit}` : "--",
+                            r.delta !== null ? `${r.delta >= 0 ? "+" : ""}${r.delta} ${anomData.meta.unit}` : "--",
+                            r.pct !== null ? `${r.pct >= 0 ? "+" : ""}${r.pct}%` : "--",
+                            `${r.z >= 0 ? "+" : ""}${r.z}σ`
+                        ]),
+                        theme: "striped",
+                        styles: { fontSize: 7.4, cellPadding: 1.5 },
+                        headStyles: { fillColor: [225, 29, 72], textColor: 255, fontStyle: "bold" },
+                        margin: { left: 14, right: 14 }
+                    });
+                }
 
                 const compMapStns = getPdfMapStationsForMode("compare");
                 if (cfg.includeMap && (cfg.mapPlacement === "corner" || cfg.mapPlacement === "both") && compMapStns.length > 0) {
@@ -3381,13 +4191,11 @@
                     recordPdfTocEntry(doc, "Station Network Map & Geographic Coordinates");
                 }
                 if (cfg.includeIntervalLog) {
-                    doc.addPage();
-                    recordPdfTocEntry(doc, "Complete Period Interval Logs");
                     compResults.forEach(p => appendIntervalTablesToPdf(doc, p.stats.rawRecords || p.stats.series, cfg, p.label));
                 }
 
-                finalizePdfTocAndPageNumbers(doc);
-                doc.save("UOS_Comparison_Report.pdf");
+                await finalizePdfTocAndPageNumbers(doc);
+                savePdfBlobSafely(doc, `UOS_${getPdfStationFilenameTag("compare")}_Comparison_Report.pdf`);
                 showToast("Full Comparison 3×3 PDF exported!", "success");
             } finally {
                 badge.innerHTML = oldHtml;
@@ -6707,8 +7515,9 @@
                 activeDatasets.forEach((ds, idx) => {
                     const stRecords = combinedRecords.filter(r => r.stationId === ds.id);
                     if (!stRecords.length) return;
-                    let yPos = doc.lastAutoTable.finalY + 8;
-                    if (yPos > 170) { doc.addPage(); yPos = 16; }
+                    doc.addPage();
+                    let yPos = 15;
+                    recordPdfTocEntry(doc, `Station ${idx + 1} Summary: ${ds.label}`);
 
                     doc.setFontSize(10);
                     doc.setTextColor(30, 58, 138);
@@ -6727,7 +7536,7 @@
             }
         }
 
-        async function exportOfflineAllParamsPDF(cfg) {
+        async function exportOfflineAllParamsPDF(cfg, batchCtx = null) {
             const active = offlineDatasets.filter(d => d.active);
             const combined = offlineGetCombinedRecords();
             if (!active.length || !combined.length) { showToast("Load offline data first.", "warn"); return; }
@@ -6738,7 +7547,9 @@
 
             try {
                 const { jsPDF } = window.jspdf;
-                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+                const isShared = !!(batchCtx && batchCtx.sharedDoc);
+                const doc = isShared ? batchCtx.sharedDoc : new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+                const periodPrefix = batchCtx?.periodLabel ? `[${batchCtx.periodLabel}] ` : "";
                 const alignMode = document.getElementById("offlineAlignMode")?.value || "calendar";
                 const resampleMode = document.getElementById("offlineResampleInterval")?.value || "raw";
                 const stNames = active.map(d => d.label).join(", ");
@@ -6759,8 +7570,14 @@
                     return labels.map((_, i) => rows[i] ? rows[i][key] : null);
                 };
 
-                initPdfToc(doc, `Offline Multi-Parameter Report (${gridParams.length} Parameters)`, `Stations: ${stNames} | Align: ${alignMode.toUpperCase()} | Resample: ${resampleMode.toUpperCase()}`);
-                recordPdfTocEntry(doc, `Meteorological Parameter Graphs (${cfg.gridLayout === "2perpage" ? "2 Graphs/Page" : "3×3 Grid"})`);
+                await getPdfLogoDataUrl();
+                if (!isShared) {
+                    initPdfToc(doc, `${periodPrefix}Offline Multi-Parameter Report (${gridParams.length} Parameters)`, `Stations: ${stNames} | Align: ${alignMode.toUpperCase()} | Resample: ${resampleMode.toUpperCase()}`);
+                } else if (!batchCtx.isFirstBucket) {
+                    doc.addPage();
+                }
+                const firstGridPageNum = doc.internal.getCurrentPageInfo().pageNumber;
+                recordPdfTocEntry(doc, `${periodPrefix}Meteorological Parameter Graphs (${cfg.gridLayout === "2perpage" ? "2 Graphs/Page" : "3×3 Grid"})`);
                 const isTwoPerPage = cfg.gridLayout === "2perpage";
                 const perPage = isTwoPerPage ? 2 : 9;
                 for (let i = 0; i < gridParams.length; i++) {
@@ -6815,30 +7632,32 @@
                     const x = 12 + col * (cellW + 3), y = 24.5 + row * (cellH + (isTwoPerPage ? 4 : 2.5));
                     doc.setDrawColor(203, 213, 225);
                     doc.rect(x, y, cellW, cellH);
-                    doc.addImage(imgUrl, "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+                    doc.addImage(imgUrl, imgUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG", x + 0.5, y + 0.5, cellW - 1, cellH - 1, undefined, "FAST");
                 }
 
                 const offMapStns = getPdfMapStationsForMode("offline");
                 if (cfg.includeMap && (cfg.mapPlacement === "corner" || cfg.mapPlacement === "both") && offMapStns.length > 0) {
-                    doc.setPage(2);
+                    doc.setPage(firstGridPageNum);
                     await drawCornerMapInsetOnPdf(doc, offMapStns, cfg.mapStyle, 223, 3.5, 62, 19, true);
                     doc.setPage(doc.internal.getNumberOfPages());
                 }
-                if (cfg.includeMap && (cfg.mapPlacement === "page" || cfg.mapPlacement === "both") && offMapStns.length > 0) {
+                if (cfg.includeMap && (cfg.mapPlacement === "page" || cfg.mapPlacement === "both") && offMapStns.length > 0 && (!isShared || batchCtx.isFirstBucket)) {
                     await appendMapPageToPdf(doc, offMapStns, cfg.mapStyle, `${stNames}`);
-                    recordPdfTocEntry(doc, "Station Network Map & Geographic Coordinates");
+                    recordPdfTocEntry(doc, `${periodPrefix}Station Network Map & Geographic Coordinates`);
                 }
                 doc.addPage();
-                recordPdfTocEntry(doc, "Executive Parameter Summary Tables");
+                recordPdfTocEntry(doc, `${periodPrefix}Executive Parameter Summary Tables`);
                 appendOfflineStationSummaryTables(doc, 15, cfg, combined, active);
-                if (cfg.includeScientific) await appendScientificPageToPdf(doc, "offline", `${stNames}`, cfg.sciTabs);
+                if (cfg.includeScientific) await appendScientificPageToPdf(doc, "offline", `${periodPrefix}${stNames}`, cfg.sciTabs);
                 if (cfg.includeIntervalLog) {
-                    doc.addPage();
-                    recordPdfTocEntry(doc, "Complete Interval Telemetry Log");
-                    appendIntervalTablesToPdf(doc, combined, cfg, "Offline");
+                    appendIntervalTablesToPdf(doc, combined, cfg, batchCtx?.periodLabel || "Offline");
                 }
-                finalizePdfTocAndPageNumbers(doc);
-                doc.save(`UOS_Offline_Report_${toLocalYMD(new Date())}.pdf`);
+                if (!isShared) {
+                    await finalizePdfTocAndPageNumbers(doc);
+                    const stTag = getPdfStationFilenameTag("offline", batchCtx);
+                    const fileTag = batchCtx?.periodKey ? batchCtx.periodKey : toLocalYMD(new Date());
+                    savePdfBlobSafely(doc, `UOS_${stTag}_Offline_${fileTag}.pdf`);
+                }
                 showToast("Full Offline 3×3 Multi-Parameter PDF exported!", "success");
             } finally {
                 badge.innerHTML = oldHtml;
@@ -7335,18 +8154,23 @@
         // NON-OVERLAPPING PDF HEADER HELPER (FIXES CORNER MINI-MAP OVERLAY)
         // ============================================================================
         function drawGridPdfHeader(doc, title, subtitle, reserveCorner = false) {
-            const maxW = reserveCorner ? 206 : 272;
+            const hasLogo = !!_uosPdfLogoCache;
+            const textX = hasLogo ? 31 : 12;
+            const maxW = (reserveCorner ? 206 : 272) - (hasLogo ? 19 : 0);
+            if (hasLogo) {
+                doc.addImage(_uosPdfLogoCache, "PNG", 12, 4, 16.5, 16.5);
+            }
             doc.setFont("helvetica", "bold");
             doc.setFontSize(12);
             doc.setTextColor(30, 58, 138);
             const titleLines = doc.splitTextToSize(title, maxW);
-            doc.text(titleLines[0] || title, 12, 10.5);
+            doc.text(titleLines[0] || title, textX, 10.5);
 
             doc.setFont("helvetica", "normal");
             doc.setFontSize(8.2);
             doc.setTextColor(71, 85, 105);
             const subLines = doc.splitTextToSize(subtitle, maxW);
-            doc.text(subLines.slice(0, 2), 12, 15.5);
+            doc.text(subLines.slice(0, 2), textX, 15.5);
 
             // Subtle divider line beneath header zone
             doc.setDrawColor(226, 232, 240);
@@ -8367,7 +9191,7 @@
                     doc.text(`Meteorological Center — University of Sulaimani | ${subtitle} | © Hawber Ata`, 14, 18.5);
                     doc.setDrawColor(203, 213, 225);
                     doc.rect(14, 22, 269, 132);
-                    doc.addImage(dmcUrl, "PNG", 14.6, 22.6, 267.8, 130.8);
+                    doc.addImage(dmcUrl, (dmcUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 14.6, 22.6, 267.8, 130.8);
                 }
 
                 if (stormEvs.length) {
@@ -8398,7 +9222,7 @@
                                     const boxW = pair.length === 1 ? 269 : 132;
                                     doc.setDrawColor(203, 213, 225);
                                     doc.rect(boxX, curY, boxW, 88);
-                                    doc.addImage(stUrl, "PNG", boxX + 0.6, curY + 0.6, boxW - 1.2, 86.8);
+                                    doc.addImage(stUrl, (stUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", boxX + 0.6, curY + 0.6, boxW - 1.2, 86.8);
                                 }
                             }
                             curY += 93;
@@ -8408,7 +9232,7 @@
                         if (stormMassUrl) {
                             doc.setDrawColor(203, 213, 225);
                             doc.rect(14, curY, 269, 92);
-                            doc.addImage(stormMassUrl, "PNG", 14.6, curY + 0.6, 267.8, 90.8);
+                            doc.addImage(stormMassUrl, (stormMassUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 14.6, curY + 0.6, 267.8, 90.8);
                             curY += 97;
                         }
                     }
@@ -8444,12 +9268,12 @@
                     let curY = 22;
                     if (sunUrl && csUrl) {
                         doc.setDrawColor(203, 213, 225);
-                        doc.rect(14, curY, 132, 82); doc.addImage(sunUrl, "PNG", 14.6, curY + 0.6, 130.8, 80.8);
-                        doc.rect(151, curY, 132, 82); doc.addImage(csUrl, "PNG", 151.6, curY + 0.6, 130.8, 80.8);
+                        doc.rect(14, curY, 132, 82); doc.addImage(sunUrl, (sunUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 14.6, curY + 0.6, 130.8, 80.8);
+                        doc.rect(151, curY, 132, 82); doc.addImage(csUrl, (csUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 151.6, curY + 0.6, 130.8, 80.8);
                         curY += 87;
                     } else if (sunUrl || csUrl) {
                         doc.setDrawColor(203, 213, 225);
-                        doc.rect(14, curY, 269, 82); doc.addImage(sunUrl || csUrl, "PNG", 14.6, curY + 0.6, 267.8, 80.8);
+                        doc.rect(14, curY, 269, 82); doc.addImage(sunUrl || csUrl, (sunUrl || csUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 14.6, curY + 0.6, 267.8, 80.8);
                         curY += 87;
                     }
                     if (sunRows.length) {
@@ -8481,12 +9305,12 @@
                     if (wlUrl) {
                         doc.setDrawColor(203, 213, 225);
                         doc.rect(14, 24, 132, 115);
-                        doc.addImage(wlUrl, "PNG", 14.6, 24.6, 130.8, 113.8);
+                        doc.addImage(wlUrl, (wlUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 14.6, 24.6, 130.8, 113.8);
                     }
                     if (regUrl) {
                         doc.setDrawColor(203, 213, 225);
                         doc.rect(151, 24, 132, 115);
-                        doc.addImage(regUrl, "PNG", 151.6, 24.6, 130.8, 113.8);
+                        doc.addImage(regUrl, (regUrl).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 151.6, 24.6, 130.8, 113.8);
                     }
                     const regTxt = regObj.statsText || document.getElementById(`${prefix}RegStatsText`)?.textContent || "";
                     if (regTxt) {
@@ -8654,7 +9478,7 @@
                 figList.forEach(item => {
                     doc.setDrawColor(203, 213, 225);
                     doc.rect(12, fy, figW, figH);
-                    doc.addImage(item.url, "PNG", 12.6, fy + 0.6, figW - 1.2, figH - 1.2);
+                    doc.addImage(item.url, (item.url).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 12.6, fy + 0.6, figW - 1.2, figH - 1.2);
                     doc.setFont("helvetica", "italic"); doc.setFontSize(7.1); doc.setTextColor(71, 85, 105);
                     doc.text(item.cap, 12, fy + figH + 3.6);
                     fy += figH + 8;
@@ -8730,7 +9554,7 @@
                     doc.text("All discrete rainfall events (separated by >= 6 dry hours) overlaid on one Mass Curve (Elapsed Hours vs. Cumulative mm).", 12, 20);
                     doc.setDrawColor(203, 213, 225);
                     doc.rect(12, 23, 186, 86);
-                    doc.addImage(allStormUrlPdf, "PNG", 12.6, 23.6, 184.8, 84.8);
+                    doc.addImage(allStormUrlPdf, (allStormUrlPdf).startsWith("data:image/jpeg") ? "JPEG" : "PNG", 12.6, 23.6, 184.8, 84.8);
                     doc.autoTable({
                         startY: 113,
                         head: [["#", "Station", "Start Time", "End Time", "Dur (h)", "Depth (mm)", "Peak (mm/h)", "Dry (h)"]],
