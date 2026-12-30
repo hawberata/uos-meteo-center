@@ -44,6 +44,9 @@
         .active-btn { background-color: #2563eb !important; color: #ffffff !important; border-color: #3b82f6 !important; }
         .active-nav { background-color: #1e40af !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3); }
         #miniMap { height: 250px; width: 100%; border-radius: 0.75rem; z-index: 10; }
+        #forecastMap { height: 390px; width: 100%; border-radius: 0.75rem; z-index: 10; }
+        body.wide-mode #forecastMap { height: 470px !important; }
+        .fc-map-badge { background: rgba(15,23,42,0.92); color: #fff; border: 2px solid #f59e0b; border-radius: 10px; padding: 3px 7px; font-size: 10.5px; font-weight: 800; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,0.32); text-align: center; line-height: 1.25; }
         .leaflet-control-layers { font-size: 11px !important; color: #1e293b !important; border-radius: 8px !important; }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.1); }
@@ -127,6 +130,9 @@
                     </button>
                     <button onclick="switchMainView('offline')" id="nav-offline" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700/60 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-file-excel text-emerald-600 dark:text-emerald-400"></i> <span data-i18n="navOffline">Offline CSV / Excel</span>
+                    </button>
+                    <button onclick="switchMainView('forecast')" id="nav-forecast" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-300/60 dark:hover:bg-slate-700/60 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-sun-rain text-amber-500"></i> <span data-i18n="navForecast">7-Day Forecast</span>
                     </button>
                 </div>
 
@@ -415,6 +421,12 @@
                             <option value="sunshineHours">☀️ Sunshine Duration (Daily &amp; Cumulative hrs)</option>
                         </select>
 
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 cursor-pointer transition" title="Extend this graph 7 days into the future using Open-Meteo NWP (bias-calibrated to your station)">
+                            <input type="checkbox" id="liveShowForecastOverlay" onchange="toggleLiveForecastOverlay()" class="rounded text-amber-600">
+                            <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
+                            <span>+7d Forecast</span>
+                        </label>
+
                         <button onclick="exportChartImage('weatherChart', 'TimeSeries_Graph')" class="px-2.5 py-1.5 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition flex items-center gap-1">
                             <i class="fa-solid fa-camera"></i> PNG
                         </button>
@@ -548,6 +560,10 @@
                     <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                         <input type="checkbox" id="liveSciIncludePartial" checked onchange="renderScientificPanel('dashboard')" class="rounded text-blue-600">
                         <span data-i18n="sciIncludePartial">Include Partial / Today</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer" title="Exclude QC-flagged sensor spikes and out-of-range readings from all scientific calculations">
+                        <input type="checkbox" id="liveSciExcludeQc" checked onchange="renderScientificPanel('dashboard')" class="rounded text-emerald-600">
+                        <span>Exclude QC-Flagged</span>
                     </label>
                     <select id="liveSciStationFocus" onchange="renderScientificPanel('dashboard')" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold"></select>
                     <button type="button" onclick="exportScientificReportPDF('dashboard')" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold rounded-lg shadow transition flex items-center gap-1.5">
@@ -769,7 +785,7 @@
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <div>
                             <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                <i class="fa-solid fa-sun text-amber-500"></i> Daily &amp; Cumulative Sunshine Hours (WMO &ge; 120 W/m&sup2;)
+                                <i class="fa-solid fa-sun text-amber-500"></i> Estimated Sunshine Duration (Global Irradiance &ge; 120 W/m&sup2;)
                             </h3>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">Supports 5-minute &amp; hourly solar radiation logs — plots daily sunshine bars, cumulative curve &amp; daylight completeness.</p>
                         </div>
@@ -1018,7 +1034,7 @@
             </div>
 
             <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1 border-t border-slate-200 dark:border-slate-800">
-                <strong>Methodology:</strong> ET<sub>0</sub> uses <strong>FAO-56 Hargreaves–Samani (Eq. 52)</strong> &amp; <strong>Penman–Monteith (Eq. 6)</strong>; Clear-Sky R<sub>so</sub> uses <strong>FAO-56 Eq. 37</strong>; Effective Rainfall uses <strong>USDA-SCS</strong>; Wet-Bulb T<sub>w</sub> uses <strong>Stull (2011)</strong>; Normals use <strong>1991–2020 ERA5 via Open-Meteo (CC BY 4.0)</strong>.
+                <strong>Methodology:</strong> Primary ET<sub>0</sub> uses <strong>FAO-56 Penman–Monteith (Eq. 6)</strong> with elevation-derived station pressure (Eq. 7) &amp; 2 m wind adjustment (Eq. 47), falling back to <strong>Hargreaves–Samani (Eq. 52)</strong>; Sunshine is an <strong>estimate</strong> from global horizontal irradiance (&ge;120 W/m&sup2;, sub-daily only; WMO standard is direct beam); Clear-Sky R<sub>so</sub> uses <strong>FAO-56 Eq. 37</strong>; Wind direction uses <strong>circular vector mean</strong>; Aridity class requires &ge;90 days; Normals use <strong>1991–2020 ERA5 (CC BY 4.0)</strong>.
             </p>
         </div>
     </main>
@@ -1619,6 +1635,10 @@
                         <input type="checkbox" id="offSciIncludePartial" checked onchange="renderScientificPanel('offline')" class="rounded text-emerald-600">
                         <span data-i18n="sciIncludePartial">Include Partial / Today</span>
                     </label>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer" title="Exclude QC-flagged sensor spikes and out-of-range readings from all scientific calculations">
+                        <input type="checkbox" id="offSciExcludeQc" checked onchange="renderScientificPanel('offline')" class="rounded text-emerald-600">
+                        <span>Exclude QC-Flagged</span>
+                    </label>
                     <select id="offSciStationFocus" onchange="renderScientificPanel('offline')" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold"></select>
                     <button type="button" onclick="exportScientificReportPDF('offline')" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold rounded-lg shadow transition flex items-center gap-1.5">
                         <i class="fa-solid fa-file-pdf"></i> <span data-i18n="sciExportPdf">Scientific Report PDF</span>
@@ -1839,7 +1859,7 @@
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <div>
                             <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                <i class="fa-solid fa-sun text-amber-500"></i> Daily &amp; Cumulative Sunshine Hours (WMO &ge; 120 W/m&sup2;)
+                                <i class="fa-solid fa-sun text-amber-500"></i> Estimated Sunshine Duration (Global Irradiance &ge; 120 W/m&sup2;)
                             </h3>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">Supports 5-minute &amp; hourly solar radiation logs — plots daily sunshine bars, cumulative curve &amp; daylight completeness.</p>
                         </div>
@@ -2088,8 +2108,204 @@
             </div>
 
             <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1 border-t border-slate-200 dark:border-slate-800">
-                <strong>Methodology:</strong> ET<sub>0</sub> uses <strong>FAO-56 Hargreaves–Samani (Eq. 52)</strong> &amp; <strong>Penman–Monteith (Eq. 6)</strong>; Clear-Sky R<sub>so</sub> uses <strong>FAO-56 Eq. 37</strong>; Effective Rainfall uses <strong>USDA-SCS</strong>; Wet-Bulb T<sub>w</sub> uses <strong>Stull (2011)</strong>; Normals use <strong>1991–2020 ERA5 via Open-Meteo (CC BY 4.0)</strong>.
+                <strong>Methodology:</strong> Primary ET<sub>0</sub> uses <strong>FAO-56 Penman–Monteith (Eq. 6)</strong> with elevation-derived station pressure (Eq. 7) &amp; 2 m wind adjustment (Eq. 47), falling back to <strong>Hargreaves–Samani (Eq. 52)</strong>; Sunshine is an <strong>estimate</strong> from global horizontal irradiance (&ge;120 W/m&sup2;, sub-daily only; WMO standard is direct beam); Clear-Sky R<sub>so</sub> uses <strong>FAO-56 Eq. 37</strong>; Wind direction uses <strong>circular vector mean</strong>; Aridity class requires &ge;90 days; Normals use <strong>1991–2020 ERA5 (CC BY 4.0)</strong>.
             </p>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: 7-DAY / 14-DAY WEATHER FORECAST & STATION CALIBRATION SUITE   -->
+    <!-- ===================================================================== -->
+    <section id="forecastView" class="max-w-7xl uos-container mx-auto w-full px-4 md:px-6 py-5 flex-1 space-y-5 hidden">
+
+        <!-- TOP CONTROLS PANEL -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div>
+                    <h2 class="text-base md:text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-cloud-sun-rain text-amber-500"></i>
+                        <span data-i18n="fcTitle">7-Day / 14-Day Weather Forecast &amp; Local Station Calibration</span>
+                    </h2>
+                    <p data-i18n="fcSub" class="text-xs text-slate-500 dark:text-slate-400">
+                        Free Open-Meteo NWP models (ECMWF, GFS, ICON) automatically bias-calibrated against your station's recent observations — with offline 48h local trend fallback.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="loadForecastData(true)" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold rounded-lg shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrows-rotate"></i> <span>Refresh Forecast</span>
+                    </button>
+                    <button type="button" onclick="exportChartImage('forecastMainChart', 'Forecast_Graph')" class="px-2.5 py-2 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                        <i class="fa-solid fa-camera"></i> PNG
+                    </button>
+                    <button type="button" onclick="exportForecastPDF()" class="px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold rounded-lg shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-pdf"></i> <span>Forecast PDF</span>
+                    </button>
+                    <button type="button" onclick="exportForecastExcel()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel"></i> <span>Excel (.xlsx)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end text-xs">
+                <div class="lg:col-span-3">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-location-dot text-blue-600 mr-1"></i> Target Station
+                    </label>
+                    <select id="fcStationSelect" onchange="loadForecastData(false)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold"></select>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-globe text-indigo-500 mr-1"></i> Forecast Model / Source
+                    </label>
+                    <select id="fcModelSelect" onchange="loadForecastData(false)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold">
+                        <option value="best_match" selected>🌐 Open-Meteo Best Match (Auto)</option>
+                        <option value="ecmwf_ifs025">🇪🇺 ECMWF IFS (European Model)</option>
+                        <option value="gfs_seamless">🇺🇸 NOAA GFS (Global)</option>
+                        <option value="icon_seamless">🇩🇪 DWD ICON (Global)</option>
+                        <option value="local_only">📡 Local Station Trend Only (48h Offline)</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-calendar-week text-amber-500 mr-1"></i> Horizon
+                    </label>
+                    <select id="fcDaysSelect" onchange="loadForecastData(false)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold">
+                        <option value="7" selected>7 Days</option>
+                        <option value="14">14 Days</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-sliders text-emerald-500 mr-1"></i> Calibration
+                    </label>
+                    <select id="fcCalibMode" onchange="renderForecastView()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold">
+                        <option value="calibrated" selected>✨ Station-Calibrated</option>
+                        <option value="raw">Raw Model Only</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                        <i class="fa-solid fa-clock text-purple-500 mr-1"></i> Chart Step
+                    </label>
+                    <select id="fcResolution" onchange="renderForecastView()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold">
+                        <option value="hourly" selected>Hourly Forecast</option>
+                        <option value="daily">Daily Summary</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- CALIBRATION & SOURCE STATUS BAR -->
+            <div id="fcStatusBar" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs flex flex-wrap justify-between items-center gap-2">
+                <span id="fcStatusText" class="font-semibold text-slate-700 dark:text-slate-200">
+                    <i class="fa-solid fa-circle-info text-amber-500 mr-1"></i> Ready — open this tab or click Refresh Forecast to fetch the 7-day forecast.
+                </span>
+                <span id="fcBiasBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                    Calibration: Pending
+                </span>
+            </div>
+        </div>
+
+        <!-- 7-DAY / 14-DAY FORECAST CARDS GRID -->
+        <div id="fcDailyCardsGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3"></div>
+
+        <!-- INTERACTIVE REGIONAL FORECAST MAP & LIVE RAIN RADAR -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h3 class="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-map-location-dot text-amber-500"></i> Interactive Regional Forecast Map
+                    </h3>
+                    <p id="fcMapSub" class="text-xs text-slate-500 dark:text-slate-400">
+                        Spatial forecast across your stations &amp; Sulaymaniyah Basin — scrub days below or click any station badge for details.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <select id="fcMapLayerSelect" onchange="renderForecastMapMarkers()" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold">
+                        <option value="precip" selected>🌧️ Precipitation (mm &amp; %)</option>
+                        <option value="temp">🌡️ Temperature (High / Low °C)</option>
+                        <option value="wind">🌬️ Max Wind &amp; Gust (km/h)</option>
+                    </select>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold cursor-pointer">
+                        <input type="checkbox" id="fcMapShowBasin" checked onchange="loadForecastMapData(false)" class="rounded text-amber-600">
+                        <span>Basin Points</span>
+                    </label>
+
+                </div>
+            </div>
+
+            <!-- DAY SCRUBBER BAR -->
+            <div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+                <button type="button" onclick="stepForecastMapDay(-1)" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold hover:border-amber-500">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="flex-1 min-w-[160px] flex items-center gap-3">
+                    <input type="range" id="fcMapDaySlider" min="0" max="6" value="0" oninput="onForecastMapDayChange()" class="flex-1 accent-amber-500 cursor-pointer">
+                    <span id="fcMapDayLabel" class="font-extrabold text-amber-700 dark:text-amber-300 min-w-[140px] text-right">Day 1 (Today)</span>
+                </div>
+                <button type="button" onclick="stepForecastMapDay(1)" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold hover:border-amber-500">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <div id="forecastMap" class="border border-slate-300 dark:border-slate-700"></div>
+
+            <div id="fcMapLegendBar" class="flex flex-wrap justify-between items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span id="fcMapLegendText">Click any station badge on the map to inspect its full multi-day outlook.</span>
+                
+            </div>
+        </div>
+
+        <!-- MAIN FORECAST CHART -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h3 id="fcChartTitle" class="text-base font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-amber-500"></i> 7-Day Forecast Time-Series
+                    </h3>
+                    <p id="fcChartSub" class="text-xs text-slate-500 dark:text-slate-400">
+                        Hourly &amp; Daily NWP forecast at your station's exact coordinates and elevation
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="fcParamSelect" onchange="renderForecastChart()" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs font-bold">
+                        <option value="temp" selected>🌡️ Temperature (°C — Calibrated vs Raw)</option>
+                        <option value="precip">🌧️ Precipitation (mm) &amp; Probability (%)</option>
+                        <option value="wind">🌬️ Wind Speed &amp; Gusts (km/h)</option>
+                        <option value="humidity">💦 Relative Humidity (%) &amp; Dew Point (°C)</option>
+                        <option value="pressure">⏲️ Surface Pressure (hPa)</option>
+                        <option value="solar">🔆 Solar Radiation (W/m²) &amp; UV Index</option>
+                        <option value="et0">💧 FAO-56 Reference ET₀ (mm/day)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="relative w-full h-[380px] uos-chart-tall">
+                <canvas id="forecastMainChart"></canvas>
+            </div>
+        </div>
+
+        <!-- FORECAST DATA TABLE -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+                <h3 class="text-base font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-table text-amber-500"></i> Detailed Forecast Schedule
+                    <span id="fcTableCountBadge" class="text-xs font-semibold text-slate-500 dark:text-slate-400 ml-1">(0 rows)</span>
+                </h3>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Forecast Data: Open-Meteo.com (CC BY 4.0) • Local Bias Calibration by UOS Meteorological Center
+                </span>
+            </div>
+            <div class="overflow-x-auto max-h-[340px] border border-slate-200 dark:border-slate-800 rounded-lg">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead id="fcTableHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sticky top-0"></thead>
+                    <tbody id="fcTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                </table>
+            </div>
         </div>
     </section>
 
@@ -2606,6 +2822,20 @@
     <!-- HYBRID ENGINE JAVASCRIPT (WEATHER UNDERGROUND + ECOWITT CLOUD v3)     -->
     <!-- ===================================================================== -->
     <script>
+        function circularMeanDeg(degArr) {
+            const vals = (degArr || []).filter(v => v !== null && v !== undefined && !isNaN(v));
+            if (!vals.length) return null;
+            let sinSum = 0, cosSum = 0;
+            vals.forEach(d => {
+                const rad = (Number(d) * Math.PI) / 180;
+                sinSum += Math.sin(rad);
+                cosSum += Math.cos(rad);
+            });
+            if (Math.abs(sinSum) < 1e-9 && Math.abs(cosSum) < 1e-9) return null;
+            const deg = (Math.atan2(sinSum, cosSum) * 180) / Math.PI;
+            return Number(((deg + 360) % 360).toFixed(1));
+        }
+
         function escapeHtml(str) {
             return String(str ?? "")
                 .replace(/&/g, "&amp;")
@@ -3146,8 +3376,9 @@
                 rows.push(["Wind Gust (km/h)", min(valid("windGust")), mean(valid("windGust")), max(valid("windGust")), "--"]);
             }
             if (tableParamsSet.has("winddir")) {
-                const avgD = mean(valid("winddir"));
-                rows.push(["Wind Direction (°)", min(valid("winddir")), `${avgD}° (${degToCompass(Number(avgD))})`, max(valid("winddir")), "--"]);
+                const avgDVal = circularMeanDeg(valid("winddir"));
+                const avgDStr = avgDVal !== null ? `${avgDVal.toFixed(1)}° (${degToCompass(avgDVal)})` : "--";
+                rows.push(["Wind Direction (°)", min(valid("winddir")), avgDStr, max(valid("winddir")), "--"]);
             }
             if (tableParamsSet.has("pressure")) rows.push(["Barometric Pressure (hPa)", min(valid("pressure")), mean(valid("pressure")), max(valid("pressure")), "--"]);
             if (tableParamsSet.has("uvSolar")) {
@@ -3377,10 +3608,12 @@
         // ============================================================================
         // PDF TABLE OF CONTENTS (PAGE 1) & PAGE NUMBERING HELPERS
         // ============================================================================
-        function initPdfToc(doc, reportTitle, subtitle) {
+        function initPdfToc(doc, reportTitle, subtitle, provenance = null) {
             doc._uosToc = {
                 title: reportTitle || "Meteorological Report",
                 subtitle: subtitle || "",
+                provenance: provenance || null,
+                generatedAt: formatExactDateTimeWithTz(new Date()),
                 entries: []
             };
             // Reserve Page 1 for the Table of Contents; report content starts on Page 2
@@ -3404,7 +3637,8 @@
 
             if (doc._uosToc) {
                 const entries = doc._uosToc.entries.length ? doc._uosToc.entries : [{ title: "Report Content", page: 2 }];
-                const rowsPerFirstPage = 16;
+                const hasProv = !!(doc._uosToc.provenance);
+                const rowsPerFirstPage = hasProv ? 12 : 16;
                 const rowsPerNextPage = 22;
                 const totalTocPages = entries.length <= rowsPerFirstPage
                     ? 1
@@ -3470,9 +3704,30 @@
                     pageBreak: "avoid"
                 };
 
+                let tocStartY = 59;
+                if (hasProv) {
+                    const pr = doc._uosToc.provenance;
+                    doc.setFillColor(248, 250, 252);
+                    doc.setDrawColor(203, 213, 225);
+                    doc.setLineWidth(0.35);
+                    doc.roundedRect(14, 57, pageW - 28, 24, 2, 2, "FD");
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(8.2);
+                    doc.setTextColor(30, 58, 138);
+                    doc.text("DATA SOURCE & REPORT PROVENANCE", 17, 62.5);
+
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(7.8);
+                    doc.setTextColor(30, 41, 59);
+                    doc.text(`Forecast Data Source:  ${pr.source || "--"}`, 17, 67.5);
+                    doc.text(`Forecast Data Fetched: ${pr.fetchedAt || "--"}   |   PDF Report Generated: ${pr.generatedAt || doc._uosToc.generatedAt}`, 17, 72.5);
+                    doc.text(`Forecast Valid Window: ${pr.validRange || "--"}   |   Calibration: ${pr.calibration || "--"}`, 17, 77.5);
+                    tocStartY = 85;
+                }
+
                 doc.autoTable({
                     ...tocTableOpts,
-                    startY: 59,
+                    startY: tocStartY,
                     body: makeRows(entries.slice(0, rowsPerFirstPage), 0)
                 });
 
@@ -3504,7 +3759,10 @@
                 doc.setFont("helvetica", "normal");
                 doc.setFontSize(7.8);
                 doc.setTextColor(100, 116, 139);
-                doc.text("Meteorological Center — University of Sulaimani  |  © Hawber Ata", 12, pageH - 5.5);
+                const footerExtra = doc._uosToc?.provenance?.footerNote
+                    ? `  |  ${doc._uosToc.provenance.footerNote}`
+                    : (doc._uosToc?.generatedAt ? `  |  Generated: ${doc._uosToc.generatedAt}` : "");
+                doc.text(`Meteorological Center — University of Sulaimani  |  © Hawber Ata${footerExtra}`, 12, pageH - 5.5);
                 doc.setFont("helvetica", "bold");
                 doc.setTextColor(30, 58, 138);
                 doc.text(`Page ${p} of ${finalTotalPages}`, pageW - 12, pageH - 5.5, { align: "right" });
@@ -4371,6 +4629,9 @@
                 navLive: "Live Dashboard",
                 navCompare: "Compare Years / Periods",
                 navOffline: "Offline CSV / Excel",
+                navForecast: "7-Day Forecast",
+                fcTitle: "7-Day / 14-Day Weather Forecast & Local Station Calibration",
+                fcSub: "Free Open-Meteo NWP models (ECMWF, GFS, ICON) automatically bias-calibrated against your station's recent observations — with offline 48h local trend fallback.",
                 offTitle: "Offline CSV / Excel Multi-Station Analyzer",
                 offSub: "Auto-detects header rows, dates, units, intervals & stations from older or external Excel (.xlsx/.xls) and CSV files — full PDF, Excel, Wind Rose & comparison parity offline.",
                 offAddFiles: "Add Excel / CSV File(s)",
@@ -4431,6 +4692,9 @@
                 navLive: "تۆماری ڕاستەوخۆ",
                 navCompare: "بەراوردکردنی ساڵ / ماوەکان",
                 navOffline: "شیکاری ئۆفلاین (CSV / Excel)",
+                navForecast: "پێشبینی ٧ ڕۆژ",
+                fcTitle: "پێشبینی کەشوهەوای ٧ تا ١٤ ڕۆژ و ڕێکخستن لەسەر وێستگەکەت",
+                fcSub: "مۆدێلە خۆڕاییەکانی Open-Meteo (ECMWF, GFS, ICON) بە ڕێکخستنی خۆکارانە لەسەر داتای وێستگەکەت لەگەڵ پێشبینی ئۆفلاین.",
                 offTitle: "شیکاری فایلی ئێکسڵ و CSV ـی وێستگەکان (ئۆفلاین)",
                 offSub: "ناسینەوەی خۆکارانەی ڕیزی سەردێڕ، بەروار، یەکەکان، ماوە و وێستگەکان لە فایلی ئێکسڵ و CSV ـی کۆن و دەرەکی بە تەواوی توانای PDF و ئێکسڵ.",
                 offAddFiles: "زیادکردنی فایلی Excel / CSV",
@@ -4599,13 +4863,19 @@
         let currentWuKeyIndex = 0;
 
         const DEFAULT_WU_STATIONS = [
-            { id: "IKANIS1",   name: "Hawber Station",   lat: 35.55, lon: 45.48, color: "#2563eb" },
-            { id: "IQALIA1",   name: "UOS - New Campus", lat: 35.58, lon: 45.37, color: "#10b981" },
-            { id: "I90583621", name: "UOS - Bakrajo",    lat: 35.54, lon: 45.36, color: "#f59e0b" },
-            { id: "I90583618", name: "UOS - Old Campus", lat: 35.57, lon: 45.44, color: "#ec4899" }
+            { id: "IKANIS1",   name: "Hawber Station",   lat: 35.55, lon: 45.48, elev: 1000, color: "#2563eb" },
+            { id: "IQALIA1",   name: "UOS - New Campus", lat: 35.58, lon: 45.37, elev: 745, color: "#10b981" },
+            { id: "I90583621", name: "UOS - Bakrajo",    lat: 35.54, lon: 45.36, elev: 730, color: "#f59e0b" },
+            { id: "I90583618", name: "UOS - Old Campus", lat: 35.57, lon: 45.44, elev: 820, color: "#ec4899" }
         ];
         const savedWuList = JSON.parse(localStorage.getItem("uos_stations") || "null");
         let wuStations = (Array.isArray(savedWuList) && savedWuList.length > 0) ? savedWuList : [...DEFAULT_WU_STATIONS];
+        wuStations.forEach(st => {
+            if (st.elev === undefined || st.elev === null || isNaN(Number(st.elev))) {
+                const defMatch = DEFAULT_WU_STATIONS.find(d => d.id === st.id);
+                st.elev = defMatch ? defMatch.elev : 780;
+            }
+        });
         let wuSelectedIds = new Set([wuStations[0].id]);
         let wuCompSelectedIds = new Set([wuStations[0].id]);
 
@@ -4615,13 +4885,19 @@
         let ecoRainSource = localStorage.getItem("uos_eco_rain_source") || "auto";
 
         const DEFAULT_ECO_STATIONS = [
-            { id: "DEMO_MAC_1", name: "Hawber Station (Ecowitt Demo)",   lat: 35.55, lon: 45.48, color: "#10b981" },
-            { id: "DEMO_MAC_2", name: "UOS - New Campus (Ecowitt Demo)", lat: 35.58, lon: 45.37, color: "#2563eb" },
-            { id: "DEMO_MAC_3", name: "UOS - Bakrajo (Ecowitt Demo)",    lat: 35.54, lon: 45.36, color: "#f59e0b" },
-            { id: "DEMO_MAC_4", name: "UOS - Old Campus (Ecowitt Demo)", lat: 35.57, lon: 45.44, color: "#ec4899" }
+            { id: "DEMO_MAC_1", name: "Hawber Station (Ecowitt Demo)",   lat: 35.55, lon: 45.48, elev: 1000, color: "#10b981" },
+            { id: "DEMO_MAC_2", name: "UOS - New Campus (Ecowitt Demo)", lat: 35.58, lon: 45.37, elev: 745, color: "#2563eb" },
+            { id: "DEMO_MAC_3", name: "UOS - Bakrajo (Ecowitt Demo)",    lat: 35.54, lon: 45.36, elev: 730, color: "#f59e0b" },
+            { id: "DEMO_MAC_4", name: "UOS - Old Campus (Ecowitt Demo)", lat: 35.57, lon: 45.44, elev: 820, color: "#ec4899" }
         ];
         const savedEcoList = JSON.parse(localStorage.getItem("uos_eco_stations") || "null");
         let ecoStations = (Array.isArray(savedEcoList) && savedEcoList.length > 0) ? savedEcoList : [...DEFAULT_ECO_STATIONS];
+        ecoStations.forEach(st => {
+            if (st.elev === undefined || st.elev === null || isNaN(Number(st.elev))) {
+                const defMatch = DEFAULT_ECO_STATIONS.find(d => d.id === st.id);
+                st.elev = defMatch ? defMatch.elev : 780;
+            }
+        });
         let ecoSelectedIds = new Set([ecoStations[0].id]);
         let ecoCompSelectedIds = new Set([ecoStations[0].id]);
 
@@ -4669,6 +4945,18 @@
 
         function toLocalYMD(dateObj) {
             return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+        }
+        function formatExactDateTimeWithTz(dateObj = new Date()) {
+            const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+            const ymd = toLocalYMD(d);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            const offMin = -d.getTimezoneOffset();
+            const sign = offMin >= 0 ? '+' : '-';
+            const absMin = Math.abs(offMin);
+            const offH = String(Math.floor(absMin / 60)).padStart(2, '0');
+            const offM = String(absMin % 60).padStart(2, '0');
+            return `${ymd} ${hh}:${mm} (UTC${sign}${offH}:${offM})`;
         }
         function unixToLocalStr(sec) {
             const d = new Date(Number(sec) * 1000);
@@ -4841,14 +5129,20 @@
             document.getElementById("nav-dashboard").classList.toggle("active-nav", view === "dashboard");
             document.getElementById("nav-compare").classList.toggle("active-nav", view === "compare");
             document.getElementById("nav-offline").classList.toggle("active-nav", view === "offline");
+            document.getElementById("nav-forecast")?.classList.toggle("active-nav", view === "forecast");
             document.getElementById("dashboardView").classList.toggle("hidden", view !== "dashboard");
             document.getElementById("comparisonView").classList.toggle("hidden", view !== "compare");
             document.getElementById("offlineView").classList.toggle("hidden", view !== "offline");
+            document.getElementById("forecastView")?.classList.toggle("hidden", view !== "forecast");
             if (view === "compare") {
                 if (compResults.length === 0) runComparisonAnalysis();
                 else renderComparisonCharts();
             } else if (view === "offline") {
                 setTimeout(() => offlineRenderAll(), 100);
+            } else if (view === "forecast") {
+                populateForecastStationSelect();
+                if (!forecastState.data) loadForecastData(false);
+                else setTimeout(() => renderForecastView(), 80);
             } else {
                 setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); updateChart(); }, 150);
             }
@@ -4860,6 +5154,7 @@
             updateChart(); updateWindRose();
             if (compResults.length > 0) renderComparisonCharts();
             if (typeof offlineDatasets !== "undefined" && offlineDatasets.length > 0) offlineRenderCharts();
+            if (typeof forecastState !== "undefined" && forecastState.data) renderForecastChart();
         }
 
         function clearLocalCache() {
@@ -4910,6 +5205,7 @@
             renderDropdownChecklist("compStationChecklist", "compStationBtnLabel", list, compSet, 'comp');
             renderWuModalList();
             renderEcoModalList();
+            if (typeof populateForecastStationSelect === "function") populateForecastStationSelect();
         }
 
         function renderDropdownChecklist(listId, btnLabelId, stations, idSet, target) {
@@ -5024,6 +5320,8 @@
                     <div class="flex items-center gap-2 flex-1 min-w-[180px]">
                         <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:${st.color}"></span>
                         <input type="text" id="edit-wu-name-${idx}" value="${escapeHtml(st.name)}" class="flex-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-bold">
+                        <input type="number" id="edit-wu-elev-${idx}" value="${Number(st.elev ?? 780)}" title="Station Elevation (meters above sea level)" class="w-16 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-right" placeholder="m">
+                        <span class="text-[10px] text-slate-400">m</span>
                         <span class="font-mono text-[10px] text-slate-400 flex-shrink-0">${escapeHtml(st.id)}</span>
                     </div>
                     <div class="flex items-center gap-1.5">
@@ -5038,11 +5336,13 @@
         function saveWuStationName(idx) {
             const clean = (document.getElementById(`edit-wu-name-${idx}`)?.value || "").trim();
             if (!clean) return;
+            const elevVal = parseFloat(document.getElementById(`edit-wu-elev-${idx}`)?.value);
             wuStations[idx].name = clean;
+            if (!isNaN(elevVal) && elevVal >= -100 && elevVal <= 6000) wuStations[idx].elev = Math.round(elevVal);
             localStorage.setItem("uos_stations", JSON.stringify(wuStations));
             globalDataset.forEach(r => { if (r.stationId === wuStations[idx].id) r.stationName = clean; });
             populateStationControls(); refreshMapMarkers(); updateStationMetaUI(); updateChart(); updateTable();
-            showToast(`Renamed WU station to "${clean}"`, "success");
+            showToast(`Saved "${clean}" (${wuStations[idx].elev ?? 780} m)`, "success");
         }
 
         function addNewWuStation() {
@@ -5279,6 +5579,8 @@
                     <div class="flex items-center gap-2 flex-1 min-w-[180px]">
                         <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:${st.color}"></span>
                         <input type="text" id="edit-eco-name-${idx}" value="${escapeHtml(st.name)}" class="flex-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-bold">
+                        <input type="number" id="edit-eco-elev-${idx}" value="${Number(st.elev ?? 780)}" title="Station Elevation (meters above sea level)" class="w-16 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-right" placeholder="m">
+                        <span class="text-[10px] text-slate-400">m</span>
                         <span class="font-mono text-[10px] text-slate-400 flex-shrink-0">${escapeHtml(st.id)}</span>
                     </div>
                     <div class="flex items-center gap-1.5">
@@ -5293,11 +5595,13 @@
         function saveEcoStationName(idx) {
             const clean = (document.getElementById(`edit-eco-name-${idx}`)?.value || "").trim();
             if (!clean) return;
+            const elevVal = parseFloat(document.getElementById(`edit-eco-elev-${idx}`)?.value);
             ecoStations[idx].name = clean;
+            if (!isNaN(elevVal) && elevVal >= -100 && elevVal <= 6000) ecoStations[idx].elev = Math.round(elevVal);
             localStorage.setItem("uos_eco_stations", JSON.stringify(ecoStations));
             globalDataset.forEach(r => { if (r.stationId === ecoStations[idx].id) r.stationName = clean; });
             populateStationControls(); refreshMapMarkers(); updateStationMetaUI(); updateChart(); updateTable();
-            showToast(`Renamed Ecowitt station to "${clean}"`, "success");
+            showToast(`Saved "${clean}" (${ecoStations[idx].elev ?? 780} m)`, "success");
         }
 
         function addNewEcoStation() {
@@ -5488,21 +5792,25 @@
             let prevDay = "", prevCum = 0;
             const normalized = rawObs.map(o => {
                 const m = o.metric || {}, timeStr = o.obsTimeLocal ? o.obsTimeLocal.slice(0, 16) : "", dayPart = timeStr.slice(0, 10);
-                const cum = firstNum(m.precipTotal, 0);
-                let intervalPrecip = cum;
+                const rawCum = firstNum(m.precipTotal);
+                let intervalPrecip = rawCum;
                 if (intervalMode === "5min" || intervalMode === "hourly") {
-                    if (dayPart !== prevDay) { intervalPrecip = cum; prevDay = dayPart; }
-                    else intervalPrecip = Math.max(0, Number((cum - prevCum).toFixed(2)));
-                    prevCum = cum;
+                    if (rawCum !== null) {
+                        if (dayPart !== prevDay) { intervalPrecip = rawCum; prevDay = dayPart; }
+                        else intervalPrecip = Math.max(0, Number((rawCum - prevCum).toFixed(2)));
+                        prevCum = rawCum;
+                    }
                 }
+                const isDailyPeakSolar = (intervalMode === "daily" || intervalMode === "weekly" || intervalMode === "monthly") && (o.solarRadiation === undefined || o.solarRadiation === null);
                 return {
                     stationId, stationName, timeLocal: timeStr,
                     temp: firstNum(m.tempAvg, m.temp), tempHigh: firstNum(m.tempHigh, m.tempAvg, m.temp), tempLow: firstNum(m.tempLow, m.tempAvg, m.temp),
                     dewpt: firstNum(m.dewptAvg, m.dewpt), humidity: firstNum(o.humidityAvg, o.humidity),
-                    precipTotal: intervalPrecip, precipRate: firstNum(m.precipRate, 0),
+                    precipTotal: intervalPrecip, precipRate: firstNum(m.precipRate),
                     windSpeed: firstNum(m.windspeedAvg, m.windSpeed), windGust: firstNum(m.windgustHigh, m.windgustAvg, m.windGust),
                     winddir: firstNum(o.winddirAvg, o.winddir), pressure: firstNum(m.pressureMax, m.pressureMin, m.pressure),
-                    uv: firstNum(o.uvHigh, o.uv), solarRadiation: firstNum(o.solarRadiationHigh, o.solarRadiation)
+                    uv: firstNum(o.uvHigh, o.uv), solarRadiation: firstNum(o.solarRadiation, o.solarRadiationHigh),
+                    ...(isDailyPeakSolar ? { _isPeakSolarOnly: true } : {})
                 };
             });
 
@@ -5608,13 +5916,17 @@
                 const avg = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number((v.reduce((a, b) => a + b, 0) / v.length).toFixed(2)) : null; };
                 const max = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number(Math.max(...v).toFixed(2)) : null; };
                 const min = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number(Math.min(...v).toFixed(2)) : null; };
-                const sum = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number(v.reduce((a, b) => a + b, 0).toFixed(2)) : 0; };
+                const sum = (p) => { const v = arr.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Number(v.reduce((a, b) => a + b, 0).toFixed(2)) : null; };
+                const isPeakOnly = arr.every(x => x._isPeakSolarOnly);
                 return {
                     stationId: arr[0].stationId, stationName: arr[0].stationName, timeLocal: k,
                     temp: avg("temp"), tempHigh: max("tempHigh"), tempLow: min("tempLow"), dewpt: avg("dewpt"),
                     humidity: avg("humidity"), precipTotal: sum("precipTotal"), precipRate: max("precipRate"),
-                    windSpeed: avg("windSpeed"), windGust: max("windGust"), winddir: avg("winddir"),
-                    pressure: avg("pressure"), uv: max("uv"), solarRadiation: max("solarRadiation")
+                    windSpeed: avg("windSpeed"), windGust: max("windGust"),
+                    winddir: circularMeanDeg(arr.map(x => x.winddir)),
+                    pressure: avg("pressure"), uv: max("uv"),
+                    solarRadiation: isPeakOnly ? max("solarRadiation") : avg("solarRadiation"),
+                    ...(isPeakOnly ? { _isPeakSolarOnly: true } : {})
                 };
             });
         }
@@ -5720,7 +6032,7 @@
 
             document.getElementById("kpi-wind").textContent = winds.length ? `${mean(winds).toFixed(1)} km/h` : "-- km/h";
             document.getElementById("kpi-wind-sub").textContent = `Max Gust: ${gusts.length ? Math.max(...gusts).toFixed(1) : '--'} km/h`;
-            const avgDir = mean(dirs);
+            const avgDir = circularMeanDeg(dirs);
             document.getElementById("kpi-winddir").textContent = avgDir !== null ? `${avgDir.toFixed(0)}°` : "--°";
             document.getElementById("kpi-winddir-sub").textContent = `Sector: ${degToCompass(avgDir)}`;
             document.getElementById("kpi-press").textContent = press.length ? `${mean(press).toFixed(1)} hPa` : "-- hPa";
@@ -5798,6 +6110,13 @@
                 }
             }
 
+            let forecastNowSplitIdx = -1;
+            const showLiveFc = document.getElementById("liveShowForecastOverlay")?.checked;
+            if (showLiveFc && typeof appendForecastExtensionToLiveChart === "function") {
+                const ext = appendForecastExtensionToLiveChart(labels, datasets, statsBoxLines, param, isBar);
+                forecastNowSplitIdx = ext.splitIdx;
+            }
+
             chartInstance = new Chart(ctx, {
                 type: isBar ? 'bar' : 'line',
                 data: { labels, datasets },
@@ -5805,7 +6124,11 @@
                     responsive: true, maintainAspectRatio: false,
                     layout: { padding: { top: 6, right: window.innerWidth < 640 ? 8 : 210 } },
                     interaction: { mode: 'index', intersect: false },
-                    plugins: { legend: { labels: { color: textColor, font: { size: 11, weight: 'bold' } } }, inChartStatsBoxPlugin: { title: statsBoxTitle, lines: globalDataset.length > 0 ? statsBoxLines : [] } },
+                    plugins: {
+                        legend: { labels: { color: textColor, font: { size: 11, weight: 'bold' } } },
+                        inChartStatsBoxPlugin: { title: statsBoxTitle, lines: globalDataset.length > 0 ? statsBoxLines : [] },
+                        forecastNowLinePlugin: { splitIdx: forecastNowSplitIdx }
+                    },
                     scales: { x: { ticks: { color: textColor, maxTicksLimit: 10, font: { size: 10 } }, grid: { color: gridColor } }, y: { ticks: { color: textColor, font: { size: 11 } }, grid: { color: gridColor } } }
                 }
             });
@@ -5959,10 +6282,10 @@
                     const gM = (p) => { const a = g.map(x => x[p]).filter(v => v !== null && !isNaN(v)); return a.length ? Number((a.reduce((x,y)=>x+y,0)/a.length).toFixed(2)) : null; };
                     const gX = (p) => { const a = g.map(x => x[p]).filter(v => v !== null && !isNaN(v)); return a.length ? Number(Math.max(...a).toFixed(2)) : null; };
                     const gN = (p) => { const a = g.map(x => x[p]).filter(v => v !== null && !isNaN(v)); return a.length ? Number(Math.min(...a).toFixed(2)) : null; };
-                    return { stationId: "MULTI", stationName: `Areal Mean (${activeStCount} Stns)`, timeLocal: t, temp: gM("temp"), tempHigh: gX("tempHigh"), tempLow: gN("tempLow"), precipTotal: gM("precipTotal"), precipRate: gX("precipRate"), humidity: gM("humidity"), dewpt: gM("dewpt"), windSpeed: gM("windSpeed"), windGust: gX("windGust"), winddir: gM("winddir"), pressure: gM("pressure"), uv: gX("uv"), solarRadiation: gX("solarRadiation") };
+                    return { stationId: "MULTI", stationName: `Areal Mean (${activeStCount} Stns)`, timeLocal: t, temp: gM("temp"), tempHigh: gX("tempHigh"), tempLow: gN("tempLow"), precipTotal: gM("precipTotal"), precipRate: gX("precipRate"), humidity: gM("humidity"), dewpt: gM("dewpt"), windSpeed: gM("windSpeed"), windGust: gX("windGust"), winddir: circularMeanDeg(g.map(x => x.winddir)), pressure: gM("pressure"), uv: gX("uv"), solarRadiation: gM("solarRadiation") };
                 });
             }
-            const avgDir = mean(valid("winddir"));
+            const avgDir = circularMeanDeg(valid("winddir"));
             return {
                 count: records.length, tempAvg: mean(valid("temp")), tempMax: max(valid("tempHigh")), tempMin: min(valid("tempLow")),
                 dewAvg: mean(valid("dewpt")), humAvg: mean(valid("humidity")), humMax: max(valid("humidity")),
@@ -6861,8 +7184,8 @@
                     ms: arr[0].ms,
                     temp: avg("temp"), tempHigh: max("tempHigh"), tempLow: min("tempLow"), dewpt: avg("dewpt"),
                     humidity: avg("humidity"), precipTotal: sum("precipTotal"), precipRate: max("precipRate"),
-                    windSpeed: avg("windSpeed"), windGust: max("windGust"), winddir: avg("winddir"),
-                    pressure: avg("pressure"), uv: max("uv"), solarRadiation: max("solarRadiation"),
+                    windSpeed: avg("windSpeed"), windGust: max("windGust"), winddir: circularMeanDeg(arr.map(x => x.winddir)),
+                    pressure: avg("pressure"), uv: max("uv"), solarRadiation: avg("solarRadiation"),
                     ...(hasDmcFixed ? { _dmcFixed: true, _origPrecip: origPrecipSum, _origRate: origRateMax, _dmcRef: arr.find(x => x._dmcRef)?._dmcRef } : {}),
                     extra
                 };
@@ -7198,7 +7521,7 @@
 
             document.getElementById("off-kpi-wind").textContent = winds.length ? `${mean(winds).toFixed(1)} km/h` : "-- km/h";
             document.getElementById("off-kpi-wind-sub").textContent = `Max Gust: ${gusts.length ? Math.max(...gusts).toFixed(1) : '--'} km/h`;
-            const avgDir = mean(dirs);
+            const avgDir = circularMeanDeg(dirs);
             document.getElementById("off-kpi-winddir").textContent = avgDir !== null ? `${avgDir.toFixed(0)}°` : "--°";
             document.getElementById("off-kpi-winddir-sub").textContent = `Sector: ${degToCompass(avgDir)}`;
             document.getElementById("off-kpi-press").textContent = press.length ? `${mean(press).toFixed(1)} hPa` : "-- hPa";
@@ -8227,55 +8550,74 @@
         function runQualityControlCheck(records) {
             let suspectCount = 0;
             const reasons = { temp: 0, range: 0, hum: 0, press: 0, wind: 0, rain: 0, spike: 0 };
-            const sorted = [...records].sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+            const sorted = [...(records || [])].sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+            const cleanRecords = [];
             let prevTemp = null;
 
             sorted.forEach(r => {
                 let flagged = false;
-                if (r.temp !== null && (r.temp < -35 || r.temp > 58)) { flagged = true; reasons.temp++; }
-                if (r.tempHigh !== null && r.tempLow !== null && r.tempLow > r.tempHigh + 0.5) { flagged = true; reasons.range++; }
-                if (r.humidity !== null && (r.humidity < 0 || r.humidity > 100.5)) { flagged = true; reasons.hum++; }
-                if (r.pressure !== null && (r.pressure < 850 || r.pressure > 1080)) { flagged = true; reasons.press++; }
-                if (r.windSpeed !== null && (r.windSpeed < 0 || r.windSpeed > 200)) { flagged = true; reasons.wind++; }
-                if ((r.precipTotal !== null && r.precipTotal < 0) || (r.precipRate !== null && r.precipRate > 150)) { flagged = true; reasons.rain++; }
-                if (prevTemp !== null && r.temp !== null && Math.abs(r.temp - prevTemp) > 15) { flagged = true; reasons.spike++; }
-                if (r.temp !== null) prevTemp = r.temp;
+                if (r.temp !== null && !isNaN(r.temp) && (r.temp < -35 || r.temp > 58)) { flagged = true; reasons.temp++; }
+                if (r.tempHigh !== null && r.tempLow !== null && !isNaN(r.tempHigh) && !isNaN(r.tempLow) && r.tempLow > r.tempHigh + 0.5) { flagged = true; reasons.range++; }
+                if (r.humidity !== null && !isNaN(r.humidity) && (r.humidity < 0 || r.humidity > 100.5)) { flagged = true; reasons.hum++; }
+                if (r.pressure !== null && !isNaN(r.pressure) && (r.pressure < 850 || r.pressure > 1080)) { flagged = true; reasons.press++; }
+                if (r.windSpeed !== null && !isNaN(r.windSpeed) && (r.windSpeed < 0 || r.windSpeed > 200)) { flagged = true; reasons.wind++; }
+                if ((r.precipTotal !== null && !isNaN(r.precipTotal) && r.precipTotal < 0) || (r.precipRate !== null && !isNaN(r.precipRate) && r.precipRate > 150)) { flagged = true; reasons.rain++; }
+                if (prevTemp !== null && r.temp !== null && !isNaN(r.temp) && Math.abs(r.temp - prevTemp) > 15) { flagged = true; reasons.spike++; }
+                if (!flagged && r.temp !== null && !isNaN(r.temp)) prevTemp = r.temp;
                 if (flagged) suspectCount++;
+                else cleanRecords.push(r);
             });
 
-            const pct = records.length ? Number(((suspectCount / records.length) * 100).toFixed(1)) : 0;
-            return { suspectCount, pct, reasons };
+            const pct = sorted.length ? Number(((suspectCount / sorted.length) * 100).toFixed(1)) : 0;
+            return { suspectCount, pct, reasons, cleanRecords, totalChecked: sorted.length };
         }
 
-        function computeScientificAnalysisForStation(records, meta, includePartial = true) {
+        function computeScientificAnalysisForStation(records, meta, includePartial = true, excludeQc = true) {
             const lat = (meta && !isNaN(meta.lat)) ? Number(meta.lat) : 35.5575;
             const lon = (meta && !isNaN(meta.lon)) ? Number(meta.lon) : 45.4350;
             const elev = (meta && !isNaN(meta.elev)) ? Number(meta.elev) : 780;
+            const windHeightM = (meta && !isNaN(meta.windHeight)) ? Number(meta.windHeight) : 3.0;
             const qc = runQualityControlCheck(records);
+            const activeRecords = (excludeQc && qc.cleanRecords && qc.cleanRecords.length > 0) ? qc.cleanRecords : (records || []);
 
-            if (!records || records.length === 0) {
+            if (!activeRecords || activeRecords.length === 0) {
                 return { stationName: meta?.name || "Station", stationId: meta?.id || "--", lat, lon, elev, count: 0, qc, empty: true };
             }
 
             const vpdArr = [], esArr = [], eaArr = [], dewArr = [], depArr = [], humArr = [], appArr = [], tempArr = [], windArr = [], gustArr = [];
             let chillingHours = 0;
 
-            const sorted = [...records].sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+            const sorted = [...activeRecords].sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+            const isMonthlySeries = sorted.every(r => /^\d{4}-\d{2}$/.test((r.timeLocal || "").trim()));
+
             const stepHoursList = [];
             for (let i = 1; i < Math.min(sorted.length, 60); i++) {
-                const d1 = new Date(sorted[i - 1].timeLocal.replace(" ", "T"));
-                const d2 = new Date(sorted[i].timeLocal.replace(" ", "T"));
+                const s1 = (sorted[i - 1].timeLocal || "").trim();
+                const s2 = (sorted[i].timeLocal || "").trim();
+                const d1 = new Date(/^\d{4}-\d{2}$/.test(s1) ? `${s1}-15T00:00:00` : s1.replace(" ", "T"));
+                const d2 = new Date(/^\d{4}-\d{2}$/.test(s2) ? `${s2}-15T00:00:00` : s2.replace(" ", "T"));
                 const diffH = (d2 - d1) / 3600000;
-                if (diffH > 0 && diffH <= 24) stepHoursList.push(diffH);
+                if (diffH > 0 && diffH <= 800) stepHoursList.push(diffH);
             }
             stepHoursList.sort((a, b) => a - b);
-            const stepHrs = stepHoursList.length ? stepHoursList[Math.floor(stepHoursList.length / 2)] : 1;
+            const rawStepHrs = stepHoursList.length ? stepHoursList[Math.floor(stepHoursList.length / 2)] : (isMonthlySeries ? 720 : 1);
+            const isWeeklySeries = !isMonthlySeries && (rawStepHrs >= 120 && rawStepHrs <= 216);
+            const stepHrs = isMonthlySeries ? 720 : (isWeeklySeries ? 168 : Math.min(rawStepHrs, 24));
+            const isPeakSolarOnly = sorted.some(r => r._isPeakSolarOnly) && stepHrs >= 20;
             const hasSolarSensor = sorted.some(r => r.solarRadiation !== null && !isNaN(r.solarRadiation));
+
+            // FAO-56 Eq. 7: Station atmospheric pressure (kPa) derived from true station elevation (avoids WU sea-level pressure bias)
+            const stationP_kpa = 101.3 * Math.pow((293 - 0.0065 * elev) / 293, 5.26);
+            // FAO-56 Eq. 47: Wind speed adjustment from mast height z_w (default 3 m) to standard 2 m height
+            const windAdjFactor = windHeightM > 0.5 ? (4.87 / Math.log(67.8 * windHeightM - 5.42)) : 1.0;
 
             sorted.forEach(r => {
                 if (r.temp !== null && !isNaN(r.temp)) {
                     tempArr.push(r.temp);
-                    if (r.temp < 7.2) chillingHours += Math.min(stepHrs, 24);
+                    if (r.temp < 7.2) {
+                        const chillDt = isMonthlySeries ? 720 : (isWeeklySeries ? 168 : Math.min(stepHrs, 24));
+                        chillingHours += chillDt;
+                    }
                     const es = calcSatVapourPressure(r.temp);
                     esArr.push(es);
                     if (r.humidity !== null && !isNaN(r.humidity)) {
@@ -8299,27 +8641,39 @@
                 if (r.windGust !== null && !isNaN(r.windGust)) gustArr.push(r.windGust);
             });
 
-            const byDay = {};
+            const byPeriod = {};
             sorted.forEach(r => {
-                const day = (r.timeLocal || "").slice(0, 10);
-                if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
-                if (!byDay[day]) byDay[day] = [];
-                byDay[day].push(r);
+                const rawT = (r.timeLocal || "").trim();
+                const key = isMonthlySeries ? rawT.slice(0, 7) : rawT.slice(0, 10);
+                if (isMonthlySeries ? !/^\d{4}-\d{2}$/.test(key) : !/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+                if (!byPeriod[key]) byPeriod[key] = [];
+                byPeriod[key].push(r);
             });
 
             const todayStr = toLocalYMD(new Date());
-            const allDays = Object.keys(byDay).sort();
-            const expectedPerDay = stepHrs <= 0.15 ? 288 : (stepHrs <= 1.2 ? 24 : 1);
+            const allPeriods = Object.keys(byPeriod).sort();
+            const expectedPerPeriod = (isMonthlySeries || isWeeklySeries) ? 1 : (stepHrs <= 0.15 ? 288 : (stepHrs <= 1.2 ? 24 : 1));
 
             const dailyStats = [];
             let strictCompleteDays = 0;
+            let totalEffectiveDays = 0;
 
-            allDays.forEach(day => {
-                const arr = byDay[day];
-                const isToday = (day === todayStr);
-                const completeness = expectedPerDay === 1 ? 1 : Math.min(1, arr.length / expectedPerDay);
+            allPeriods.forEach(periodKey => {
+                const arr = byPeriod[periodKey];
+                let periodDays = 1;
+                let refDateStr = periodKey;
+                if (isMonthlySeries) {
+                    const [yy, mm] = periodKey.split("-").map(Number);
+                    periodDays = new Date(yy, mm, 0).getDate();
+                    refDateStr = `${periodKey}-15`;
+                } else if (isWeeklySeries) {
+                    periodDays = 7;
+                }
+
+                const isToday = (!isMonthlySeries && !isWeeklySeries && periodKey === todayStr);
+                const completeness = expectedPerPeriod === 1 ? 1 : Math.min(1, arr.length / expectedPerPeriod);
                 const isStrictComplete = (!isToday && completeness >= 0.75);
-                if (isStrictComplete) strictCompleteDays++;
+                if (isStrictComplete) strictCompleteDays += periodDays;
 
                 if (!isStrictComplete && !includePartial) return;
 
@@ -8329,27 +8683,21 @@
                 const rhVals = arr.map(x => x.humidity).filter(v => v !== null && !isNaN(v));
                 const uVals = arr.map(x => x.windSpeed).filter(v => v !== null && !isNaN(v));
                 const sVals = arr.map(x => x.solarRadiation).filter(v => v !== null && !isNaN(v));
-                const pVals = arr.map(x => x.pressure).filter(v => v !== null && !isNaN(v));
+                const rainVals = arr.map(x => x.precipTotal).filter(v => v !== null && !isNaN(v));
 
                 const tMax = tMaxVals.length ? Math.max(...tMaxVals) : null;
                 const tMin = tMinVals.length ? Math.min(...tMinVals) : null;
                 const tMean = (tMax !== null && tMin !== null) ? (tMax + tMin) / 2 : (tAvgVals.length ? tAvgVals.reduce((a, b) => a + b, 0) / tAvgVals.length : null);
-                const rain = arr.reduce((acc, x) => acc + (Number(x.precipTotal) || 0), 0);
-                const doy = calcDayOfYear(day);
-                const maxDaylightN = calcDaylightHoursN(lat, doy);
+                const rain = rainVals.length ? rainVals.reduce((acc, v) => acc + Number(v), 0) : null;
+                const doy = calcDayOfYear(refDateStr);
+                const maxDaylightN = calcDaylightHoursN(lat, doy) * periodDays;
 
-                // WMO Sunshine Duration: Direct/Global Solar >= 120 W/m² (supports 5-min, hourly & daily!)
+                // Estimated Sunshine Duration (Global Irradiance >= 120 W/m²).
+                // Requires sub-daily (5-min or hourly) telemetry; daily WU peak-only solarRadiationHigh is excluded.
                 let sunshineHrs = null;
-                if (sVals.length > 0) {
-                    if (stepHrs <= 2.5) {
-                        const sunnyCount = arr.filter(x => x.solarRadiation !== null && Number(x.solarRadiation) >= 120).length;
-                        sunshineHrs = Number(Math.min(maxDaylightN, sunnyCount * stepHrs).toFixed(2));
-                    } else {
-                        // Daily summary row: estimate sunshine from mean solar vs clear-sky
-                        const avgS = sVals.reduce((a, b) => a + b, 0) / sVals.length;
-                        const estFrac = Math.max(0, Math.min(1, avgS / 350));
-                        sunshineHrs = Number((estFrac * maxDaylightN).toFixed(2));
-                    }
+                if (sVals.length > 0 && !isPeakSolarOnly && stepHrs <= 2.5) {
+                    const sunnyCount = arr.filter(x => x.solarRadiation !== null && !isNaN(x.solarRadiation) && Number(x.solarRadiation) >= 120).length;
+                    sunshineHrs = Number(Math.min(maxDaylightN, sunnyCount * stepHrs).toFixed(2));
                 }
 
                 const Ra = calcExtraterrestrialRadiationRa(lat, doy);
@@ -8360,15 +8708,14 @@
 
                     if (rhVals.length > 0 && uVals.length > 0) {
                         const rhMean = rhVals.reduce((a, b) => a + b, 0) / rhVals.length;
-                        const u2 = (uVals.reduce((a, b) => a + b, 0) / uVals.length) / 3.6;
-                        const P_kpa = pVals.length ? (pVals.reduce((a, b) => a + b, 0) / pVals.length) / 10 : 101.3 * Math.pow((293 - 0.0065 * elev) / 293, 5.26);
-                        const gamma = 0.000665 * P_kpa;
+                        const u2 = ((uVals.reduce((a, b) => a + b, 0) / uVals.length) / 3.6) * windAdjFactor;
+                        const gamma = 0.000665 * stationP_kpa;
                         const es_day = (calcSatVapourPressure(tMax) + calcSatVapourPressure(tMin)) / 2;
                         const ea_day = es_day * (rhMean / 100);
                         const deltaSlope = (4098 * calcSatVapourPressure(tMean)) / Math.pow(tMean + 237.3, 2);
                         const Rso = (0.75 + 2e-5 * elev) * Ra;
-                        // Only use observed solar average when sub-daily (5-min/hourly); daily rows store midday peak (solarRadiationHigh)
-                        const RsRaw = (sVals.length && stepHrs <= 2.5)
+                        // Only use observed solar average when sub-daily (5-min/hourly) and not peak-only
+                        const RsRaw = (sVals.length && !isPeakSolarOnly && stepHrs <= 2.5)
                             ? Math.max(0.5, (sVals.reduce((a, b) => a + b, 0) / sVals.length) * 0.0864)
                             : (0.16 * Math.sqrt(td) * Ra);
                         const Rs = Math.min(Rso, Math.max(0.5, RsRaw));
@@ -8382,19 +8729,25 @@
                     }
                 }
 
-                const dayFrac = isStrictComplete ? 1 : Math.max(0.04, completeness);
-                const rsMJ_day = sVals.length ? Number(((sVals.reduce((a, b) => a + b, 0) / sVals.length) * 0.0864).toFixed(2)) : null;
+                const dayScale = periodDays * (isStrictComplete ? 1 : Math.max(0.04, completeness));
+                totalEffectiveDays += periodDays;
+                // Only compute observed daily solar energy (MJ/m²/day) when sub-daily mean is available (never from WU daily peak)
+                const rsMJ_day = (sVals.length && !isPeakSolarOnly && stepHrs <= 2.5)
+                    ? Number(((sVals.reduce((a, b) => a + b, 0) / sVals.length) * 0.0864).toFixed(2))
+                    : null;
+
                 dailyStats.push({
-                    day, tMax, tMin, tMean,
+                    day: periodKey, tMax, tMin, tMean, periodDays,
                     dtr: (tMax !== null && tMin !== null) ? (tMax - tMin) : null,
-                    rain,
+                    rain: rain ?? 0,
+                    hasRainData: rain !== null,
                     sunshineHrs,
                     Ra: Number(Ra.toFixed(2)),
                     rsMJ: rsMJ_day,
                     maxDaylightN: Number(maxDaylightN.toFixed(2)),
-                    et0HS: et0HS !== null ? et0HS * dayFrac : null,
-                    et0PM: et0PM !== null ? et0PM * dayFrac : null,
-                    gdd10: tMean !== null ? Math.max(0, tMean - 10) * dayFrac : 0,
+                    et0HS: et0HS !== null ? et0HS * dayScale : null,
+                    et0PM: et0PM !== null ? et0PM * dayScale : null,
+                    gdd10: tMean !== null ? Math.max(0, tMean - 10) * dayScale : 0,
                     isStrictComplete
                 });
             });
@@ -8409,24 +8762,32 @@
                 ? Number(Math.min(100, (totalSunshineHrs / totalPossibleDaylight) * 100).toFixed(1))
                 : null;
 
-            const totalRainUsed = dailyStats.length ? Number(dailyStats.reduce((s, d) => s + d.rain, 0).toFixed(2)) : null;
+            const daysWithRainData = dailyStats.filter(d => d.hasRainData);
+            const totalRainUsed = daysWithRainData.length ? Number(daysWithRainData.reduce((s, d) => s + d.rain, 0).toFixed(2)) : null;
             const et0HSList = dailyStats.map(d => d.et0HS).filter(v => v !== null);
             const et0PMList = dailyStats.map(d => d.et0PM).filter(v => v !== null);
             const totalEt0HS = et0HSList.length ? Number(et0HSList.reduce((a, b) => a + b, 0).toFixed(2)) : null;
             const totalEt0PM = et0PMList.length ? Number(et0PMList.reduce((a, b) => a + b, 0).toFixed(2)) : null;
-            const primaryEt0 = totalEt0HS;
+
+            // Primary ET0: FAO-56 Penman-Monteith when available, fallback to Hargreaves-Samani
+            const primaryEt0 = (totalEt0PM !== null) ? totalEt0PM : totalEt0HS;
+            const primaryEt0Method = (totalEt0PM !== null) ? "FAO-56 Penman–Monteith" : "FAO-56 Hargreaves–Samani (fallback)";
             const waterBalance = (totalRainUsed !== null && primaryEt0 !== null) ? Number((totalRainUsed - primaryEt0).toFixed(2)) : null;
-            const aridityIndex = (totalRainUsed !== null && primaryEt0 !== null && primaryEt0 > 0) ? Number((totalRainUsed / primaryEt0).toFixed(2)) : null;
+            const aridityIndex = (totalEffectiveDays >= 90 && totalRainUsed !== null && primaryEt0 !== null && primaryEt0 > 0)
+                ? Number((totalRainUsed / primaryEt0).toFixed(2))
+                : null;
 
             let wetDays = 0, heavyRainDays = 0, wettestDayMm = null, wettestDayDate = "";
             let longestDrySpell = 0, curDry = 0, longestWetSpell = 0, curWet = 0;
             let summerDays = 0, veryHotDays = 0, tropicalNights = 0, frostDays = 0, totalGDD10 = 0;
 
             dailyStats.forEach(d => {
-                if (d.rain >= 1.0) { wetDays++; curWet++; curDry = 0; if (curWet > longestWetSpell) longestWetSpell = curWet; }
-                else { curDry++; curWet = 0; if (curDry > longestDrySpell) longestDrySpell = curDry; }
-                if (d.rain >= 10.0) heavyRainDays++;
-                if (wettestDayMm === null || d.rain > wettestDayMm) { wettestDayMm = Number(d.rain.toFixed(2)); wettestDayDate = d.day; }
+                if (d.hasRainData) {
+                    if (d.rain >= 1.0) { wetDays++; curWet++; curDry = 0; if (curWet > longestWetSpell) longestWetSpell = curWet; }
+                    else { curDry++; curWet = 0; if (curDry > longestDrySpell) longestDrySpell = curDry; }
+                    if (d.rain >= 10.0) heavyRainDays++;
+                    if (wettestDayMm === null || d.rain > wettestDayMm) { wettestDayMm = Number(d.rain.toFixed(2)); wettestDayDate = d.day; }
+                }
                 if (d.tMax !== null && d.tMax > 25) summerDays++;
                 if (d.tMax !== null && d.tMax >= 40) veryHotDays++;
                 if (d.tMin !== null && d.tMin > 20) tropicalNights++;
@@ -8456,11 +8817,12 @@
             // Degree Days (HDD18, CDD18), USDA-SCS Effective Rainfall (Pe), and Clear-Sky Solar Ratio (Rs/Rso)
             let totalHDD18 = 0, totalCDD18 = 0, totalPe = 0, rsRatioSum = 0, rsRatioCnt = 0;
             dailyStats.forEach(d => {
+                const mult = d.periodDays || 1;
                 if (d.tMean !== null) {
-                    totalHDD18 += Math.max(0, 18 - d.tMean);
-                    totalCDD18 += Math.max(0, d.tMean - 18);
+                    totalHDD18 += Math.max(0, 18 - d.tMean) * mult;
+                    totalCDD18 += Math.max(0, d.tMean - 18) * mult;
                 }
-                const P = d.rain || 0;
+                const P = d.hasRainData ? (d.rain || 0) : 0;
                 totalPe += P > 0 ? (P < 8 ? P * (1 - 0.02 * P) : (0.72 * P + 0.96)) : 0;
                 const rso = Number(((0.75 + 2e-5 * elev) * (d.Ra || 20)).toFixed(2));
                 d.rsoMJ = rso;
@@ -8484,7 +8846,7 @@
                 else vpdClass = "High Stress";
             }
 
-            let aridityClass = "--";
+            let aridityClass = totalEffectiveDays < 90 ? "N/A (< 90 days)" : "--";
             if (aridityIndex !== null) {
                 if (aridityIndex < 0.05) aridityClass = "Hyper-Arid";
                 else if (aridityIndex < 0.20) aridityClass = "Arid";
@@ -8493,14 +8855,25 @@
                 else aridityClass = aridityIndex >= 1.0 ? "Humid (Surplus)" : "Humid (Seasonal Deficit)";
             }
 
+            // Compute calendar-span completeness (%)
+            let expectedCalendarDays = totalEffectiveDays;
+            if (!isMonthlySeries && !isWeeklySeries && allPeriods.length >= 2) {
+                const dFirst = new Date(allPeriods[0] + "T00:00:00");
+                const dLast = new Date(allPeriods[allPeriods.length - 1] + "T00:00:00");
+                expectedCalendarDays = Math.max(allPeriods.length, Math.round((dLast - dFirst) / 86400000) + 1);
+            }
+            const completePct = expectedCalendarDays > 0 ? Math.min(100, Math.round((strictCompleteDays / expectedCalendarDays) * 100)) : 0;
+
             const advParts = [];
             if (primaryEt0 !== null) {
-                if (primaryEt0 < 2) advParts.push(`Evaporative demand is minimal (ET0 = ${primaryEt0} mm).`);
-                else if (primaryEt0 < 15) advParts.push(`Moderate cumulative evaporative demand (ET0 = ${primaryEt0} mm).`);
-                else advParts.push(`High cumulative evaporative demand (ET0 = ${primaryEt0} mm); monitor soil moisture.`);
+                if (primaryEt0 < 2) advParts.push(`Evaporative demand is minimal (${primaryEt0Method} ET0 = ${primaryEt0} mm).`);
+                else if (primaryEt0 < 15) advParts.push(`Moderate cumulative evaporative demand (${primaryEt0Method} ET0 = ${primaryEt0} mm).`);
+                else advParts.push(`High cumulative evaporative demand (${primaryEt0Method} ET0 = ${primaryEt0} mm); monitor soil moisture.`);
             }
             if (totalSunshineHrs !== null) {
-                advParts.push(`Cumulative sunshine: ${totalSunshineHrs} hrs (avg ${meanDailySunshineHrs} hrs/day, ${sunshinePctPossible}% of daylight).`);
+                advParts.push(`Estimated sunshine (Global ≥120 W/m²): ${totalSunshineHrs} hrs (avg ${meanDailySunshineHrs} hrs/day, ${sunshinePctPossible}% of daylight).`);
+            } else if (isPeakSolarOnly) {
+                advParts.push("Daily WU peak-solar records excluded from sunshine/Rs estimates (switch to 5-Min or 1-Hour for solar energy).");
             }
             if (meanHum !== null && meanVpd !== null) {
                 advParts.push(`RH ${meanHum}% with VPD ${meanVpd} kPa indicates ${vpdClass.toLowerCase()}.`);
@@ -8514,17 +8887,19 @@
                 else if (waterBalance > 5) advParts.push(`Moisture surplus (+${waterBalance} mm): zero irrigation needed.`);
                 else advParts.push("Water balance near equilibrium; irrigation negligible.");
             }
-            if (qc.suspectCount > 0) advParts.push(`QC: ${qc.suspectCount} suspect record(s) (${qc.pct}%).`);
+            advParts.push(`Completeness: ${completePct}% (${strictCompleteDays}/${expectedCalendarDays} d).`);
+            if (qc.suspectCount > 0) advParts.push(`QC: ${qc.suspectCount} suspect record(s) (${qc.pct}%)${excludeQc ? " excluded" : ""}.`);
 
             return {
                 stationName: meta?.name || sorted[0].stationName || "Station",
                 stationId: meta?.id || sorted[0].stationId || "--",
-                lat, lon, elev, count: sorted.length, stepHrs, hasSolarSensor,
-                totalDaysSpan: allDays.length, strictCompleteDays, usedDaysCount: dailyStats.length,
-                completePct: allDays.length ? Math.round((strictCompleteDays / allDays.length) * 100) : 0,
-                includePartial, qc,
+                lat, lon, elev, windHeightM, stationP_kpa: Number(stationP_kpa.toFixed(2)),
+                count: sorted.length, stepHrs, hasSolarSensor, isPeakSolarOnly,
+                totalDaysSpan: expectedCalendarDays, strictCompleteDays, usedDaysCount: dailyStats.length,
+                totalEffectiveDays, completePct,
+                includePartial, excludeQc, qc,
                 meanVpd, vpdClass, meanEs, meanEa, meanDtr, meanTmax, meanTmin,
-                totalRainUsed, totalEt0HS, totalEt0PM, waterBalance, aridityIndex, aridityClass,
+                totalRainUsed, totalEt0HS, totalEt0PM, primaryEt0, primaryEt0Method, waterBalance, aridityIndex, aridityClass,
                 totalSunshineHrs, meanDailySunshineHrs, sunshinePctPossible, dailyStats,
                 wettestDayMm, wettestDayDate, wetDays, heavyRainDays,
                 longestDrySpell, longestWetSpell, summerDays, veryHotDays, tropicalNights, frostDays,
@@ -8589,7 +8964,7 @@
                     interaction: { mode: "index", intersect: false },
                     plugins: {
                         legend: { labels: { color: textColor, font: { size: 11, weight: "bold" } } },
-                        inChartStatsBoxPlugin: { title: "WMO Sunshine (≥120 W/m²)", lines: statsLines }
+                        inChartStatsBoxPlugin: { title: "Est. Sunshine (Global ≥120 W/m²)", lines: statsLines }
                     },
                     scales: {
                         x: { ticks: { color: textColor, maxTicksLimit: 10, font: { size: 10 } }, grid: { color: gridColor } },
@@ -8603,19 +8978,20 @@
         function getScientificResultsForMode(mode) {
             const prefix = mode === "offline" ? "off" : "live";
             const includePartial = document.getElementById(`${prefix}SciIncludePartial`)?.checked ?? true;
+            const excludeQc = document.getElementById(`${prefix}SciExcludeQc`)?.checked ?? true;
             const results = [];
 
             if (mode === "offline") {
                 const active = offlineDatasets.filter(d => d.active);
                 active.forEach(ds => {
                     const recs = offlineGetResampledRecords(ds);
-                    results.push(computeScientificAnalysisForStation(recs, { id: ds.fileName || ds.id, name: ds.label, lat: ds.lat ?? 35.5575, lon: ds.lon ?? 45.4350, elev: 780 }, includePartial));
+                    results.push(computeScientificAnalysisForStation(recs, { id: ds.fileName || ds.id, name: ds.label, lat: ds.lat ?? 35.5575, lon: ds.lon ?? 45.4350, elev: ds.elev ?? 780 }, includePartial, excludeQc));
                 });
             } else {
                 const activeStations = getSelectedStations();
                 activeStations.forEach(st => {
                     const recs = globalDataset.filter(r => r.stationId === st.id);
-                    results.push(computeScientificAnalysisForStation(recs, { id: st.id, name: st.name, lat: st.lat, lon: st.lon, elev: 780 }, includePartial));
+                    results.push(computeScientificAnalysisForStation(recs, { id: st.id, name: st.name, lat: st.lat, lon: st.lon, elev: st.elev ?? 780 }, includePartial, excludeQc));
                 });
             }
             results.forEach(r => enrichResultWithEra5Normal(r));
@@ -11999,6 +12375,1804 @@
             a.href = encodeURI("data:text/csv;charset=utf-8," + lines.join("\n"));
             a.download = `UOS_10Band_Thermal_Duration_${toLocalYMD(new Date())}.csv`;
             a.click();
+        }
+
+
+        // ============================================================================
+        // 7-DAY / 14-DAY WEATHER FORECAST ENGINE (OPEN-METEO + BAROMETRIC NOWCAST + MAP)
+        // ============================================================================
+        const forecastState = {
+            data: null,
+            cache: new Map(),
+            regionalCache: new Map(),
+            localObsCache: new Map(), // stationId -> { _ts, records }
+            regionalPoints: [],
+            chartInst: null,
+            mapInst: null,
+            mapMarkerLayer: null,
+            mapDayIdx: 0
+        };
+
+        function getRecentRecordsForStation(st) {
+            if (!st) return [];
+            if (st.offlineDs) return offlineGetResampledRecords(st.offlineDs);
+            const fromGlobal = (globalDataset || []).filter(r => r.stationId === st.id);
+            if (fromGlobal.length >= 4) return fromGlobal;
+            const cached = forecastState.localObsCache.get(st.id);
+            if (cached && cached.records && cached.records.length > 0) return cached.records;
+            return fromGlobal;
+        }
+
+        async function ensureRecentLocalDataForStations(stations, forceRefresh = false) {
+            const list = (stations || []).filter(s => s && !s.isRegional && !s.offlineDs && !String(s.id).startsWith("__"));
+            if (!list.length) return;
+
+            const now = new Date();
+            const endStr = toLocalYMD(now);
+            const startD = new Date(now.getTime() - 2 * 86400000); // last 48 hours
+            const startStr = toLocalYMD(startD);
+
+            const missing = list.filter(st => {
+                if (!forceRefresh) {
+                    const inGlobal = (globalDataset || []).filter(r => r.stationId === st.id);
+                    if (inGlobal.length >= 4) return false;
+                    const cached = forecastState.localObsCache.get(st.id);
+                    if (cached && (Date.now() - cached._ts < 15 * 60 * 1000) && cached.records.length > 0) return false;
+                }
+                return true;
+            });
+
+            if (!missing.length) return;
+            const statusEl = document.getElementById("fcStatusText");
+            for (let i = 0; i < missing.length; i++) {
+                const st = missing[i];
+                if (statusEl) {
+                    statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-500 mr-1"></i> Loading last 48h sensor data for <strong>${escapeHtml(st.name)}</strong> (${i + 1}/${missing.length})...`;
+                }
+                try {
+                    const recs = activeSource === "ecowitt"
+                        ? await fetchEcowittStationRange(st.id, st.name, startStr, endStr, "hourly", null)
+                        : await fetchWuStationRange(st.id, st.name, startStr, endStr, "hourly", null);
+                    if (recs && recs.length > 0) {
+                        forecastState.localObsCache.set(st.id, { _ts: Date.now(), records: recs });
+                    }
+                } catch (e) {
+                    console.warn("Could not auto-load 48h local data for", st.id, e);
+                }
+                if (i < missing.length - 1) await sleep(220);
+            }
+        }
+
+        const SULI_BASIN_FORECAST_POINTS = [
+            { id: "REG_DUKAN",  name: "Dukan Lake",   lat: 35.954, lon: 44.953, elev: 520, isRegional: true },
+            { id: "REG_HALAB",  name: "Halabja",      lat: 35.178, lon: 45.986, elev: 690, isRegional: true },
+            { id: "REG_PENJW",  name: "Penjwen",      lat: 35.621, lon: 45.949, elev: 1310, isRegional: true },
+            { id: "REG_CHAMCH", name: "Chamchamal",   lat: 35.534, lon: 44.834, elev: 705, isRegional: true },
+            { id: "REG_RANYA",  name: "Ranya",        lat: 36.255, lon: 44.882, elev: 575, isRegional: true },
+            { id: "REG_DARB",   name: "Darbandikhan", lat: 35.113, lon: 45.689, elev: 485, isRegional: true }
+        ];
+
+        // Chart.js plugin: draws subtle vertical "NOW -> FORECAST" divider on Live Dashboard
+        const forecastNowLinePlugin = {
+            id: 'forecastNowLinePlugin',
+            afterDatasetsDraw(chart, args, options) {
+                const idx = options?.splitIdx ?? -1;
+                if (idx < 0 || !chart.scales?.x || !chart.chartArea) return;
+                const xPos = chart.scales.x.getPixelForValue(idx);
+                if (!isFinite(xPos)) return;
+                const { ctx, chartArea } = chart;
+                ctx.save();
+                ctx.strokeStyle = "#f59e0b";
+                ctx.lineWidth = 1.8;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                ctx.moveTo(xPos, chartArea.top);
+                ctx.lineTo(xPos, chartArea.bottom);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = "#f59e0b";
+                ctx.font = "bold 10px Inter, sans-serif";
+                ctx.fillText("NOW → 7d FORECAST", Math.min(xPos + 5, chartArea.right - 108), chartArea.top + 12);
+                ctx.restore();
+            }
+        };
+        Chart.register(forecastNowLinePlugin);
+
+        function getQualitativeRainOutlook(rainMm, probPct, dp3h = 0, activeRainRate = 0, isOfflineLocal = false) {
+            const r = Number(rainMm || 0);
+            const p = Number(probPct || 0);
+            if (isOfflineLocal) {
+                if (dp3h <= -2.5 || (dp3h <= -1.5 && activeRainRate >= 1.5) || r >= 15) {
+                    return { text: "Heavy Rain / Storm Likely", cls: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30" };
+                }
+                if (dp3h <= -1.5 || (dp3h <= -0.8 && p >= 70) || r >= 4.0) {
+                    return { text: "Moderate–Heavy Rain Likely", cls: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30" };
+                }
+                if (p >= 50 || r >= 1.0 || activeRainRate >= 0.2) {
+                    return { text: "Light–Moderate Rain Likely", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" };
+                }
+                if (p >= 30) {
+                    return { text: "Scattered Showers Possible", cls: "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700" };
+                }
+                return { text: "Dry / Fair Conditions", cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25" };
+            }
+            if (r >= 20) return { text: "Heavy Rain Likely", cls: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30" };
+            if (r >= 8)  return { text: "Moderate–Heavy Rain Likely", cls: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30" };
+            if (r >= 2 || (p >= 60 && r >= 0.5)) return { text: "Light–Moderate Rain Likely", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" };
+            if (r >= 0.2 || p >= 35) return { text: "Scattered Showers Possible", cls: "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700" };
+            return { text: "Dry / Low Rain Risk", cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25" };
+        }
+
+        function wmoCodeInfo(code) {
+            const c = Number(code);
+            if (c === 0) return { icon: "fa-sun text-amber-500", label: "Clear Sky" };
+            if (c === 1) return { icon: "fa-sun text-amber-400", label: "Mainly Clear" };
+            if (c === 2) return { icon: "fa-cloud-sun text-amber-400", label: "Partly Cloudy" };
+            if (c === 3) return { icon: "fa-cloud text-slate-400", label: "Overcast" };
+            if (c === 45 || c === 48) return { icon: "fa-smog text-slate-400", label: "Fog / Mist" };
+            if ([51, 53, 55, 56, 57].includes(c)) return { icon: "fa-cloud-rain text-sky-400", label: "Drizzle" };
+            if ([61, 63, 80, 81].includes(c)) return { icon: "fa-cloud-rain text-blue-500", label: "Rain" };
+            if ([65, 66, 67, 82].includes(c)) return { icon: "fa-cloud-showers-heavy text-blue-600", label: "Heavy Rain" };
+            if ([71, 73, 75, 77, 85, 86].includes(c)) return { icon: "fa-snowflake text-cyan-400", label: "Snow" };
+            if ([95, 96, 99].includes(c)) return { icon: "fa-cloud-bolt text-indigo-500", label: "Thunderstorm" };
+            return { icon: "fa-cloud-sun text-slate-400", label: "Variable" };
+        }
+
+        function populateForecastStationSelect() {
+            const sel = document.getElementById("fcStationSelect");
+            if (!sel) return;
+            const liveList = getStations();
+            const offActive = (typeof offlineDatasets !== "undefined") ? offlineDatasets.filter(d => d.active) : [];
+            const prev = sel.value;
+
+            let opts = "";
+            if (liveList.length > 1) {
+                opts += `<option value="__ALL_LIVE__">📊 All Live Stations (${liveList.length} Stns Ensemble — Auto-Load 48h)</option>`;
+            }
+            if (offActive.length > 0) {
+                opts += `<option value="__ALL_OFFLINE__">📂 All Active Offline CSV/Excel Stations (${offActive.length} Stns Ensemble)</option>`;
+            }
+            liveList.forEach(st => {
+                opts += `<option value="${escapeHtml(st.id)}">📍 ${escapeHtml(st.name)} (${st.lat.toFixed(2)}°N, ${st.lon.toFixed(2)}°E, ${st.elev ?? 780}m)</option>`;
+            });
+            offActive.forEach(ds => {
+                const lat = ds.lat ?? 35.5575, lon = ds.lon ?? 45.4350, elev = ds.elev ?? 780;
+                opts += `<option value="off:${escapeHtml(ds.id)}">📄 [Offline] ${escapeHtml(ds.label)} (${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E)</option>`;
+            });
+
+            sel.innerHTML = opts;
+            const validValues = new Set([...sel.options].map(o => o.value));
+            if (prev && validValues.has(prev)) sel.value = prev;
+            else {
+                const selLive = getSelectedStations();
+                if (selLive.length > 1 && validValues.has("__ALL_LIVE__")) sel.value = "__ALL_LIVE__";
+                else if (selLive[0] && validValues.has(selLive[0].id)) sel.value = selLive[0].id;
+            }
+        }
+
+        function resolveForecastTargetSelection() {
+            const val = document.getElementById("fcStationSelect")?.value || "";
+            const liveList = getStations();
+            const offList = (typeof offlineDatasets !== "undefined") ? offlineDatasets.filter(d => d.active) : [];
+
+            if (val === "__ALL_LIVE__") {
+                const stns = getStations();
+                const avgLat = stns.reduce((s, x) => s + Number(x.lat ?? 35.5575), 0) / stns.length;
+                const avgLon = stns.reduce((s, x) => s + Number(x.lon ?? 45.4350), 0) / stns.length;
+                const avgElev = Math.round(stns.reduce((s, x) => s + Number(x.elev ?? 780), 0) / stns.length);
+                const recs = stns.flatMap(st => getRecentRecordsForStation(st));
+                return {
+                    station: { id: "__ALL_LIVE__", name: `All Live Stations Ensemble (${stns.length} Stns)`, lat: avgLat, lon: avgLon, elev: avgElev },
+                    stations: stns,
+                    records: recs,
+                    isMulti: stns.length > 1
+                };
+            }
+            if (val === "__ALL_OFFLINE__" && offList.length > 0) {
+                const stns = offList.map((ds, i) => ({
+                    id: ds.id, name: ds.label,
+                    lat: ds.lat ?? (35.5575 + i * 0.01), lon: ds.lon ?? (45.4350 + i * 0.012), elev: ds.elev ?? 780
+                }));
+                const avgLat = stns.reduce((s, x) => s + Number(x.lat), 0) / stns.length;
+                const avgLon = stns.reduce((s, x) => s + Number(x.lon), 0) / stns.length;
+                const avgElev = Math.round(stns.reduce((s, x) => s + Number(x.elev), 0) / stns.length);
+                const recs = offlineGetCombinedRecords();
+                return {
+                    station: { id: "__ALL_OFFLINE__", name: `Offline Ensemble (${stns.length} Stations)`, lat: avgLat, lon: avgLon, elev: avgElev },
+                    stations: stns,
+                    records: recs,
+                    isMulti: stns.length > 1
+                };
+            }
+            if (val.startsWith("off:")) {
+                const dsId = val.slice(4);
+                const ds = offList.find(d => d.id === dsId) || offList[0];
+                if (ds) {
+                    const st = { id: ds.id, name: ds.label, lat: ds.lat ?? 35.5575, lon: ds.lon ?? 45.4350, elev: ds.elev ?? 780 };
+                    return { station: st, stations: [st], records: offlineGetResampledRecords(ds), isMulti: false };
+                }
+            }
+            const st = liveList.find(s => s.id === val) || getSelectedStations()[0] || liveList[0];
+            const recs = getRecentRecordsForStation(st);
+            return { station: st, stations: [st], records: recs, isMulti: false };
+        }
+
+        function computeLocalStationBias(stationRecords, modelHourly) {
+            if (!stationRecords || !stationRecords.length || !modelHourly || !modelHourly.length) {
+                return { n: 0, tempBias: 0, humBias: 0, pressBias: 0, windRatio: 1 };
+            }
+            const obsMap = new Map();
+            stationRecords.forEach(r => {
+                const hrKey = (r.timeLocal || "").slice(0, 13);
+                if (!hrKey) return;
+                if (!obsMap.has(hrKey)) obsMap.set(hrKey, []);
+                obsMap.get(hrKey).push(r);
+            });
+
+            const dT = [], dH = [], dP = [], wObs = [], wMod = [];
+            modelHourly.forEach(m => {
+                const hrKey = m.timeLocal.slice(0, 13);
+                const recs = obsMap.get(hrKey);
+                if (!recs || !recs.length) return;
+                const avg = (k) => {
+                    const vals = recs.map(x => x[k]).filter(v => v !== null && !isNaN(v));
+                    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+                };
+                const oT = avg("temp"), oH = avg("humidity"), oP = avg("pressure"), oW = avg("windSpeed");
+                if (oT !== null && m.tempRaw !== null) dT.push(oT - m.tempRaw);
+                if (oH !== null && m.humidityRaw !== null) dH.push(oH - m.humidityRaw);
+                if (oP !== null && m.pressureRaw !== null) dP.push(oP - m.pressureRaw);
+                if (oW !== null && m.windSpeedRaw !== null && m.windSpeedRaw > 1.5) { wObs.push(oW); wMod.push(m.windSpeedRaw); }
+            });
+
+            const meanClamped = (arr, maxAbs) => {
+                if (arr.length < 3) return 0;
+                const m = arr.reduce((a, b) => a + b, 0) / arr.length;
+                return Number(Math.max(-maxAbs, Math.min(maxAbs, m)).toFixed(2));
+            };
+            const windRatio = (wObs.length >= 4 && wMod.length >= 4)
+                ? Number(Math.max(0.5, Math.min(1.8, (wObs.reduce((a, b) => a + b, 0) / wMod.reduce((a, b) => a + b, 0)))).toFixed(2))
+                : 1.0;
+
+            return {
+                n: Math.max(dT.length, dH.length, dP.length),
+                tempBias: meanClamped(dT, 6.0),
+                humBias: meanClamped(dH, 20.0),
+                pressBias: meanClamped(dP, 15.0),
+                windRatio
+            };
+        }
+
+        // ============================================================================
+        // UPGRADED BAROMETRIC & MOISTURE 48H OFFLINE LOCAL NOWCASTER (MULTI-STATION!)
+        // ============================================================================
+        function buildOfflineLocalForecast(station, daysCount = 2, customRecords = null, participatingStationsCount = 1) {
+            const stRecs = Array.isArray(customRecords)
+                ? customRecords
+                : (globalDataset || []).filter(r => r.stationId === station.id);
+            const sorted = [...stRecs].sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+            const last = sorted[sorted.length - 1] || { temp: 14, humidity: 60, pressure: 925, windSpeed: 8, winddir: 270, dewpt: 6, precipTotal: 0, precipRate: 0 };
+
+            // 1. Group into hourly chronological buckets so multi-station & 5-min data analyze cleanly
+            const hrBuckets = new Map();
+            sorted.forEach(r => {
+                const hk = (r.timeLocal || "").slice(0, 13);
+                if (!hk) return;
+                if (!hrBuckets.has(hk)) hrBuckets.set(hk, []);
+                hrBuckets.get(hk).push(r);
+            });
+            const hrKeys = [...hrBuckets.keys()].sort();
+            const hrSeries = hrKeys.map(k => {
+                const a = hrBuckets.get(k);
+                const avg = (p) => { const v = a.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? v.reduce((s, n) => s + n, 0) / v.length : null; };
+                const max = (p) => { const v = a.map(x => x[p]).filter(n => n !== null && !isNaN(n)); return v.length ? Math.max(...v) : null; };
+                // Areal mean hourly rain across stations
+                const byStRain = {};
+                a.forEach(x => { byStRain[x.stationId] = (byStRain[x.stationId] || 0) + (Number(x.precipTotal) || 0); });
+                const stCnt = Object.keys(byStRain).length || 1;
+                const rainHr = Object.values(byStRain).reduce((s, n) => s + n, 0) / stCnt;
+                return {
+                    key: k,
+                    hour: parseInt(k.slice(11, 13), 10) || 0,
+                    temp: avg("temp"),
+                    humidity: avg("humidity"),
+                    dewpt: avg("dewpt"),
+                    pressure: avg("pressure"),
+                    windSpeed: avg("windSpeed"),
+                    winddir: circularMeanDeg(a.map(x => x.winddir)),
+                    solarRadiation: avg("solarRadiation"),
+                    precipTotal: rainHr,
+                    precipRate: max("precipRate") ?? rainHr
+                };
+            });
+
+            // 2. Compute Barometric Tendency (3h & 6h ΔP), Active Rain Rate, RH & Dew-Point Spread
+            const validP = hrSeries.filter(x => x.pressure !== null);
+            const latestP = validP.length ? validP[validP.length - 1].pressure : (last.pressure ?? 925);
+            const p3hAgo = validP.length >= 4 ? validP[validP.length - 4].pressure : (validP.length >= 2 ? validP[0].pressure : latestP);
+            const p6hAgo = validP.length >= 7 ? validP[validP.length - 7].pressure : p3hAgo;
+            const dp3h = Number((latestP - p3hAgo).toFixed(2));
+            const dp6h = Number((latestP - p6hAgo).toFixed(2));
+
+            const recent3h = hrSeries.slice(-3);
+            const recent6h = hrSeries.slice(-6);
+            const latestHr = hrSeries[hrSeries.length - 1] || {};
+            const activeRainRate = Math.max(
+                Number(latestHr.precipRate || 0),
+                Number(latestHr.precipTotal || 0),
+                recent3h.length ? recent3h.reduce((s, x) => s + (x.precipTotal || 0), 0) / recent3h.length : 0
+            );
+            const recent6hRainSum = recent6h.reduce((s, x) => s + (x.precipTotal || 0), 0);
+            const curTemp = latestHr.temp ?? last.temp ?? 14;
+            const curHum = latestHr.humidity ?? last.humidity ?? 60;
+            const curDew = latestHr.dewpt ?? last.dewpt ?? (curTemp - (100 - curHum) / 5);
+            const dewSpread = Math.max(0, curTemp - curDew);
+
+            // 3. Score Synoptic Rain Signal (Barometer + Active Rain + Moisture)
+            let baseProb = 12;
+            if (dp3h <= -3.0) baseProb += 62;
+            else if (dp3h <= -1.8) baseProb += 48;
+            else if (dp3h <= -0.8) baseProb += 32;
+            else if (dp3h <= -0.3) baseProb += 18;
+            else if (dp3h >= 1.5) baseProb -= 12;
+
+            if (dp6h <= -3.5) baseProb += 14;
+            if (activeRainRate >= 2.0) baseProb += 45;
+            else if (activeRainRate >= 0.2) baseProb += 35;
+            else if (recent6hRainSum >= 0.5) baseProb += 20;
+
+            if (curHum >= 85) baseProb += 18;
+            else if (curHum >= 75) baseProb += 10;
+            if (dewSpread <= 2.0) baseProb += 14;
+            else if (dewSpread <= 4.0) baseProb += 6;
+            baseProb = Math.max(5, Math.min(96, Math.round(baseProb)));
+
+            // Expected peak hourly rainfall rate (mm/hr) from current rain + barometric forcing
+            let expectedPeakRate = activeRainRate;
+            if (expectedPeakRate < 0.2 && (dp3h <= -1.0 || (dp3h <= -0.4 && curHum >= 78))) {
+                const dropMag = Math.abs(Math.min(0, dp3h));
+                expectedPeakRate = Number((0.4 + dropMag * 0.95 * (curHum / 80)).toFixed(2));
+            } else if (expectedPeakRate > 0 && dp3h <= -1.0) {
+                expectedPeakRate = Number((expectedPeakRate * (1 + Math.min(0.6, Math.abs(dp3h) * 0.15))).toFixed(2));
+            }
+            // Mild elevation orographic factor (+6% per 100 m above 780 m when moist/falling pressure)
+            const stElev = Number(station?.elev ?? 780);
+            const oroFactor = (dp3h <= -0.5 && curHum >= 70) ? Math.max(0.85, Math.min(1.35, 1 + ((stElev - 780) / 100) * 0.06)) : 1.0;
+            expectedPeakRate = Math.min(18, Number((expectedPeakRate * oroFactor).toFixed(2)));
+
+            // 4. Build Diurnal Climatology from recent 7 days of station(s)
+            const byHour = Array.from({ length: 24 }, () => ({ t: [], h: [], w: [], s: [] }));
+            hrSeries.slice(-168).forEach(r => {
+                if (r.temp !== null) byHour[r.hour].t.push(r.temp);
+                if (r.humidity !== null) byHour[r.hour].h.push(r.humidity);
+                if (r.windSpeed !== null) byHour[r.hour].w.push(r.windSpeed);
+                if (r.solarRadiation !== null) byHour[r.hour].s.push(r.solarRadiation);
+            });
+            const meanOr = (a, fb) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : fb;
+
+            const now = new Date();
+            now.setMinutes(0, 0, 0);
+            const totalHrs = Math.min(Math.max(daysCount, 2), 3) * 24;
+            const hourly = [];
+
+            for (let i = 1; i <= totalHrs; i++) {
+                const dt = new Date(now.getTime() + i * 3600000);
+                const hh = dt.getHours();
+
+                // Pressure projection: continues dp3h trend with exponential damping, then gently rebounds
+                const trendFactor = Math.exp(-i / 10);
+                const pRatePerHr = dp3h / 3;
+                const projP = Number((latestP + pRatePerHr * (1 - Math.exp(-i / 8)) * 7.5 + (dp3h < -0.8 && i > 18 ? (i - 18) * 0.08 : 0)).toFixed(1));
+
+                // Rain probability envelope: peaks early if raining now, or peaks at 4-8h if barometer is falling
+                let probCurve;
+                if (activeRainRate >= 0.2) {
+                    const decayTau = dp3h <= -0.8 ? 20 : (dp3h >= 0.8 ? 6 : 12);
+                    probCurve = baseProb * Math.exp(-(i - 1) / decayTau) + 10 * (1 - Math.exp(-(i - 1) / decayTau));
+                } else if (dp3h <= -0.5) {
+                    const peakHr = dp3h <= -2.0 ? 4 : 7;
+                    const bell = Math.exp(-Math.pow((i - peakHr) / 11, 2));
+                    probCurve = Math.max(10, baseProb * (0.35 + 0.65 * bell) * Math.exp(-Math.max(0, i - peakHr) / 28));
+                } else {
+                    probCurve = Math.max(5, baseProb * Math.exp(-i / 16));
+                }
+                const precipProb = Math.max(5, Math.min(96, Math.round(probCurve)));
+
+                // Hourly precipitation depth (mm)
+                let rainHr = 0;
+                if (expectedPeakRate > 0.05 && precipProb >= 42) {
+                    const peakHr = activeRainRate >= 0.2 ? 2 : (dp3h <= -2.0 ? 5 : 8);
+                    const spread = dp3h <= -1.0 ? 11 : 7;
+                    const envelope = Math.exp(-Math.pow((i - peakHr) / spread, 2));
+                    const wetBoost = Math.max(0, (precipProb - 38) / 58);
+                    rainHr = Number((expectedPeakRate * envelope * wetBoost).toFixed(2));
+                    if (rainHr < 0.05) rainHr = 0;
+                }
+
+                // Temperature, Humidity, Wind, Solar modulated by projected rain/clouds
+                const cloudCool = rainHr > 0 ? -1.4 : (precipProb >= 50 ? -0.7 : 0);
+                const tVal = Number((meanOr(byHour[hh].t, curTemp) + cloudCool * trendFactor).toFixed(1));
+                const hBase = meanOr(byHour[hh].h, curHum);
+                const hVal = Number(Math.max(10, Math.min(100, hBase + (rainHr > 0 ? 14 : (precipProb >= 50 ? 7 : 0)) * Math.exp(-i / 24))).toFixed(0));
+                const windBoost = dp3h <= -1.2 ? (1 + Math.min(0.55, Math.abs(dp3h) * 0.14) * trendFactor) : 1;
+                const wVal = Number(Math.max(0, meanOr(byHour[hh].w, latestHr.windSpeed ?? 6) * windBoost).toFixed(1));
+                const sRaw = meanOr(byHour[hh].s, (hh >= 7 && hh <= 17) ? 320 * Math.sin(((hh - 6) / 12) * Math.PI) : 0);
+                const cloudAtten = rainHr > 0 ? 0.32 : (precipProb >= 50 ? 0.55 : 1.0);
+                const sVal = Number(Math.max(0, sRaw * cloudAtten).toFixed(0));
+                const dewVal = Number((tVal - ((100 - hVal) / 5)).toFixed(1));
+
+                let wCode = 1;
+                if (rainHr >= 5.0 && dp3h <= -2.2) wCode = 95;
+                else if (rainHr >= 3.0) wCode = 65;
+                else if (rainHr >= 0.4) wCode = 61;
+                else if (rainHr > 0 || precipProb >= 58) wCode = 51;
+                else if (precipProb >= 38 || hVal >= 84) wCode = 3;
+                else if (precipProb >= 22) wCode = 2;
+
+                const timeLocal = `${toLocalYMD(dt)} ${String(hh).padStart(2, "0")}:00`;
+                hourly.push({
+                    timeLocal, isFuture: true,
+                    tempRaw: tVal, tempCal: tVal,
+                    humidityRaw: hVal, humidityCal: hVal,
+                    dewptRaw: dewVal, dewptCal: dewVal,
+                    precipTotal: rainHr, precipProb,
+                    windSpeedRaw: wVal, windSpeedCal: wVal,
+                    windGustRaw: Number((wVal * 1.48).toFixed(1)), windGustCal: Number((wVal * 1.48).toFixed(1)),
+                    winddir: latestHr.winddir ?? last.winddir ?? 270,
+                    pressureRaw: projP, pressureCal: projP,
+                    solarRadiation: sVal, uv: Number((sVal / 110).toFixed(1)),
+                    weatherCode: wCode
+                });
+            }
+
+            const byDay = {};
+            hourly.forEach(r => { const d = r.timeLocal.slice(0, 10); if (!byDay[d]) byDay[d] = []; byDay[d].push(r); });
+            const daily = Object.keys(byDay).sort().map(d => {
+                const a = byDay[d];
+                const tMax = Math.max(...a.map(x => x.tempCal)), tMin = Math.min(...a.map(x => x.tempCal));
+                const tAvg = Number((a.reduce((s, x) => s + x.tempCal, 0) / a.length).toFixed(1));
+                const rainSum = Number(a.reduce((s, x) => s + (x.precipTotal || 0), 0).toFixed(1));
+                const maxProb = Math.max(...a.map(x => x.precipProb || 0));
+                const dominantCode = Math.max(...a.map(x => x.weatherCode || 1));
+                const doy = calcDayOfYear(d);
+                const Ra = calcExtraterrestrialRadiationRa(station.lat ?? 35.5575, doy);
+                const et0Day = Number(Math.max(0.2, 0.0023 * (tAvg + 17.8) * Math.sqrt(Math.max(0.5, tMax - tMin)) * (0.408 * Ra)).toFixed(2));
+                return {
+                    date: d, weatherCode: dominantCode,
+                    tempMaxRaw: tMax, tempMaxCal: tMax,
+                    tempMinRaw: tMin, tempMinCal: tMin,
+                    tempAvgRaw: tAvg, tempAvgCal: tAvg,
+                    precipSum: rainSum, precipProbMax: maxProb,
+                    windMaxRaw: Math.max(...a.map(x => x.windSpeedCal)), windMaxCal: Math.max(...a.map(x => x.windSpeedCal)),
+                    windGustMaxRaw: Math.max(...a.map(x => x.windGustCal)), windGustMaxCal: Math.max(...a.map(x => x.windGustCal)),
+                    uvMax: Math.max(...a.map(x => x.uv)), et0: et0Day
+                };
+            });
+
+            return {
+                station, model: "local_only",
+                modelLabel: `Local Barometric & Rain Nowcast (${participatingStationsCount} Stn${participatingStationsCount > 1 ? "s" : ""}, 48h Offline)`,
+                days: daily.length, isOfflineLocal: true,
+                localDiagnostics: { dp3h, dp6h, activeRainRate: Number(activeRainRate.toFixed(2)), curHum: Math.round(curHum), baseProb, stationsCount: participatingStationsCount },
+                bias: { n: stRecs.length, tempBias: 0, humBias: 0, pressBias: 0, windRatio: 1 },
+                fetchedAt: new Date().toLocaleTimeString(), fetchedDateTime: formatExactDateTimeWithTz(new Date()),
+                hourly, daily
+            };
+        }
+
+        async function fetchOpenMeteoForecast(station, model = "best_match", days = 7, forceRefresh = false, localRecords = null, stationsCount = 1) {
+            if (model === "local_only") {
+                return buildOfflineLocalForecast(station, 2, localRecords, stationsCount);
+            }
+            const cacheKey = `${station.id}_${model}_${days}`;
+            if (!forceRefresh && forecastState.cache.has(cacheKey)) {
+                const cached = forecastState.cache.get(cacheKey);
+                if (Date.now() - cached._ts < 15 * 60 * 1000) return cached.payload;
+            }
+
+            const lat = Number(station.lat ?? 35.5575).toFixed(4);
+            const lon = Number(station.lon ?? 45.4350).toFixed(4);
+            const elev = Number(station.elev ?? 780);
+            const hourlyVars = [
+                "temperature_2m", "relative_humidity_2m", "dew_point_2m",
+                "precipitation", "precipitation_probability", "weather_code",
+                "surface_pressure", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m",
+                "shortwave_radiation", "uv_index"
+            ].join(",");
+            const dailyVars = [
+                "weather_code", "temperature_2m_max", "temperature_2m_min",
+                "precipitation_sum", "precipitation_probability_max",
+                "wind_speed_10m_max", "wind_gusts_10m_max", "uv_index_max", "et0_fao_evapotranspiration"
+            ].join(",");
+
+            let url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${elev}&hourly=${hourlyVars}&daily=${dailyVars}&past_days=3&forecast_days=${days}&timezone=auto`;
+            if (model && model !== "best_match") {
+                url += `&models=${encodeURIComponent(model)}`;
+            }
+
+            const modelNames = {
+                best_match: "Open-Meteo Best Match (Auto)",
+                ecmwf_ifs025: "ECMWF IFS (0.25°)",
+                gfs_seamless: "NOAA GFS Seamless",
+                icon_seamless: "DWD ICON Seamless"
+            };
+
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 14000);
+                const res = await fetch(url, { signal: controller.signal });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                if (!json || !json.hourly || !json.daily) throw new Error("Empty Open-Meteo response");
+
+                const nowStr = `${toLocalYMD(new Date())} ${String(new Date().getHours()).padStart(2, "0")}:00`;
+                const h = json.hourly;
+                const allHourly = (h.time || []).map((t, i) => {
+                    const timeLocal = t.replace("T", " ").slice(0, 16);
+                    return {
+                        timeLocal,
+                        isFuture: timeLocal >= nowStr,
+                        tempRaw: h.temperature_2m?.[i] ?? null,
+                        humidityRaw: h.relative_humidity_2m?.[i] ?? null,
+                        dewptRaw: h.dew_point_2m?.[i] ?? null,
+                        precipTotal: h.precipitation?.[i] ?? 0,
+                        precipProb: h.precipitation_probability?.[i] ?? null,
+                        weatherCode: h.weather_code?.[i] ?? 0,
+                        pressureRaw: h.surface_pressure?.[i] ?? null,
+                        windSpeedRaw: h.wind_speed_10m?.[i] ?? null,
+                        windGustRaw: h.wind_gusts_10m?.[i] ?? null,
+                        winddir: h.wind_direction_10m?.[i] ?? null,
+                        solarRadiation: h.shortwave_radiation?.[i] ?? null,
+                        uv: h.uv_index?.[i] ?? null
+                    };
+                });
+
+                const recsForBias = Array.isArray(localRecords) ? localRecords : (globalDataset || []).filter(r => r.stationId === station.id);
+                const bias = computeLocalStationBias(recsForBias, allHourly);
+                const applyBias = (r) => ({
+                    ...r,
+                    tempCal: r.tempRaw !== null ? Number((r.tempRaw + bias.tempBias).toFixed(1)) : null,
+                    humidityCal: r.humidityRaw !== null ? Number(Math.max(0, Math.min(100, r.humidityRaw + bias.humBias)).toFixed(0)) : null,
+                    dewptCal: r.dewptRaw !== null ? Number((r.dewptRaw + bias.tempBias * 0.85).toFixed(1)) : null,
+                    pressureCal: r.pressureRaw !== null ? Number((r.pressureRaw + bias.pressBias).toFixed(1)) : null,
+                    windSpeedCal: r.windSpeedRaw !== null ? Number((r.windSpeedRaw * bias.windRatio).toFixed(1)) : null,
+                    windGustCal: r.windGustRaw !== null ? Number((r.windGustRaw * bias.windRatio).toFixed(1)) : null
+                });
+
+                const futureHourly = allHourly.filter(r => r.isFuture).map(applyBias);
+                const todayYMD = toLocalYMD(new Date());
+                const d = json.daily;
+                const daily = (d.time || []).map((dt, i) => {
+                    const tMaxRaw = d.temperature_2m_max?.[i] ?? null;
+                    const tMinRaw = d.temperature_2m_min?.[i] ?? null;
+                    const tMaxCal = tMaxRaw !== null ? Number((tMaxRaw + bias.tempBias).toFixed(1)) : null;
+                    const tMinCal = tMinRaw !== null ? Number((tMinRaw + bias.tempBias).toFixed(1)) : null;
+                    const tAvgRaw = (tMaxRaw !== null && tMinRaw !== null) ? Number(((tMaxRaw + tMinRaw) / 2).toFixed(1)) : null;
+                    const tAvgCal = (tMaxCal !== null && tMinCal !== null) ? Number(((tMaxCal + tMinCal) / 2).toFixed(1)) : null;
+                    const wRaw = d.wind_speed_10m_max?.[i] ?? null;
+                    const gRaw = d.wind_gusts_10m_max?.[i] ?? null;
+                    return {
+                        date: dt,
+                        weatherCode: d.weather_code?.[i] ?? 0,
+                        tempMaxRaw: tMaxRaw, tempMaxCal: tMaxCal,
+                        tempMinRaw: tMinRaw, tempMinCal: tMinCal,
+                        tempAvgRaw: tAvgRaw, tempAvgCal: tAvgCal,
+                        precipSum: d.precipitation_sum?.[i] ?? 0,
+                        precipProbMax: d.precipitation_probability_max?.[i] ?? null,
+                        windMaxRaw: wRaw, windMaxCal: wRaw !== null ? Number((wRaw * bias.windRatio).toFixed(1)) : null,
+                        windGustMaxRaw: gRaw, windGustMaxCal: gRaw !== null ? Number((gRaw * bias.windRatio).toFixed(1)) : null,
+                        uvMax: d.uv_index_max?.[i] ?? null,
+                        et0: d.et0_fao_evapotranspiration?.[i] ?? null
+                    };
+                }).filter(x => x.date >= todayYMD);
+
+                const payload = {
+                    station, model, modelLabel: modelNames[model] || model,
+                    days: daily.length, isOfflineLocal: false,
+                    bias, fetchedAt: new Date().toLocaleTimeString(), fetchedDateTime: formatExactDateTimeWithTz(new Date()),
+                    hourly: futureHourly, daily
+                };
+                forecastState.cache.set(cacheKey, { _ts: Date.now(), payload });
+                return payload;
+            } catch (err) {
+                console.warn("Open-Meteo Forecast failed, using offline barometric nowcast:", err);
+                showToast("Open-Meteo unreachable — switched to Offline Barometric & Rain Nowcast.", "warn");
+                return buildOfflineLocalForecast(station, 2, localRecords, stationsCount);
+            }
+        }
+
+        async function loadForecastData(forceRefresh = false) {
+            populateForecastStationSelect();
+            let target = resolveForecastTargetSelection();
+            if (!target || !target.station) return;
+
+            const model = document.getElementById("fcModelSelect")?.value || "best_match";
+            const days = parseInt(document.getElementById("fcDaysSelect")?.value || "7", 10);
+            const statusEl = document.getElementById("fcStatusText");
+
+            // Auto-fetch last 48h hourly sensor data for any missing station(s) so local nowcast & calibration use real data
+            await ensureRecentLocalDataForStations(target.stations, forceRefresh);
+            target = resolveForecastTargetSelection();
+
+            if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-500 mr-1"></i> Fetching ${days}-day forecast for <strong>${escapeHtml(target.station.name)}</strong>...`;
+
+            forecastState.data = await fetchOpenMeteoForecast(target.station, model, days, forceRefresh, target.records, target.stations.length);
+            renderForecastView();
+            loadForecastMapData(forceRefresh);
+            if (document.getElementById("liveShowForecastOverlay")?.checked) updateChart();
+        }
+
+        async function toggleLiveForecastOverlay() {
+            const checked = document.getElementById("liveShowForecastOverlay")?.checked;
+            if (!checked) {
+                updateChart();
+                return;
+            }
+            const st = getSelectedStations()[0];
+            if (!st) return;
+            if (!forecastState.data || forecastState.data.station.id !== st.id) {
+                const badge = document.getElementById("statusBadge");
+                const oldHtml = badge?.innerHTML || "";
+                if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Loading +7d Forecast...`;
+                forecastState.data = await fetchOpenMeteoForecast(st, "best_match", 7, false);
+                if (badge) badge.innerHTML = oldHtml;
+            }
+            updateChart();
+        }
+
+        function appendForecastExtensionToLiveChart(labels, datasets, statsBoxLines, param, isBar) {
+            const fc = forecastState.data;
+            if (!fc || !labels.length) return { splitIdx: -1 };
+            const useDaily = (currentInterval === "daily" || currentInterval === "weekly" || currentInterval === "monthly");
+            const lastObsLabel = labels[labels.length - 1];
+            const splitIdx = labels.length - 1;
+
+            const fcPoints = [];
+            if (useDaily) {
+                fc.daily.forEach(d => {
+                    if (d.date <= lastObsLabel.slice(0, 10)) return;
+                    let val = null;
+                    if (param === "temp") val = d.tempAvgCal;
+                    else if (param === "precipTotal") val = d.precipSum;
+                    else if (param === "windSpeed") val = d.windMaxCal;
+                    else if (param === "uv") val = d.uvMax;
+                    else return;
+                    fcPoints.push({ label: d.date, val, high: d.tempMaxCal, low: d.tempMinCal });
+                });
+            } else {
+                fc.hourly.forEach(h => {
+                    if (h.timeLocal <= lastObsLabel) return;
+                    let val = null;
+                    if (param === "temp") val = h.tempCal;
+                    else if (param === "precipTotal" || param === "precipRate") val = h.precipTotal;
+                    else if (param === "humidity") val = h.humidityCal;
+                    else if (param === "dewpt") val = h.dewptCal;
+                    else if (param === "windSpeed") val = h.windSpeedCal;
+                    else if (param === "winddir") val = h.winddir;
+                    else if (param === "pressure") val = h.pressureCal;
+                    else if (param === "uv") val = h.uv;
+                    else if (param === "solarRadiation") val = h.solarRadiation;
+                    if (val !== null && val !== undefined) fcPoints.push({ label: h.timeLocal, val });
+                });
+            }
+
+            if (!fcPoints.length) return { splitIdx: -1 };
+
+            const obsLen = labels.length;
+            fcPoints.forEach(p => labels.push(p.label));
+            datasets.forEach(ds => {
+                for (let i = 0; i < fcPoints.length; i++) ds.data.push(null);
+            });
+
+            const fcData = new Array(obsLen + fcPoints.length).fill(null);
+            if (!isBar && datasets.length > 0) {
+                const refDs = (param === "temp" && datasets.length >= 2) ? datasets[1] : datasets[0];
+                const lastObsVal = refDs.data[obsLen - 1];
+                if (lastObsVal !== null && lastObsVal !== undefined) fcData[obsLen - 1] = lastObsVal;
+            }
+            fcPoints.forEach((p, idx) => { fcData[obsLen + idx] = p.val; });
+
+            const calibTag = fc.bias.n >= 3 ? "Calibrated" : "Model";
+            datasets.push({
+                label: `7d Forecast (${calibTag} — ${fc.modelLabel.split(" ")[0]})`,
+                data: fcData,
+                borderColor: "#f59e0b",
+                backgroundColor: isBar ? "rgba(245, 158, 11, 0.55)" : "rgba(245, 158, 11, 0.14)",
+                borderWidth: 2.2,
+                borderDash: isBar ? undefined : [6, 4],
+                pointRadius: 0,
+                tension: 0.25,
+                fill: !isBar
+            });
+
+            const vals = fcPoints.map(p => p.val).filter(v => v !== null && !isNaN(v));
+            if (vals.length) {
+                const meta = PARAM_META[param] || { unit: "" };
+                const summaryTxt = (param === "precipTotal")
+                    ? `7d Fcst Σ: ${vals.reduce((a, b) => a + b, 0).toFixed(1)} mm`
+                    : `7d Fcst: ${Math.min(...vals).toFixed(1)}–${Math.max(...vals).toFixed(1)} ${meta.unit}`;
+                statsBoxLines.push({ color: "#f59e0b", text: summaryTxt });
+            }
+            return { splitIdx };
+        }
+
+        function renderForecastView() {
+            const fc = forecastState.data;
+            if (!fc) return;
+            const useCal = (document.getElementById("fcCalibMode")?.value || "calibrated") === "calibrated";
+            const statusEl = document.getElementById("fcStatusText");
+            const biasBadge = document.getElementById("fcBiasBadge");
+
+            if (statusEl) {
+                statusEl.innerHTML = `<i class="fa-solid fa-satellite-dish text-amber-500 mr-1"></i> <strong>${escapeHtml(fc.station.name)}</strong> (${fc.station.lat.toFixed(3)}°N, ${fc.station.lon.toFixed(3)}°E, ${fc.station.elev ?? 780} m) • Model: <strong>${escapeHtml(fc.modelLabel)}</strong> • Fetched ${fc.fetchedDateTime || fc.fetchedAt}`;
+            }
+            if (biasBadge) {
+                if (fc.isOfflineLocal && fc.localDiagnostics) {
+                    const d = fc.localDiagnostics;
+                    const sgn = d.dp3h >= 0 ? `+${d.dp3h}` : `${d.dp3h}`;
+                    const firstDayRain = fc.daily?.[0]?.precipSum || 0;
+                    const out = getQualitativeRainOutlook(firstDayRain, d.baseProb, d.dp3h, d.activeRainRate, true);
+                    biasBadge.textContent = `${out.text} • 3h ΔP ${sgn} hPa | Rain ${d.activeRainRate} mm/h | RH ${d.curHum}% | Prob ${d.baseProb}%`;
+                } else if (fc.bias.n >= 3 && useCal) {
+                    const sign = (v) => v >= 0 ? `+${v}` : `${v}`;
+                    biasBadge.textContent = `Calibrated (n=${fc.bias.n}h): ΔT ${sign(fc.bias.tempBias)}°C | ΔRH ${sign(fc.bias.humBias)}% | Wind ×${fc.bias.windRatio}`;
+                } else if (!useCal) {
+                    biasBadge.textContent = "Raw NWP Model (No Station Bias)";
+                } else {
+                    biasBadge.textContent = "Raw NWP (Fetch Live Hourly Data to Calibrate)";
+                }
+            }
+
+            renderForecastCards(fc, useCal);
+            renderForecastChart();
+            renderForecastTable(fc, useCal);
+            const slider = document.getElementById("fcMapDaySlider");
+            if (slider) {
+                slider.max = Math.max(0, fc.daily.length - 1);
+                if (forecastState.mapDayIdx >= fc.daily.length) forecastState.mapDayIdx = 0;
+                slider.value = forecastState.mapDayIdx;
+            }
+            setTimeout(() => {
+                initForecastMap();
+                if (forecastState.mapInst) forecastState.mapInst.invalidateSize();
+                renderForecastMapMarkers();
+            }, 100);
+        }
+
+        // ============================================================================
+        // INTERACTIVE REGIONAL FORECAST MAP
+        // ============================================================================
+        function initForecastMap() {
+            const el = document.getElementById("forecastMap");
+            if (!el || forecastState.mapInst) return;
+            forecastState.mapInst = L.map("forecastMap").setView([35.56, 45.43], 9);
+            const esriTopo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri" });
+            const esriSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri" });
+            const esriStreet = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri" });
+            esriTopo.addTo(forecastState.mapInst);
+            L.control.layers({ "🗺️ Topographic": esriTopo, "🛰️ Satellite": esriSat, "🛣️ Street": esriStreet }, null, { position: "topright", collapsed: true }).addTo(forecastState.mapInst);
+            forecastState.mapMarkerLayer = L.layerGroup().addTo(forecastState.mapInst);
+        }
+
+        async function loadForecastMapData(forceRefresh = false) {
+            initForecastMap();
+            const model = document.getElementById("fcModelSelect")?.value || "best_match";
+            const days = parseInt(document.getElementById("fcDaysSelect")?.value || "7", 10);
+            const showBasin = document.getElementById("fcMapShowBasin")?.checked ?? true;
+
+            // Gather user stations (live + any active offline stations)
+            const userStns = getStations().map(s => ({ id: s.id, name: s.name, lat: Number(s.lat), lon: Number(s.lon), elev: Number(s.elev ?? 780), isRegional: false }));
+            if (typeof offlineDatasets !== "undefined") {
+                offlineDatasets.filter(d => d.active).forEach((ds, i) => {
+                    if (!userStns.some(u => u.name === ds.label)) {
+                        userStns.push({ id: `off_${ds.id}`, name: ds.label, lat: Number(ds.lat ?? (35.56 + i * 0.015)), lon: Number(ds.lon ?? (45.43 + i * 0.015)), elev: Number(ds.elev ?? 780), isRegional: false, offlineDs: ds });
+                    }
+                });
+            }
+
+            // Offline / Local-only mode: auto-load 48h observations for all stations, then build per-station barometric nowcasts!
+            if (model === "local_only") {
+                await ensureRecentLocalDataForStations(userStns, forceRefresh);
+                forecastState.regionalPoints = userStns.map(st => {
+                    const recs = getRecentRecordsForStation(st);
+                    const localFc = buildOfflineLocalForecast(st, 2, recs, 1);
+                    return { ...st, daily: localFc.daily, isOfflineLocal: true, localDiagnostics: localFc.localDiagnostics };
+                });
+                renderForecastMapMarkers();
+                return;
+            }
+
+            const points = showBasin ? [...userStns, ...SULI_BASIN_FORECAST_POINTS] : [...userStns];
+            const cacheKey = `reg_${model}_${days}_${showBasin}_${userStns.map(s => s.id).join(",")}`;
+            if (!forceRefresh && forecastState.regionalCache.has(cacheKey)) {
+                const c = forecastState.regionalCache.get(cacheKey);
+                if (Date.now() - c._ts < 15 * 60 * 1000) {
+                    forecastState.regionalPoints = c.points;
+                    renderForecastMapMarkers();
+                    return;
+                }
+            }
+
+            try {
+                const lats = points.map(p => p.lat.toFixed(4)).join(",");
+                const lons = points.map(p => p.lon.toFixed(4)).join(",");
+                const dailyVars = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max";
+                let url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&daily=${dailyVars}&forecast_days=${days}&timezone=auto`;
+                if (model && model !== "best_match") url += `&models=${encodeURIComponent(model)}`;
+
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const raw = await res.json();
+                const arr = Array.isArray(raw) ? raw : [raw];
+                const todayYMD = toLocalYMD(new Date());
+
+                forecastState.regionalPoints = points.map((pt, idx) => {
+                    const d = arr[idx]?.daily || {};
+                    const daily = (d.time || []).map((dt, j) => ({
+                        date: dt,
+                        weatherCode: d.weather_code?.[j] ?? 0,
+                        tempMax: d.temperature_2m_max?.[j] ?? null,
+                        tempMin: d.temperature_2m_min?.[j] ?? null,
+                        precipSum: d.precipitation_sum?.[j] ?? 0,
+                        precipProbMax: d.precipitation_probability_max?.[j] ?? null,
+                        windMax: d.wind_speed_10m_max?.[j] ?? null,
+                        windGustMax: d.wind_gusts_10m_max?.[j] ?? null
+                    })).filter(x => x.date >= todayYMD);
+                    return { ...pt, daily, isOfflineLocal: false };
+                });
+
+                forecastState.regionalCache.set(cacheKey, { _ts: Date.now(), points: forecastState.regionalPoints });
+                renderForecastMapMarkers();
+            } catch (err) {
+                console.warn("Regional forecast map fetch failed, falling back to local station markers:", err);
+                forecastState.regionalPoints = userStns.map(st => {
+                    const recs = st.offlineDs ? offlineGetResampledRecords(st.offlineDs) : (globalDataset || []).filter(r => r.stationId === st.id);
+                    const localFc = buildOfflineLocalForecast(st, 2, recs, 1);
+                    return { ...st, daily: localFc.daily, isOfflineLocal: true };
+                });
+                renderForecastMapMarkers();
+            }
+        }
+
+        function onForecastMapDayChange() {
+            forecastState.mapDayIdx = parseInt(document.getElementById("fcMapDaySlider")?.value || "0", 10);
+            renderForecastMapMarkers();
+        }
+
+        function stepForecastMapDay(delta) {
+            const slider = document.getElementById("fcMapDaySlider");
+            if (!slider) return;
+            const max = parseInt(slider.max || "0", 10);
+            const next = Math.max(0, Math.min(max, forecastState.mapDayIdx + delta));
+            forecastState.mapDayIdx = next;
+            slider.value = next;
+            renderForecastMapMarkers();
+        }
+
+        function renderForecastMapMarkers() {
+            if (!forecastState.mapInst || !forecastState.mapMarkerLayer) return;
+            forecastState.mapMarkerLayer.clearLayers();
+            const pts = forecastState.regionalPoints || [];
+            const layerMode = document.getElementById("fcMapLayerSelect")?.value || "precip";
+            const dayIdx = forecastState.mapDayIdx || 0;
+            const lblEl = document.getElementById("fcMapDayLabel");
+
+            const refDate = pts[0]?.daily?.[dayIdx]?.date || forecastState.data?.daily?.[dayIdx]?.date || "";
+            if (lblEl) {
+                const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                const dName = refDate ? (dayIdx === 0 ? "Today" : dayNames[new Date(refDate + "T12:00:00").getDay()]) : `Day ${dayIdx + 1}`;
+                lblEl.textContent = refDate ? `${dName} (${refDate})` : `Day ${dayIdx + 1}`;
+            }
+
+            pts.forEach(pt => {
+                const d = pt.daily?.[dayIdx] || pt.daily?.[0];
+                if (!d) return;
+                const tHi = d.tempMax ?? d.tempMaxCal;
+                const tLo = d.tempMin ?? d.tempMinCal;
+                const rain = Number(d.precipSum || 0);
+                const prob = d.precipProbMax ?? "--";
+                const wind = d.windMax ?? d.windMaxCal;
+                const gust = d.windGustMax ?? d.windGustMaxCal;
+                const wmo = wmoCodeInfo(d.weatherCode);
+
+                let badgeVal = "", borderCol = "#f59e0b";
+                if (layerMode === "precip") {
+                    badgeVal = `💧 ${rain.toFixed(1)}mm (${prob}%)`;
+                    borderCol = rain >= 10 ? "#1d4ed8" : (rain >= 1 ? "#3b82f6" : (Number(prob) >= 40 ? "#0ea5e9" : "#64748b"));
+                } else if (layerMode === "temp") {
+                    badgeVal = `🌡️ ${tHi !== null ? tHi.toFixed(0) : '--'}° / ${tLo !== null ? tLo.toFixed(0) : '--'}°`;
+                    borderCol = (tHi !== null && tHi >= 35) ? "#dc2626" : ((tLo !== null && tLo <= 2) ? "#06b6d4" : "#f59e0b");
+                } else {
+                    badgeVal = `🌬️ ${wind !== null ? wind.toFixed(0) : '--'} km/h`;
+                    borderCol = (wind !== null && wind >= 35) ? "#e11d48" : "#14b8a6";
+                }
+
+                const iconHtml = `
+                    <div class="fc-map-badge" style="border-color:${borderCol}; ${pt.isRegional ? 'opacity:0.9;' : 'box-shadow:0 0 0 2px rgba(245,158,11,0.45), 0 4px 10px rgba(0,0,0,0.35);'}">
+                        <div style="font-size:9.5px; color:${pt.isRegional ? '#cbd5e1' : '#fcd34d'};">${pt.isRegional ? '' : '★ '}${escapeHtml(pt.name)}</div>
+                        <div>${badgeVal}</div>
+                    </div>`;
+
+                const divIcon = L.divIcon({ className: "", html: iconHtml, iconSize: [110, 34], iconAnchor: [55, 17] });
+                const marker = L.marker([pt.lat, pt.lon], { icon: divIcon }).addTo(forecastState.mapMarkerLayer);
+                marker.bindPopup(`
+                    <div style="font-family:Inter,sans-serif; font-size:11.5px; min-width:170px;">
+                        <div style="font-weight:800; color:#1e3a8a; margin-bottom:4px;">${escapeHtml(pt.name)} (${pt.elev}m)</div>
+                        <div style="color:#475569; margin-bottom:4px;"><strong>${d.date}</strong> • ${wmo.label}</div>
+                        <div>High / Low: <strong style="color:#e11d48;">${tHi ?? '--'}°C</strong> / <strong style="color:#0891b2;">${tLo ?? '--'}°C</strong></div>
+                        <div>Rain: <strong style="color:#2563eb;">${rain.toFixed(1)} mm</strong> (${prob}% prob)</div>
+                        <div style="font-weight:700; color:#1d4ed8; font-size:10.5px; margin-top:2px;">Outlook: ${getQualitativeRainOutlook(rain, prob, 0, 0, !!pt.isOfflineLocal).text}</div>
+                        <div>Max Wind / Gust: <strong>${wind ?? '--'}</strong> / <strong>${gust ?? '--'} km/h</strong></div>
+                    </div>
+                `);
+            });
+        }
+
+        function renderForecastCards(fc, useCal) {
+            const grid = document.getElementById("fcDailyCardsGrid");
+            if (!grid) return;
+            const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            grid.innerHTML = fc.daily.map((d, idx) => {
+                const dt = new Date(d.date + "T12:00:00");
+                const dayLbl = idx === 0 ? "Today" : dayNames[dt.getDay()];
+                const wmo = wmoCodeInfo(d.weatherCode);
+                const hi = useCal ? d.tempMaxCal : d.tempMaxRaw;
+                const lo = useCal ? d.tempMinCal : d.tempMinRaw;
+                const wind = useCal ? d.windMaxCal : d.windMaxRaw;
+                const rainMm = Number(d.precipSum || 0).toFixed(1);
+                const rainProb = d.precipProbMax !== null ? `${d.precipProbMax}%` : "--";
+                const diag = fc.localDiagnostics || {};
+                const outlook = getQualitativeRainOutlook(d.precipSum, d.precipProbMax, idx === 0 ? (diag.dp3h || 0) : 0, idx === 0 ? (diag.activeRainRate || 0) : 0, !!fc.isOfflineLocal);
+                return `
+                    <div onclick="forecastState.mapDayIdx=${idx}; const sl=document.getElementById('fcMapDaySlider'); if(sl) sl.value=${idx}; renderForecastMapMarkers();" class="cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 rounded-xl p-3.5 shadow-sm flex flex-col justify-between gap-2 uos-card-polish" title="Click to show this day on the Regional Forecast Map">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="text-xs font-extrabold text-slate-900 dark:text-white">${dayLbl}</div>
+                                <div class="text-[10px] font-mono text-slate-400">${d.date.slice(5)}</div>
+                            </div>
+                            <i class="fa-solid ${wmo.icon} text-xl"></i>
+                        </div>
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">${wmo.label}</div>
+                        <div class="px-1.5 py-0.5 rounded border text-[9.5px] font-extrabold text-center truncate ${outlook.cls}" title="${outlook.text}">${outlook.text}</div>
+                        <div class="flex items-baseline justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+                            <span class="text-base font-extrabold text-rose-500">${hi !== null ? hi.toFixed(1) : '--'}°</span>
+                            <span class="text-xs font-bold text-cyan-600 dark:text-cyan-400">${lo !== null ? lo.toFixed(1) : '--'}°</span>
+                        </div>
+                        <div class="text-[10.5px] space-y-0.5 text-slate-600 dark:text-slate-300">
+                            <div class="flex justify-between"><span><i class="fa-solid fa-droplet text-blue-500 mr-1"></i>Rain:</span><strong class="text-blue-600 dark:text-blue-400">${rainMm} mm (${rainProb})</strong></div>
+                            <div class="flex justify-between"><span><i class="fa-solid fa-wind text-teal-500 mr-1"></i>Wind:</span><strong>${wind !== null ? wind.toFixed(0) : '--'} km/h</strong></div>
+                            <div class="flex justify-between"><span><i class="fa-solid fa-water text-amber-500 mr-1"></i>ET₀:</span><strong>${d.et0 !== null ? d.et0.toFixed(1) : '--'} mm</strong></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderForecastChart() {
+            const fc = forecastState.data;
+            const canvas = document.getElementById("forecastMainChart");
+            if (!fc || !canvas) return;
+            if (forecastState.chartInst) { forecastState.chartInst.destroy(); forecastState.chartInst = null; }
+
+            const param = document.getElementById("fcParamSelect")?.value || "temp";
+            const useCal = (document.getElementById("fcCalibMode")?.value || "calibrated") === "calibrated";
+            const resMode = document.getElementById("fcResolution")?.value || "hourly";
+            const isDark = document.documentElement.classList.contains("dark");
+            const textColor = isDark ? "#cbd5e1" : "#334155";
+            const gridColor = isDark ? "rgba(148, 163, 184, 0.1)" : "rgba(15, 23, 42, 0.08)";
+
+            let labels = [], datasets = [], yTitle = "", y1Config = null, statsLines = [];
+            const titleEl = document.getElementById("fcChartTitle");
+            const subEl = document.getElementById("fcChartSub");
+
+            if (resMode === "daily" || param === "et0") {
+                labels = fc.daily.map(d => d.date);
+                if (param === "temp") {
+                    yTitle = "Temperature (°C)";
+                    const hi = fc.daily.map(d => useCal ? d.tempMaxCal : d.tempMaxRaw);
+                    const av = fc.daily.map(d => useCal ? d.tempAvgCal : d.tempAvgRaw);
+                    const lo = fc.daily.map(d => useCal ? d.tempMinCal : d.tempMinRaw);
+                    datasets = [
+                        { label: "Daily Max (°C)", data: hi, borderColor: "#f43f5e", backgroundColor: "rgba(244,63,94,0.12)", borderWidth: 2, tension: 0.25, fill: "+2" },
+                        { label: "Daily Mean (°C)", data: av, borderColor: "#f59e0b", borderWidth: 2.5, tension: 0.25 },
+                        { label: "Daily Min (°C)", data: lo, borderColor: "#06b6d4", borderWidth: 2, tension: 0.25 }
+                    ];
+                    statsLines = [
+                        { color: "#f43f5e", text: `Peak High: ${Math.max(...hi.filter(v => v !== null)).toFixed(1)} °C` },
+                        { color: "#06b6d4", text: `Lowest Min: ${Math.min(...lo.filter(v => v !== null)).toFixed(1)} °C` }
+                    ];
+                } else if (param === "precip") {
+                    yTitle = "Precipitation (mm/day)";
+                    const pr = fc.daily.map(d => d.precipSum);
+                    const pp = fc.daily.map(d => d.precipProbMax);
+                    datasets = [
+                        { type: "bar", label: "Daily Rain (mm)", data: pr, yAxisID: "y", backgroundColor: "rgba(37,99,235,0.75)", borderRadius: 4 },
+                        { type: "line", label: "Rain Probability (%)", data: pp, yAxisID: "y1", borderColor: "#f59e0b", borderDash: [5, 4], borderWidth: 2, tension: 0.2 }
+                    ];
+                    y1Config = { position: "right", min: 0, max: 100, title: { display: true, text: "Probability (%)", color: textColor }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+                    statsLines = [{ color: "#2563eb", text: `Total Rain: ${pr.reduce((a, b) => a + (b || 0), 0).toFixed(1)} mm` }];
+                } else if (param === "wind") {
+                    yTitle = "Wind Speed (km/h)";
+                    datasets = [
+                        { label: "Max Wind (km/h)", data: fc.daily.map(d => useCal ? d.windMaxCal : d.windMaxRaw), borderColor: "#14b8a6", backgroundColor: "rgba(20,184,166,0.18)", borderWidth: 2.2, fill: true, tension: 0.25 },
+                        { label: "Max Gusts (km/h)", data: fc.daily.map(d => useCal ? d.windGustMaxCal : d.windGustMaxRaw), borderColor: "#f43f5e", borderDash: [5, 4], borderWidth: 1.8, tension: 0.25 }
+                    ];
+                } else if (param === "et0") {
+                    yTitle = "FAO-56 ET₀ (mm/day)";
+                    const et = fc.daily.map(d => d.et0);
+                    datasets = [
+                        { type: "bar", label: "Forecast ET₀ (mm/day)", data: et, backgroundColor: "rgba(245,158,11,0.78)", borderRadius: 5 },
+                        { type: "bar", label: "Forecast Rain (mm/day)", data: fc.daily.map(d => d.precipSum), backgroundColor: "rgba(37,99,235,0.72)", borderRadius: 5 }
+                    ];
+                    const sumEt = et.reduce((a, b) => a + (b || 0), 0);
+                    const sumRn = fc.daily.reduce((a, d) => a + (d.precipSum || 0), 0);
+                    statsLines = [
+                        { color: "#f59e0b", text: `Σ ET₀: ${sumEt.toFixed(1)} mm` },
+                        { color: "#2563eb", text: `Σ Rain: ${sumRn.toFixed(1)} mm` },
+                        { color: "#10b981", text: `Net P−ET₀: ${(sumRn - sumEt).toFixed(1)} mm` }
+                    ];
+                } else {
+                    labels = fc.hourly.map(h => h.timeLocal);
+                    yTitle = param === "pressure" ? "Pressure (hPa)" : param === "humidity" ? "Humidity (%)" : "Solar (W/m²)";
+                    const vals = fc.hourly.map(h => param === "pressure" ? (useCal ? h.pressureCal : h.pressureRaw) : param === "humidity" ? (useCal ? h.humidityCal : h.humidityRaw) : h.solarRadiation);
+                    datasets = [{ label: yTitle, data: vals, borderColor: "#8b5cf6", backgroundColor: "rgba(139,92,246,0.16)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 }];
+                }
+            } else {
+                labels = fc.hourly.map(h => h.timeLocal);
+                if (param === "temp") {
+                    yTitle = "Temperature (°C)";
+                    const cal = fc.hourly.map(h => h.tempCal);
+                    const raw = fc.hourly.map(h => h.tempRaw);
+                    datasets = [{ label: useCal ? "Station-Calibrated Temp (°C)" : "Model Temp (°C)", data: useCal ? cal : raw, borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.16)", borderWidth: 2.3, pointRadius: 0, fill: true, tension: 0.25 }];
+                    if (useCal && fc.bias.n >= 3 && Math.abs(fc.bias.tempBias) >= 0.1 && !fc.isOfflineLocal) {
+                        datasets.push({ label: "Raw NWP Model (°C)", data: raw, borderColor: "#94a3b8", borderDash: [4, 4], borderWidth: 1.4, pointRadius: 0, tension: 0.25 });
+                    }
+                    const validT = (useCal ? cal : raw).filter(v => v !== null);
+                    if (validT.length) statsLines = [{ color: "#f43f5e", text: `Max: ${Math.max(...validT).toFixed(1)} °C` }, { color: "#06b6d4", text: `Min: ${Math.min(...validT).toFixed(1)} °C` }];
+                } else if (param === "precip") {
+                    yTitle = "Hourly Rain (mm)";
+                    const pr = fc.hourly.map(h => h.precipTotal);
+                    const pp = fc.hourly.map(h => h.precipProb);
+                    datasets = [
+                        { type: "bar", label: "Hourly Precipitation (mm)", data: pr, yAxisID: "y", backgroundColor: "rgba(37,99,235,0.78)" },
+                        { type: "line", label: "Rain Probability (%)", data: pp, yAxisID: "y1", borderColor: "#f59e0b", borderDash: [5, 4], borderWidth: 1.8, pointRadius: 0, tension: 0.2 }
+                    ];
+                    y1Config = { position: "right", min: 0, max: 100, title: { display: true, text: "Probability (%)", color: textColor }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+                    statsLines = [{ color: "#2563eb", text: `Total: ${pr.reduce((a, b) => a + (b || 0), 0).toFixed(1)} mm` }];
+                } else if (param === "wind") {
+                    yTitle = "Wind Speed (km/h)";
+                    datasets = [
+                        { label: "Wind Speed (km/h)", data: fc.hourly.map(h => useCal ? h.windSpeedCal : h.windSpeedRaw), borderColor: "#14b8a6", backgroundColor: "rgba(20,184,166,0.16)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 },
+                        { label: "Wind Gusts (km/h)", data: fc.hourly.map(h => useCal ? h.windGustCal : h.windGustRaw), borderColor: "#f43f5e", borderDash: [4, 4], borderWidth: 1.6, pointRadius: 0, tension: 0.25 }
+                    ];
+                } else if (param === "humidity") {
+                    yTitle = "Relative Humidity (%)";
+                    datasets = [
+                        { label: "Relative Humidity (%)", data: fc.hourly.map(h => useCal ? h.humidityCal : h.humidityRaw), yAxisID: "y", borderColor: "#0ea5e9", backgroundColor: "rgba(14,165,233,0.15)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 },
+                        { label: "Dew Point (°C)", data: fc.hourly.map(h => useCal ? h.dewptCal : h.dewptRaw), yAxisID: "y1", borderColor: "#10b981", borderDash: [4, 4], borderWidth: 1.8, pointRadius: 0, tension: 0.25 }
+                    ];
+                    y1Config = { position: "right", title: { display: true, text: "Dew Point (°C)", color: textColor }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+                } else if (param === "pressure") {
+                    yTitle = "Surface Pressure (hPa)";
+                    datasets = [{ label: "Surface Pressure (hPa)", data: fc.hourly.map(h => useCal ? h.pressureCal : h.pressureRaw), borderColor: "#8b5cf6", backgroundColor: "rgba(139,92,246,0.15)", borderWidth: 2.2, pointRadius: 0, fill: true, tension: 0.25 }];
+                } else if (param === "solar") {
+                    yTitle = "Solar Radiation (W/m²)";
+                    datasets = [
+                        { label: "Shortwave Radiation (W/m²)", data: fc.hourly.map(h => h.solarRadiation), yAxisID: "y", borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.20)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 },
+                        { label: "UV Index", data: fc.hourly.map(h => h.uv), yAxisID: "y1", borderColor: "#ef4444", borderDash: [4, 4], borderWidth: 1.6, pointRadius: 0, tension: 0.25 }
+                    ];
+                    y1Config = { position: "right", title: { display: true, text: "UV Index", color: textColor }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+                }
+            }
+
+            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-chart-line text-amber-500"></i> ${fc.days}-Day Forecast — ${escapeHtml(fc.station.name)}`;
+            if (subEl) subEl.textContent = `${fc.modelLabel} • ${fc.isOfflineLocal ? "Local Barometric & Rain Nowcast" : (useCal && fc.bias.n >= 3 ? "Station Bias-Calibrated" : "Raw Model")} • ${resMode.toUpperCase()} resolution`;
+
+            const scales = {
+                x: { ticks: { color: textColor, maxTicksLimit: 12, font: { size: 10 } }, grid: { color: gridColor } },
+                y: { position: "left", title: { display: true, text: yTitle, color: textColor, font: { size: 11, weight: "bold" } }, ticks: { color: textColor }, grid: { color: gridColor } }
+            };
+            if (y1Config) scales.y1 = y1Config;
+
+            forecastState.chartInst = new Chart(canvas.getContext("2d"), {
+                type: "line",
+                data: { labels, datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { top: 6, right: statsLines.length ? (window.innerWidth < 640 ? 8 : 195) : 12 } },
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: { labels: { color: textColor, font: { size: 11, weight: "bold" } } },
+                        inChartStatsBoxPlugin: { title: `${fc.days}d Forecast`, lines: statsLines }
+                    },
+                    scales
+                }
+            });
+        }
+
+        function renderForecastTable(fc, useCal) {
+            const head = document.getElementById("fcTableHead");
+            const body = document.getElementById("fcTableBody");
+            const badge = document.getElementById("fcTableCountBadge");
+            const resMode = document.getElementById("fcResolution")?.value || "hourly";
+            if (!head || !body) return;
+
+            if (resMode === "daily") {
+                head.innerHTML = `<tr>
+                    <th class="p-2.5">Date</th><th class="p-2.5">Condition</th>
+                    <th class="p-2.5 text-right text-rose-500">High (°C)</th><th class="p-2.5 text-right text-cyan-600">Low (°C)</th>
+                    <th class="p-2.5 text-right text-blue-600">Rain (mm)</th><th class="p-2.5 text-right">Rain %</th>
+                    <th class="p-2.5 text-right">Max Wind (km/h)</th><th class="p-2.5 text-right">Gust (km/h)</th>
+                    <th class="p-2.5 text-right">Max UV</th><th class="p-2.5 text-right">ET₀ (mm)</th>
+                </tr>`;
+                body.innerHTML = fc.daily.map(d => {
+                    const wmo = wmoCodeInfo(d.weatherCode);
+                    return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td class="p-2.5 font-mono font-bold">${d.date}</td>
+                        <td class="p-2.5"><i class="fa-solid ${wmo.icon} mr-1.5"></i>${wmo.label}</td>
+                        <td class="p-2.5 text-right font-bold text-rose-500">${(useCal ? d.tempMaxCal : d.tempMaxRaw) ?? '--'}</td>
+                        <td class="p-2.5 text-right font-bold text-cyan-600">${(useCal ? d.tempMinCal : d.tempMinRaw) ?? '--'}</td>
+                        <td class="p-2.5 text-right font-bold text-blue-600">${Number(d.precipSum || 0).toFixed(1)}</td>
+                        <td class="p-2.5 text-right">${d.precipProbMax ?? '--'}%</td>
+                        <td class="p-2.5 text-right">${(useCal ? d.windMaxCal : d.windMaxRaw) ?? '--'}</td>
+                        <td class="p-2.5 text-right">${(useCal ? d.windGustMaxCal : d.windGustMaxRaw) ?? '--'}</td>
+                        <td class="p-2.5 text-right">${d.uvMax ?? '--'}</td>
+                        <td class="p-2.5 text-right font-bold text-amber-600">${d.et0 !== null ? d.et0.toFixed(2) : '--'}</td>
+                    </tr>`;
+                }).join("");
+                if (badge) badge.textContent = `(${fc.daily.length} days)`;
+            } else {
+                head.innerHTML = `<tr>
+                    <th class="p-2.5">Timestamp</th><th class="p-2.5">Condition</th>
+                    <th class="p-2.5 text-right">Temp (°C)</th><th class="p-2.5 text-right">Dew Pt (°C)</th>
+                    <th class="p-2.5 text-right">RH (%)</th><th class="p-2.5 text-right text-blue-600">Rain (mm)</th>
+                    <th class="p-2.5 text-right">Prob %</th><th class="p-2.5 text-right">Wind / Gust</th>
+                    <th class="p-2.5 text-right">Dir</th><th class="p-2.5 text-right">Press (hPa)</th><th class="p-2.5 text-right">Solar (W/m²)</th>
+                </tr>`;
+                body.innerHTML = fc.hourly.map(h => {
+                    const wmo = wmoCodeInfo(h.weatherCode);
+                    const w = useCal ? h.windSpeedCal : h.windSpeedRaw;
+                    const g = useCal ? h.windGustCal : h.windGustRaw;
+                    return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td class="p-2.5 font-mono font-semibold">${h.timeLocal}</td>
+                        <td class="p-2.5"><i class="fa-solid ${wmo.icon} mr-1"></i>${wmo.label}</td>
+                        <td class="p-2.5 text-right font-bold">${(useCal ? h.tempCal : h.tempRaw) ?? '--'}</td>
+                        <td class="p-2.5 text-right">${(useCal ? h.dewptCal : h.dewptRaw) ?? '--'}</td>
+                        <td class="p-2.5 text-right">${(useCal ? h.humidityCal : h.humidityRaw) ?? '--'}</td>
+                        <td class="p-2.5 text-right font-bold text-blue-600">${Number(h.precipTotal || 0).toFixed(2)}</td>
+                        <td class="p-2.5 text-right">${h.precipProb ?? '--'}%</td>
+                        <td class="p-2.5 text-right">${w ?? '--'} / ${g ?? '--'}</td>
+                        <td class="p-2.5 text-right">${h.winddir !== null ? `${h.winddir}° (${degToCompass(h.winddir)})` : '--'}</td>
+                        <td class="p-2.5 text-right">${(useCal ? h.pressureCal : h.pressureRaw) ?? '--'}</td>
+                        <td class="p-2.5 text-right">${h.solarRadiation ?? '--'}</td>
+                    </tr>`;
+                }).join("");
+                if (badge) badge.textContent = `(${fc.hourly.length} hours)`;
+            }
+        }
+
+        function exportForecastExcel() {
+            const fc = forecastState.data;
+            if (!fc) { showToast("Load a forecast first.", "warn"); return; }
+            const useCal = (document.getElementById("fcCalibMode")?.value || "calibrated") === "calibrated";
+            const wb = XLSX.utils.book_new();
+            const dailyRows = fc.daily.map(d => ({
+                "Date": d.date,
+                "Condition": wmoCodeInfo(d.weatherCode).label,
+                "High (°C)": useCal ? d.tempMaxCal : d.tempMaxRaw,
+                "Low (°C)": useCal ? d.tempMinCal : d.tempMinRaw,
+                "Rain (mm)": d.precipSum,
+                "Rain Prob (%)": d.precipProbMax,
+                "Max Wind (km/h)": useCal ? d.windMaxCal : d.windMaxRaw,
+                "Max Gust (km/h)": useCal ? d.windGustMaxCal : d.windGustMaxRaw,
+                "Max UV": d.uvMax,
+                "FAO-56 ET0 (mm)": d.et0
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dailyRows), "Daily Forecast");
+
+            const hourlyRows = fc.hourly.map(h => ({
+                "Timestamp": h.timeLocal,
+                "Condition": wmoCodeInfo(h.weatherCode).label,
+                "Temp Cal (°C)": h.tempCal,
+                "Temp Raw (°C)": h.tempRaw,
+                "Dew Point (°C)": useCal ? h.dewptCal : h.dewptRaw,
+                "Humidity (%)": useCal ? h.humidityCal : h.humidityRaw,
+                "Rain (mm)": h.precipTotal,
+                "Rain Prob (%)": h.precipProb,
+                "Wind (km/h)": useCal ? h.windSpeedCal : h.windSpeedRaw,
+                "Gust (km/h)": useCal ? h.windGustCal : h.windGustRaw,
+                "Wind Dir (°)": h.winddir,
+                "Pressure (hPa)": useCal ? h.pressureCal : h.pressureRaw,
+                "Solar (W/m²)": h.solarRadiation,
+                "UV Index": h.uv
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hourlyRows), "Hourly Forecast");
+
+            const stSlug = sanitizeFilenameSlug(fc.station.name);
+            XLSX.writeFile(wb, `UOS_${stSlug}_${fc.days}Day_Forecast_${toLocalYMD(new Date())}.xlsx`);
+            showToast("Forecast Excel workbook exported!", "success");
+        }
+
+        // ============================================================================
+        // COMPLETE FORECAST PDF ENGINE (PANEL CARDS + ALL 7 GRAPHS + MAP + SCHEDULES)
+        // ============================================================================
+        function buildForecastChartSpec(fc, param, useCal, resMode, forceLight = false) {
+            const isDark = forceLight ? false : document.documentElement.classList.contains("dark");
+            const textColor = isDark ? "#cbd5e1" : "#334155";
+            const gridColor = isDark ? "rgba(148, 163, 184, 0.1)" : "rgba(15, 23, 42, 0.08)";
+            let labels = [], datasets = [], yTitle = "", y1Config = null, statsLines = [], chartLabel = "";
+
+            const paramTitles = {
+                temp: "Temperature (°C)",
+                precip: "Precipitation (mm) & Probability (%)",
+                wind: "Wind Speed & Gusts (km/h)",
+                humidity: "Relative Humidity (%) & Dew Point (°C)",
+                pressure: "Surface Barometric Pressure (hPa)",
+                solar: "Solar Radiation (W/m²) & UV Index",
+                et0: "FAO-56 Reference ET₀ vs. Rain (mm/day)"
+            };
+            chartLabel = paramTitles[param] || param;
+
+            if (resMode === "daily" || param === "et0") {
+                labels = fc.daily.map(d => d.date);
+                if (param === "temp") {
+                    yTitle = "Temperature (°C)";
+                    const hi = fc.daily.map(d => useCal ? d.tempMaxCal : d.tempMaxRaw);
+                    const av = fc.daily.map(d => useCal ? d.tempAvgCal : d.tempAvgRaw);
+                    const lo = fc.daily.map(d => useCal ? d.tempMinCal : d.tempMinRaw);
+                    datasets = [
+                        { label: "Daily Max (°C)", data: hi, borderColor: "#f43f5e", backgroundColor: "rgba(244,63,94,0.12)", borderWidth: 2, tension: 0.25, fill: "+2" },
+                        { label: "Daily Mean (°C)", data: av, borderColor: "#f59e0b", borderWidth: 2.5, tension: 0.25 },
+                        { label: "Daily Min (°C)", data: lo, borderColor: "#06b6d4", borderWidth: 2, tension: 0.25 }
+                    ];
+                    const vHi = hi.filter(v => v !== null && !isNaN(v)), vLo = lo.filter(v => v !== null && !isNaN(v));
+                    if (vHi.length) statsLines.push({ color: "#f43f5e", text: `Peak High: ${Math.max(...vHi).toFixed(1)} °C` });
+                    if (vLo.length) statsLines.push({ color: "#06b6d4", text: `Lowest Min: ${Math.min(...vLo).toFixed(1)} °C` });
+                } else if (param === "precip") {
+                    yTitle = "Precipitation (mm/day)";
+                    const pr = fc.daily.map(d => d.precipSum);
+                    const pp = fc.daily.map(d => d.precipProbMax);
+                    datasets = [
+                        { type: "bar", label: "Daily Rain (mm)", data: pr, yAxisID: "y", backgroundColor: "rgba(37,99,235,0.78)", borderRadius: 4 },
+                        { type: "line", label: "Rain Probability (%)", data: pp, yAxisID: "y1", borderColor: "#f59e0b", borderDash: [5, 4], borderWidth: 2, tension: 0.2 }
+                    ];
+                    y1Config = { position: "right", min: 0, max: 100, title: { display: true, text: "Probability (%)", color: textColor }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+                    statsLines = [{ color: "#2563eb", text: `Total Rain: ${pr.reduce((a, b) => a + (b || 0), 0).toFixed(1)} mm` }];
+                } else if (param === "wind") {
+                    yTitle = "Wind Speed (km/h)";
+                    const ws = fc.daily.map(d => useCal ? d.windMaxCal : d.windMaxRaw);
+                    const wg = fc.daily.map(d => useCal ? d.windGustMaxCal : d.windGustMaxRaw);
+                    datasets = [
+                        { label: "Max Wind (km/h)", data: ws, borderColor: "#14b8a6", backgroundColor: "rgba(20,184,166,0.18)", borderWidth: 2.2, fill: true, tension: 0.25 },
+                        { label: "Max Gusts (km/h)", data: wg, borderColor: "#f43f5e", borderDash: [5, 4], borderWidth: 1.8, tension: 0.25 }
+                    ];
+                    const vW = ws.filter(v => v !== null), vG = wg.filter(v => v !== null);
+                    if (vW.length) statsLines.push({ color: "#14b8a6", text: `Max Wind: ${Math.max(...vW).toFixed(0)} km/h` });
+                    if (vG.length) statsLines.push({ color: "#f43f5e", text: `Peak Gust: ${Math.max(...vG).toFixed(0)} km/h` });
+                } else if (param === "et0") {
+                    yTitle = "FAO-56 ET₀ / Rain (mm/day)";
+                    const et = fc.daily.map(d => d.et0);
+                    const rn = fc.daily.map(d => d.precipSum);
+                    datasets = [
+                        { type: "bar", label: "Forecast ET₀ (mm/day)", data: et, backgroundColor: "rgba(245,158,11,0.80)", borderRadius: 5 },
+                        { type: "bar", label: "Forecast Rain (mm/day)", data: rn, backgroundColor: "rgba(37,99,235,0.75)", borderRadius: 5 }
+                    ];
+                    const sumEt = et.reduce((a, b) => a + (b || 0), 0);
+                    const sumRn = rn.reduce((a, b) => a + (b || 0), 0);
+                    statsLines = [
+                        { color: "#f59e0b", text: `Σ ET₀: ${sumEt.toFixed(1)} mm` },
+                        { color: "#2563eb", text: `Σ Rain: ${sumRn.toFixed(1)} mm` },
+                        { color: "#10b981", text: `Net P−ET₀: ${(sumRn - sumEt).toFixed(1)} mm` }
+                    ];
+                } else {
+                    labels = fc.hourly.map(h => h.timeLocal);
+                    yTitle = param === "pressure" ? "Pressure (hPa)" : param === "humidity" ? "Humidity (%)" : "Solar (W/m²)";
+                    const vals = fc.hourly.map(h => param === "pressure" ? (useCal ? h.pressureCal : h.pressureRaw) : param === "humidity" ? (useCal ? h.humidityCal : h.humidityRaw) : h.solarRadiation);
+                    datasets = [{ label: yTitle, data: vals, borderColor: "#8b5cf6", backgroundColor: "rgba(139,92,246,0.16)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 }];
+                    const vv = vals.filter(v => v !== null && !isNaN(v));
+                    if (vv.length) statsLines = [{ color: "#8b5cf6", text: `Max: ${Math.max(...vv).toFixed(1)}` }, { color: "#06b6d4", text: `Min: ${Math.min(...vv).toFixed(1)}` }];
+                }
+            } else {
+                labels = fc.hourly.map(h => h.timeLocal);
+                if (param === "temp") {
+                    yTitle = "Temperature (°C)";
+                    const cal = fc.hourly.map(h => h.tempCal);
+                    const raw = fc.hourly.map(h => h.tempRaw);
+                    datasets = [{ label: useCal ? "Station-Calibrated Temp (°C)" : "Model Temp (°C)", data: useCal ? cal : raw, borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.16)", borderWidth: 2.3, pointRadius: 0, fill: true, tension: 0.25 }];
+                    if (useCal && fc.bias.n >= 3 && Math.abs(fc.bias.tempBias) >= 0.1 && !fc.isOfflineLocal) {
+                        datasets.push({ label: "Raw NWP Model (°C)", data: raw, borderColor: "#94a3b8", borderDash: [4, 4], borderWidth: 1.4, pointRadius: 0, tension: 0.25 });
+                    }
+                    const validT = (useCal ? cal : raw).filter(v => v !== null && !isNaN(v));
+                    if (validT.length) statsLines = [{ color: "#f43f5e", text: `Max: ${Math.max(...validT).toFixed(1)} °C` }, { color: "#06b6d4", text: `Min: ${Math.min(...validT).toFixed(1)} °C` }];
+                } else if (param === "precip") {
+                    yTitle = "Hourly Rain (mm)";
+                    const pr = fc.hourly.map(h => h.precipTotal);
+                    const pp = fc.hourly.map(h => h.precipProb);
+                    datasets = [
+                        { type: "bar", label: "Hourly Precipitation (mm)", data: pr, yAxisID: "y", backgroundColor: "rgba(37,99,235,0.78)" },
+                        { type: "line", label: "Rain Probability (%)", data: pp, yAxisID: "y1", borderColor: "#f59e0b", borderDash: [5, 4], borderWidth: 1.8, pointRadius: 0, tension: 0.2 }
+                    ];
+                    y1Config = { position: "right", min: 0, max: 100, title: { display: true, text: "Probability (%)", color: textColor }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+                    const maxP = pp.filter(v => v !== null && !isNaN(v));
+                    statsLines = [
+                        { color: "#2563eb", text: `Total: ${pr.reduce((a, b) => a + (b || 0), 0).toFixed(1)} mm` },
+                        ...(maxP.length ? [{ color: "#f59e0b", text: `Peak Prob: ${Math.max(...maxP)}%` }] : [])
+                    ];
+                } else if (param === "wind") {
+                    yTitle = "Wind Speed (km/h)";
+                    const ws = fc.hourly.map(h => useCal ? h.windSpeedCal : h.windSpeedRaw);
+                    const wg = fc.hourly.map(h => useCal ? h.windGustCal : h.windGustRaw);
+                    datasets = [
+                        { label: "Wind Speed (km/h)", data: ws, borderColor: "#14b8a6", backgroundColor: "rgba(20,184,166,0.16)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 },
+                        { label: "Wind Gusts (km/h)", data: wg, borderColor: "#f43f5e", borderDash: [4, 4], borderWidth: 1.6, pointRadius: 0, tension: 0.25 }
+                    ];
+                    const vW = ws.filter(v => v !== null), vG = wg.filter(v => v !== null);
+                    if (vW.length) statsLines.push({ color: "#14b8a6", text: `Max Wind: ${Math.max(...vW).toFixed(0)} km/h` });
+                    if (vG.length) statsLines.push({ color: "#f43f5e", text: `Peak Gust: ${Math.max(...vG).toFixed(0)} km/h` });
+                } else if (param === "humidity") {
+                    yTitle = "Relative Humidity (%)";
+                    const rh = fc.hourly.map(h => useCal ? h.humidityCal : h.humidityRaw);
+                    const dw = fc.hourly.map(h => useCal ? h.dewptCal : h.dewptRaw);
+                    datasets = [
+                        { label: "Relative Humidity (%)", data: rh, yAxisID: "y", borderColor: "#0ea5e9", backgroundColor: "rgba(14,165,233,0.15)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 },
+                        { label: "Dew Point (°C)", data: dw, yAxisID: "y1", borderColor: "#10b981", borderDash: [4, 4], borderWidth: 1.8, pointRadius: 0, tension: 0.25 }
+                    ];
+                    y1Config = { position: "right", title: { display: true, text: "Dew Point (°C)", color: textColor }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+                    const vH = rh.filter(v => v !== null);
+                    if (vH.length) statsLines = [{ color: "#0ea5e9", text: `RH: ${Math.min(...vH)}–${Math.max(...vH)}%` }];
+                } else if (param === "pressure") {
+                    yTitle = "Surface Pressure (hPa)";
+                    const pr = fc.hourly.map(h => useCal ? h.pressureCal : h.pressureRaw);
+                    datasets = [{ label: "Surface Pressure (hPa)", data: pr, borderColor: "#8b5cf6", backgroundColor: "rgba(139,92,246,0.15)", borderWidth: 2.2, pointRadius: 0, fill: true, tension: 0.25 }];
+                    const vP = pr.filter(v => v !== null);
+                    if (vP.length) statsLines = [{ color: "#8b5cf6", text: `Range: ${Math.min(...vP).toFixed(1)}–${Math.max(...vP).toFixed(1)} hPa` }];
+                } else if (param === "solar") {
+                    yTitle = "Solar Radiation (W/m²)";
+                    const sr = fc.hourly.map(h => h.solarRadiation);
+                    const uv = fc.hourly.map(h => h.uv);
+                    datasets = [
+                        { label: "Shortwave Radiation (W/m²)", data: sr, yAxisID: "y", borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.20)", borderWidth: 2, pointRadius: 0, fill: true, tension: 0.25 },
+                        { label: "UV Index", data: uv, yAxisID: "y1", borderColor: "#ef4444", borderDash: [4, 4], borderWidth: 1.6, pointRadius: 0, tension: 0.25 }
+                    ];
+                    y1Config = { position: "right", title: { display: true, text: "UV Index", color: textColor }, ticks: { color: textColor }, grid: { drawOnChartArea: false } };
+                    const vS = sr.filter(v => v !== null), vU = uv.filter(v => v !== null);
+                    if (vS.length) statsLines.push({ color: "#f59e0b", text: `Peak Solar: ${Math.max(...vS).toFixed(0)} W/m²` });
+                    if (vU.length) statsLines.push({ color: "#ef4444", text: `Max UV: ${Math.max(...vU).toFixed(1)}` });
+                }
+            }
+
+            const scales = {
+                x: { ticks: { color: textColor, maxTicksLimit: 12, font: { size: 9.5 } }, grid: { color: gridColor } },
+                y: { position: "left", title: { display: true, text: yTitle, color: textColor, font: { size: 10.5, weight: "bold" } }, ticks: { color: textColor, font: { size: 9.5 } }, grid: { color: gridColor } }
+            };
+            if (y1Config) scales.y1 = y1Config;
+
+            return {
+                chartLabel,
+                data: { labels, datasets },
+                options: {
+                    layout: { padding: { top: 8, right: statsLines.length ? 185 : 14, left: 6, bottom: 4 } },
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        title: { display: forceLight, text: `${chartLabel} — ${fc.station.name}`, color: "#0f172a", font: { size: 13, weight: "bold" } },
+                        legend: { labels: { color: textColor, font: { size: 10, weight: "bold" }, boxWidth: 12 } },
+                        inChartStatsBoxPlugin: { forceLight, title: `${fc.days}d Forecast`, lines: statsLines }
+                    },
+                    scales
+                }
+            };
+        }
+
+        function drawForecastVectorWeatherIcon(ctx, code, cx, cy) {
+            const c = Number(code);
+            ctx.save();
+            // Sun (0, 1)
+            if (c === 0 || c === 1) {
+                ctx.fillStyle = "#f59e0b";
+                ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.8;
+                for (let a = 0; a < 8; a++) {
+                    const ang = (a * Math.PI) / 4;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(ang) * 10, cy + Math.sin(ang) * 10);
+                    ctx.lineTo(cx + Math.cos(ang) * 13, cy + Math.sin(ang) * 13);
+                    ctx.stroke();
+                }
+            } else {
+                // Optional sun peek for partly cloudy (2)
+                if (c === 2) {
+                    ctx.fillStyle = "#f59e0b";
+                    ctx.beginPath(); ctx.arc(cx + 6, cy - 5, 5.5, 0, Math.PI * 2); ctx.fill();
+                }
+                // Cloud body
+                ctx.fillStyle = [65, 66, 67, 82, 95, 96, 99].includes(c) ? "#64748b" : "#94a3b8";
+                ctx.beginPath();
+                ctx.arc(cx - 5, cy + 1, 5.5, 0, Math.PI * 2);
+                ctx.arc(cx + 1, cy - 2, 6.5, 0, Math.PI * 2);
+                ctx.arc(cx + 7, cy + 1.5, 4.8, 0, Math.PI * 2);
+                ctx.fill();
+                // Raindrops / Storm / Snow
+                if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(c)) {
+                    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2; ctx.lineCap = "round";
+                    [-4, 1, 6].forEach(dx => {
+                        ctx.beginPath(); ctx.moveTo(cx + dx, cy + 7); ctx.lineTo(cx + dx - 1.5, cy + 12); ctx.stroke();
+                    });
+                } else if ([95, 96, 99].includes(c)) {
+                    ctx.fillStyle = "#eab308";
+                    ctx.beginPath();
+                    ctx.moveTo(cx + 1, cy + 5); ctx.lineTo(cx - 3, cy + 11); ctx.lineTo(cx + 0.5, cy + 11);
+                    ctx.lineTo(cx - 1.5, cy + 16); ctx.lineTo(cx + 4.5, cy + 9.5); ctx.lineTo(cx + 1, cy + 9.5);
+                    ctx.closePath(); ctx.fill();
+                } else if ([71, 73, 75, 77, 85, 86].includes(c)) {
+                    ctx.fillStyle = "#06b6d4";
+                    [-4, 1, 6].forEach(dx => { ctx.beginPath(); ctx.arc(cx + dx, cy + 10, 1.8, 0, Math.PI * 2); ctx.fill(); });
+                }
+            }
+            ctx.restore();
+        }
+
+        function renderForecastCardsToDataUrl(fc, useCal) {
+            const days = fc.daily || [];
+            if (!days.length) return null;
+            const cols = Math.min(7, Math.max(days.length, 2));
+            const rows = Math.ceil(days.length / 7);
+            const pad = 12, gap = 10, cardW = Math.floor((1160 - pad * 2 - gap * (cols - 1)) / cols), cardH = 188;
+            const totalW = pad * 2 + cols * cardW + (cols - 1) * gap;
+            const totalH = pad * 2 + rows * cardH + (rows - 1) * gap;
+
+            const canvas = document.createElement("canvas");
+            canvas.width = totalW * 2;
+            canvas.height = totalH * 2;
+            const ctx = canvas.getContext("2d");
+            ctx.scale(2, 2);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, totalW, totalH);
+
+            const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            const diag = fc.localDiagnostics || {};
+
+            days.forEach((d, idx) => {
+                const rIdx = Math.floor(idx / 7);
+                const cIdx = idx % 7;
+                const x = pad + cIdx * (cardW + gap);
+                const y = pad + rIdx * (cardH + gap);
+
+                const dt = new Date(d.date + "T12:00:00");
+                const dayLbl = idx === 0 ? "Today" : dayNames[dt.getDay()];
+                const wmo = wmoCodeInfo(d.weatherCode);
+                const hi = useCal ? d.tempMaxCal : d.tempMaxRaw;
+                const lo = useCal ? d.tempMinCal : d.tempMinRaw;
+                const wind = useCal ? d.windMaxCal : d.windMaxRaw;
+                const rainMm = Number(d.precipSum || 0);
+                const rainProb = d.precipProbMax !== null && d.precipProbMax !== undefined ? `${d.precipProbMax}%` : "--";
+                const outlook = getQualitativeRainOutlook(d.precipSum, d.precipProbMax, idx === 0 ? (diag.dp3h || 0) : 0, idx === 0 ? (diag.activeRainRate || 0) : 0, !!fc.isOfflineLocal);
+
+                // Card container
+                ctx.fillStyle = "#f8fafc";
+                ctx.strokeStyle = rainMm >= 10 ? "#2563eb" : (rainMm >= 1 ? "#38bdf8" : "#cbd5e1");
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(x, y, cardW, cardH, 10);
+                else ctx.rect(x, y, cardW, cardH);
+                ctx.fill(); ctx.stroke();
+
+                // Header: Day + Date + Vector Weather Icon
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "bold 13px Inter, sans-serif";
+                ctx.fillText(dayLbl, x + 10, y + 20);
+                ctx.fillStyle = "#64748b";
+                ctx.font = "600 10px monospace";
+                ctx.fillText(d.date.slice(5), x + 10, y + 34);
+                drawForecastVectorWeatherIcon(ctx, d.weatherCode, x + cardW - 22, y + 22);
+
+                // Condition Label
+                ctx.fillStyle = "#475569";
+                ctx.font = "600 10.5px Inter, sans-serif";
+                ctx.fillText(wmo.label, x + 10, y + 52, cardW - 20);
+
+                // Qualitative Rain Outlook Pill
+                let pillBg = "#e2e8f0", pillFg = "#334155";
+                if (outlook.text.includes("Heavy")) { pillBg = "#dbeafe"; pillFg = "#1d4ed8"; }
+                else if (outlook.text.includes("Light")) { pillBg = "#e0f2fe"; pillFg = "#0369a1"; }
+                else if (outlook.text.includes("Dry")) { pillBg = "#d1fae5"; pillFg = "#047857"; }
+                ctx.fillStyle = pillBg;
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(x + 8, y + 59, cardW - 16, 18, 5);
+                else ctx.rect(x + 8, y + 59, cardW - 16, 18);
+                ctx.fill();
+                ctx.fillStyle = pillFg;
+                ctx.font = "bold 9px Inter, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(outlook.text, x + cardW / 2, y + 71, cardW - 20);
+                ctx.textAlign = "left";
+
+                // High / Low Temps
+                ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(x + 10, y + 85); ctx.lineTo(x + cardW - 10, y + 85); ctx.stroke();
+
+                ctx.fillStyle = "#e11d48";
+                ctx.font = "bold 17px Inter, sans-serif";
+                ctx.fillText(`${hi !== null ? hi.toFixed(1) : "--"}°`, x + 10, y + 107);
+                ctx.fillStyle = "#0891b2";
+                ctx.font = "bold 13px Inter, sans-serif";
+                ctx.textAlign = "right";
+                ctx.fillText(`${lo !== null ? lo.toFixed(1) : "--"}°`, x + cardW - 10, y + 107);
+                ctx.textAlign = "left";
+
+                // Metrics rows: Rain, Wind, ET0
+                const rowSpecs = [
+                    { k: "Rain:", v: `${rainMm.toFixed(1)} mm (${rainProb})`, vc: "#2563eb" },
+                    { k: "Wind:", v: `${wind !== null ? wind.toFixed(0) : "--"} km/h`, vc: "#0f172a" },
+                    { k: "ET₀:",  v: `${d.et0 !== null ? d.et0.toFixed(1) : "--"} mm`, vc: "#b45309" }
+                ];
+                rowSpecs.forEach((rs, rI) => {
+                    const ry = y + 129 + rI * 18;
+                    ctx.fillStyle = "#64748b";
+                    ctx.font = "600 10px Inter, sans-serif";
+                    ctx.fillText(rs.k, x + 10, ry);
+                    ctx.fillStyle = rs.vc;
+                    ctx.font = "bold 10px Inter, sans-serif";
+                    ctx.textAlign = "right";
+                    ctx.fillText(rs.v, x + cardW - 10, ry, cardW - 46);
+                    ctx.textAlign = "left";
+                });
+            });
+
+            return { url: canvas.toDataURL("image/png", 1.0), width: totalW, height: totalH };
+        }
+
+        async function exportForecastPDF() {
+            const fc = forecastState.data;
+            if (!fc) { showToast("Load a forecast first.", "warn"); return; }
+            const useCal = (document.getElementById("fcCalibMode")?.value || "calibrated") === "calibrated";
+            const resMode = document.getElementById("fcResolution")?.value || "hourly";
+            const badge = document.getElementById("statusBadge");
+            const oldBadgeHtml = badge ? badge.innerHTML : "";
+            if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Building Complete Forecast PDF...`;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+                await getPdfLogoDataUrl();
+
+                const calibLine = fc.isOfflineLocal && fc.localDiagnostics
+                    ? `Local Barometric Nowcast (${fc.localDiagnostics.stationsCount} Stn): 3h ΔP ${fc.localDiagnostics.dp3h >= 0 ? "+" : ""}${fc.localDiagnostics.dp3h} hPa | Active Rain ${fc.localDiagnostics.activeRainRate} mm/h | RH ${fc.localDiagnostics.curHum}% | Prob ${fc.localDiagnostics.baseProb}%`
+                    : `Station Calibration: ${fc.bias.n >= 3 && useCal ? `Applied (n=${fc.bias.n}h, ΔT=${fc.bias.tempBias}°C, ΔRH=${fc.bias.humBias}%, Wind×${fc.bias.windRatio})` : "Raw NWP"} | Open-Meteo.com (CC BY 4.0)`;
+
+                const generatedFull = formatExactDateTimeWithTz(new Date());
+                const fetchedFull = fc.fetchedDateTime || `${toLocalYMD(new Date())} ${fc.fetchedAt || ""}`;
+                const sourceFull = fc.isOfflineLocal
+                    ? `Local Station Barometric & Moisture Nowcast (${activeSource === "ecowitt" ? "Ecowitt PWS" : "Weather Underground"} Telemetry)`
+                    : `Open-Meteo Free NWP API — ${fc.modelLabel} (CC BY 4.0)`;
+                const sourceShort = fc.isOfflineLocal ? "Local Station Barometric Nowcast" : `Open-Meteo (${fc.modelLabel})`;
+                const validStart = fc.daily?.[0]?.date || toLocalYMD(new Date());
+                const validEnd = fc.daily?.[fc.daily.length - 1]?.date || validStart;
+                const calibSummary = fc.isOfflineLocal
+                    ? `Local Sensor Nowcast (${fc.localDiagnostics?.stationsCount || 1} Stn)`
+                    : (useCal && fc.bias.n >= 3 ? `Bias-Calibrated (${fc.station.name}, n=${fc.bias.n}h)` : "Raw NWP Model");
+
+                initPdfToc(
+                    doc,
+                    `${fc.days}-Day Complete Weather Forecast Report — ${fc.station.name}`,
+                    `Model: ${fc.modelLabel} | Coords: ${fc.station.lat.toFixed(4)}°N, ${fc.station.lon.toFixed(4)}°E (${fc.station.elev ?? 780} m) | Resolution: ${resMode.toUpperCase()}`,
+                    {
+                        source: sourceFull,
+                        fetchedAt: fetchedFull,
+                        generatedAt: generatedFull,
+                        validRange: `${validStart} to ${validEnd} (${fc.days} Days)`,
+                        calibration: calibSummary,
+                        footerNote: `Source: ${sourceShort}  |  Generated: ${generatedFull}`
+                    }
+                );
+
+                // =========================================================================
+                // SECTION 1: PANEL CARD STYLE OVERVIEW + DAILY FORECAST SUMMARY TABLE
+                // =========================================================================
+                recordPdfTocEntry(doc, `${fc.days}-Day Forecast Panel Cards & Daily Summary`);
+                drawGridPdfHeader(
+                    doc,
+                    `${fc.days}-Day Weather Forecast — ${fc.station.name}`,
+                    `Source: ${sourceShort} | Fetched: ${fetchedFull} | ${calibLine}`
+                );
+
+                let nextY = 25;
+                const cardsPack = renderForecastCardsToDataUrl(fc, useCal);
+                if (cardsPack && cardsPack.url) {
+                    const maxW = 273;
+                    const drawH = Math.min(fc.daily.length > 7 ? 96 : 54, (cardsPack.height / cardsPack.width) * maxW);
+                    const drawW = Math.min(maxW, (cardsPack.width / cardsPack.height) * drawH);
+                    const startX = 12 + (maxW - drawW) / 2;
+                    doc.addImage(cardsPack.url, "PNG", startX, nextY, drawW, drawH);
+                    nextY += drawH + 5;
+                }
+
+                const diag = fc.localDiagnostics || {};
+                const dailyBody = fc.daily.map((d, idx) => {
+                    const out = getQualitativeRainOutlook(d.precipSum, d.precipProbMax, idx === 0 ? (diag.dp3h || 0) : 0, idx === 0 ? (diag.activeRainRate || 0) : 0, !!fc.isOfflineLocal);
+                    return [
+                        d.date,
+                        wmoCodeInfo(d.weatherCode).label,
+                        out.text,
+                        (useCal ? d.tempMaxCal : d.tempMaxRaw) ?? "--",
+                        (useCal ? d.tempMinCal : d.tempMinRaw) ?? "--",
+                        Number(d.precipSum || 0).toFixed(1),
+                        d.precipProbMax !== null && d.precipProbMax !== undefined ? `${d.precipProbMax}%` : "--",
+                        (useCal ? d.windMaxCal : d.windMaxRaw) ?? "--",
+                        (useCal ? d.windGustMaxCal : d.windGustMaxRaw) ?? "--",
+                        d.uvMax ?? "--",
+                        d.et0 !== null && d.et0 !== undefined ? d.et0.toFixed(2) : "--"
+                    ];
+                });
+
+                if (nextY > 140) { doc.addPage(); nextY = 15; }
+                doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(30, 58, 138);
+                doc.text("Daily Forecast Summary Table (All Days)", 12, nextY);
+                doc.autoTable({
+                    startY: nextY + 2.5,
+                    head: [["Date", "Condition", "Rain Outlook", "High (°C)", "Low (°C)", "Rain (mm)", "Prob %", "Max Wind", "Gust", "Max UV", "ET₀ (mm)"]],
+                    body: dailyBody,
+                    theme: "grid",
+                    styles: { fontSize: 7.6, cellPadding: 1.6 },
+                    headStyles: { fillColor: [217, 119, 6], textColor: 255, fontStyle: "bold" },
+                    margin: { left: 12, right: 12 }
+                });
+
+                // =========================================================================
+                // SECTION 2: ALL 7 FORECAST GRAPH TYPES (2 WIDE HIGH-RES GRAPHS PER PAGE)
+                // =========================================================================
+                const allParams = ["temp", "precip", "wind", "humidity", "pressure", "solar", "et0"];
+                for (let i = 0; i < allParams.length; i++) {
+                    const pKey = allParams[i];
+                    const spec = buildForecastChartSpec(fc, pKey, useCal, resMode, true);
+                    const imgUrl = await createOffscreenChartDataUrl("line", spec.data, spec.options, 1200, 380);
+
+                    if (i % 2 === 0) {
+                        doc.addPage();
+                        const pageLabel = `Forecast Graphs (${i + 1}–${Math.min(i + 2, allParams.length)} of ${allParams.length}): ${spec.chartLabel}`;
+                        recordPdfTocEntry(doc, pageLabel);
+                        drawGridPdfHeader(
+                            doc,
+                            `${fc.days}-Day Forecast Graphs — ${fc.station.name}`,
+                            `${fc.modelLabel} | ${resMode.toUpperCase()} Step | Complete Multi-Parameter Suite (${i + 1}–${Math.min(i + 2, allParams.length)} of ${allParams.length})`
+                        );
+                    }
+
+                    const slot = i % 2;
+                    const cellY = 24.5 + slot * 87;
+                    doc.setDrawColor(203, 213, 225);
+                    doc.rect(12, cellY, 273, 83);
+                    doc.addImage(imgUrl, imgUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG", 12.5, cellY + 0.5, 272, 82, undefined, "FAST");
+                }
+
+                // =========================================================================
+                // SECTION 3: REGIONAL FORECAST MAP & SPATIAL OUTLOOK TABLE
+                // =========================================================================
+                const regPts = (forecastState.regionalPoints && forecastState.regionalPoints.length)
+                    ? forecastState.regionalPoints
+                    : [{ ...fc.station, daily: fc.daily, isOfflineLocal: fc.isOfflineLocal, isRegional: false }];
+                const mapDayIdx = Math.min(forecastState.mapDayIdx || 0, Math.max(0, (regPts[0]?.daily?.length || 1) - 1));
+                const mapDateStr = regPts[0]?.daily?.[mapDayIdx]?.date || fc.daily?.[0]?.date || "";
+                const dayNamesFull = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                const weekdayStr = mapDateStr ? dayNamesFull[new Date(mapDateStr + "T12:00:00").getDay()] : "";
+                const dayRelStr = mapDayIdx === 0 ? "Today" : (mapDayIdx === 1 ? "Tomorrow" : `Day ${mapDayIdx + 1}`);
+                const validDayLabel = `${dayRelStr}${weekdayStr ? ` (${weekdayStr})` : ""} — ${mapDateStr || "Day 1"} [Day ${mapDayIdx + 1} of ${fc.days}]`;
+
+                doc.addPage();
+                recordPdfTocEntry(doc, `Regional Forecast Map & Spatial Outlook — Valid: ${dayRelStr}, ${mapDateStr || "Day 1"} (Day ${mapDayIdx + 1}/${fc.days})`);
+                drawGridPdfHeader(
+                    doc,
+                    `Regional Forecast Map — Valid For: ${validDayLabel}`,
+                    `Data Source: ${sourceShort} | Fetched: ${fetchedFull} | PDF Generated: ${generatedFull}`
+                );
+
+                const mapStnsForPdf = regPts.map((pt, idx) => {
+                    const d = pt.daily?.[mapDayIdx] || pt.daily?.[0] || {};
+                    const rain = Number(d.precipSum || 0).toFixed(1);
+                    const prob = d.precipProbMax ?? "--";
+                    return {
+                        id: pt.id || `P${idx + 1}`,
+                        name: `${pt.name} (${rain}mm, ${prob}%)`,
+                        lat: Number(pt.lat),
+                        lon: Number(pt.lon),
+                        color: pt.isRegional ? "#0ea5e9" : "#d97706"
+                    };
+                });
+
+                const mapImgUrl = await renderStationMapToDataUrl(mapStnsForPdf, 1100, 480, "topo", false);
+                doc.setDrawColor(148, 163, 184);
+                doc.rect(12, 24.5, 273, 97);
+                doc.addImage(mapImgUrl, "PNG", 12.5, 25, 272, 96);
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(7.6);
+                doc.setTextColor(30, 58, 138);
+                doc.text(
+                    `24-Hour Spatial Forecast Valid For: ${validDayLabel}   |   Legend: ★ Amber = Your Saved Station   •   Blue = Sulaymaniyah Basin Reference Point`,
+                    12,
+                    126
+                );
+
+                const spatialBody = regPts.map(pt => {
+                    const d = pt.daily?.[mapDayIdx] || pt.daily?.[0] || {};
+                    const tHi = d.tempMax ?? d.tempMaxCal;
+                    const tLo = d.tempMin ?? d.tempMinCal;
+                    const rain = Number(d.precipSum || 0);
+                    const prob = d.precipProbMax ?? "--";
+                    const wind = d.windMax ?? d.windMaxCal;
+                    const gust = d.windGustMax ?? d.windGustMaxCal;
+                    const out = getQualitativeRainOutlook(rain, prob, 0, 0, !!pt.isOfflineLocal);
+                    return [
+                        pt.isRegional ? pt.name : `★ ${pt.name}`,
+                        `${pt.elev ?? 780} m`,
+                        `${Number(pt.lat).toFixed(3)}°N, ${Number(pt.lon).toFixed(3)}°E`,
+                        wmoCodeInfo(d.weatherCode).label,
+                        out.text,
+                        `${tHi !== null && tHi !== undefined ? Number(tHi).toFixed(1) : "--"} / ${tLo !== null && tLo !== undefined ? Number(tLo).toFixed(1) : "--"}`,
+                        `${rain.toFixed(1)} mm (${prob}%)`,
+                        `${wind ?? "--"} / ${gust ?? "--"}`
+                    ];
+                });
+
+                doc.autoTable({
+                    startY: 130,
+                    head: [["Station / Basin Point", "Elev", "Coordinates", "Condition", "Rain Outlook", "High / Low (°C)", "Rain (mm & %)", "Wind / Gust (km/h)"]],
+                    body: spatialBody,
+                    theme: "striped",
+                    styles: { fontSize: 7.4, cellPadding: 1.5 },
+                    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: "bold" },
+                    margin: { left: 12, right: 12 }
+                });
+
+                // =========================================================================
+                // SECTION 4: COMPLETE DETAILED HOURLY FORECAST SCHEDULE
+                // =========================================================================
+                if (fc.hourly && fc.hourly.length > 0) {
+                    doc.addPage();
+                    recordPdfTocEntry(doc, `Detailed Hourly Forecast Schedule (${fc.hourly.length} Hours)`);
+                    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(30, 58, 138);
+                    doc.text(`Detailed Hourly Forecast Schedule — ${fc.station.name} (${fc.hourly.length} Hours)`, 12, 14);
+                    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
+                    doc.text(calibLine, 12, 19);
+
+                    doc.autoTable({
+                        startY: 22,
+                        head: [["Timestamp", "Condition", "Temp (°C)", "Dew Pt (°C)", "RH (%)", "Rain (mm)", "Prob %", "Wind / Gust", "Dir", "Press (hPa)", "Solar (W/m²)"]],
+                        body: fc.hourly.map(h => {
+                            const w = useCal ? h.windSpeedCal : h.windSpeedRaw;
+                            const g = useCal ? h.windGustCal : h.windGustRaw;
+                            return [
+                                h.timeLocal,
+                                wmoCodeInfo(h.weatherCode).label,
+                                (useCal ? h.tempCal : h.tempRaw) ?? "--",
+                                (useCal ? h.dewptCal : h.dewptRaw) ?? "--",
+                                (useCal ? h.humidityCal : h.humidityRaw) ?? "--",
+                                Number(h.precipTotal || 0).toFixed(2),
+                                h.precipProb !== null && h.precipProb !== undefined ? `${h.precipProb}%` : "--",
+                                `${w ?? "--"} / ${g ?? "--"}`,
+                                h.winddir !== null && h.winddir !== undefined ? `${h.winddir}° (${degToCompass(h.winddir)})` : "--",
+                                (useCal ? h.pressureCal : h.pressureRaw) ?? "--",
+                                h.solarRadiation ?? "--"
+                            ];
+                        }),
+                        theme: "striped",
+                        styles: { fontSize: 6.8, cellPadding: 1.3 },
+                        headStyles: { fillColor: [217, 119, 6], textColor: 255, fontStyle: "bold" },
+                        margin: { left: 12, right: 12 }
+                    });
+                }
+
+                await finalizePdfTocAndPageNumbers(doc);
+                const stSlug = sanitizeFilenameSlug(fc.station.name);
+                savePdfBlobSafely(doc, `UOS_${stSlug}_${fc.days}Day_Complete_Forecast_${toLocalYMD(new Date())}.pdf`);
+                showToast("Complete Forecast PDF (Cards + All 7 Graphs + Map + Schedules) exported!", "success");
+            } catch (err) {
+                console.error("Forecast PDF Export Error:", err);
+                showToast(`Forecast PDF export failed: ${err?.message || "Unknown error"}`, "error");
+            } finally {
+                if (badge) badge.innerHTML = oldBadgeHtml;
+            }
         }
 
     </script>
