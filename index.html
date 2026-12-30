@@ -12566,6 +12566,76 @@
             return { icon: "fa-cloud-sun text-slate-400", label: "Variable" };
         }
 
+        function sanitizeDailyWmoCode(code, precipMm, rainMm, snowCm, tMinC, tMaxC) {
+            const c = Number(code);
+            const snowCodes = [71, 73, 75, 77, 85, 86];
+            const freezingCodes = [56, 57, 66, 67];
+            const minT = (tMinC !== null && tMinC !== undefined && !isNaN(Number(tMinC))) ? Number(tMinC) : null;
+            const maxT = (tMaxC !== null && tMaxC !== undefined && !isNaN(Number(tMaxC))) ? Number(tMaxC) : null;
+            const hasSnowData = (snowCm !== null && snowCm !== undefined && !isNaN(Number(snowCm)));
+            const snow = hasSnowData ? Number(snowCm) : null;
+            const rain = (rainMm !== null && rainMm !== undefined && !isNaN(Number(rainMm)))
+                ? Number(rainMm)
+                : Number(precipMm || 0);
+
+            if (freezingCodes.includes(c) && minT !== null && minT > 1.5) {
+                if (rain >= 15) return 65;
+                if (rain >= 4) return 63;
+                if (rain >= 0.5) return 61;
+                return 51;
+            }
+            if (!snowCodes.includes(c)) return c;
+
+            // ECMWF IFS 0.25° daily weather_code picks the single worst hour (even trace snow at 3 AM).
+            // Override to rain/drizzle/overcast when snow is trace (<0.5 cm), rain dominates, or temps are too warm.
+            const isTraceSnow = hasSnowData && snow < 0.5;
+            const rainDominates = hasSnowData && rain > snow * 5;
+            const tooWarmForSnow = (minT !== null && minT > 1.5)
+                || (minT !== null && maxT !== null && minT > 0.5 && maxT >= 6.0 && rain >= 0.5);
+
+            if (isTraceSnow || rainDominates || tooWarmForSnow) {
+                if (rain >= 15) return 65;   // Heavy Rain
+                if (rain >= 4) return 63;    // Rain
+                if (rain >= 0.5) return 61;  // Light Rain
+                if (rain >= 0.1) return 51;  // Drizzle
+                return 3;                    // Overcast
+            }
+            return c;
+        }
+
+        function sanitizeHourlyWmoCode(code, precipMm, rainMm, snowCm, tempC) {
+            const c = Number(code);
+            const snowCodes = [71, 73, 75, 77, 85, 86];
+            const freezingCodes = [56, 57, 66, 67];
+            const temp = (tempC !== null && tempC !== undefined && !isNaN(Number(tempC))) ? Number(tempC) : null;
+            const hasSnowData = (snowCm !== null && snowCm !== undefined && !isNaN(Number(snowCm)));
+            const snow = hasSnowData ? Number(snowCm) : null;
+            const rain = (rainMm !== null && rainMm !== undefined && !isNaN(Number(rainMm)))
+                ? Number(rainMm)
+                : Number(precipMm || 0);
+
+            if (freezingCodes.includes(c) && temp !== null && temp > 1.5) {
+                if (rain >= 7.5) return 65;
+                if (rain >= 2.5) return 63;
+                if (rain >= 0.2) return 61;
+                return 51;
+            }
+            if (!snowCodes.includes(c)) return c;
+
+            const isTraceSnow = hasSnowData && snow < 0.05;
+            const rainDominates = hasSnowData && rain > snow * 5;
+            const tooWarmForSnow = (temp !== null && temp > 2.0);
+
+            if (isTraceSnow || rainDominates || tooWarmForSnow) {
+                if (rain >= 7.5) return 65;
+                if (rain >= 2.5) return 63;
+                if (rain >= 0.2) return 61;
+                if (rain > 0) return 51;
+                return 3;
+            }
+            return c;
+        }
+
         function getAllForecastCandidateStations() {
             const liveList = getStations().map(st => ({
                 key: `live:${st.id}`,
@@ -13002,13 +13072,13 @@
             const elev = Number(station.elev ?? 780);
             const hourlyVars = [
                 "temperature_2m", "relative_humidity_2m", "dew_point_2m",
-                "precipitation", "precipitation_probability", "weather_code",
+                "precipitation", "rain", "snowfall", "precipitation_probability", "weather_code",
                 "surface_pressure", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m",
                 "shortwave_radiation", "uv_index"
             ].join(",");
             const dailyVars = [
                 "weather_code", "temperature_2m_max", "temperature_2m_min",
-                "precipitation_sum", "precipitation_probability_max",
+                "precipitation_sum", "rain_sum", "snowfall_sum", "precipitation_probability_max",
                 "wind_speed_10m_max", "wind_gusts_10m_max", "uv_index_max", "et0_fao_evapotranspiration"
             ].join(",");
 
@@ -13044,8 +13114,12 @@
                         humidityRaw: h.relative_humidity_2m?.[i] ?? null,
                         dewptRaw: h.dew_point_2m?.[i] ?? null,
                         precipTotal: h.precipitation?.[i] ?? 0,
+                        rain: h.rain?.[i] ?? null,
+                        snowfall: h.snowfall?.[i] ?? null,
                         precipProb: h.precipitation_probability?.[i] ?? null,
-                        weatherCode: h.weather_code?.[i] ?? 0,
+                        weatherCodeOrig: h.weather_code?.[i] ?? 0,
+                        weatherCodeRaw: sanitizeHourlyWmoCode(h.weather_code?.[i] ?? 0, h.precipitation?.[i] ?? 0, h.rain?.[i] ?? null, h.snowfall?.[i] ?? null, h.temperature_2m?.[i] ?? null),
+                        weatherCode: sanitizeHourlyWmoCode(h.weather_code?.[i] ?? 0, h.precipitation?.[i] ?? 0, h.rain?.[i] ?? null, h.snowfall?.[i] ?? null, h.temperature_2m?.[i] ?? null),
                         pressureRaw: h.surface_pressure?.[i] ?? null,
                         windSpeedRaw: h.wind_speed_10m?.[i] ?? null,
                         windGustRaw: h.wind_gusts_10m?.[i] ?? null,
@@ -13057,15 +13131,21 @@
 
                 const recsForBias = Array.isArray(localRecords) ? localRecords : (globalDataset || []).filter(r => r.stationId === station.id);
                 const bias = computeLocalStationBias(recsForBias, allHourly);
-                const applyBias = (r) => ({
-                    ...r,
-                    tempCal: r.tempRaw !== null ? Number((r.tempRaw + bias.tempBias).toFixed(1)) : null,
-                    humidityCal: r.humidityRaw !== null ? Number(Math.max(0, Math.min(100, r.humidityRaw + bias.humBias)).toFixed(0)) : null,
-                    dewptCal: r.dewptRaw !== null ? Number((r.dewptRaw + bias.tempBias * 0.85).toFixed(1)) : null,
-                    pressureCal: r.pressureRaw !== null ? Number((r.pressureRaw + bias.pressBias).toFixed(1)) : null,
-                    windSpeedCal: r.windSpeedRaw !== null ? Number((r.windSpeedRaw * bias.windRatio).toFixed(1)) : null,
-                    windGustCal: r.windGustRaw !== null ? Number((r.windGustRaw * bias.windRatio).toFixed(1)) : null
-                });
+                const applyBias = (r) => {
+                    const tempCal = r.tempRaw !== null ? Number((r.tempRaw + bias.tempBias).toFixed(1)) : null;
+                    const weatherCodeCal = sanitizeHourlyWmoCode(r.weatherCodeOrig ?? r.weatherCode, r.precipTotal, r.rain, r.snowfall, tempCal ?? r.tempRaw);
+                    return {
+                        ...r,
+                        tempCal,
+                        weatherCodeCal,
+                        weatherCode: weatherCodeCal,
+                        humidityCal: r.humidityRaw !== null ? Number(Math.max(0, Math.min(100, r.humidityRaw + bias.humBias)).toFixed(0)) : null,
+                        dewptCal: r.dewptRaw !== null ? Number((r.dewptRaw + bias.tempBias * 0.85).toFixed(1)) : null,
+                        pressureCal: r.pressureRaw !== null ? Number((r.pressureRaw + bias.pressBias).toFixed(1)) : null,
+                        windSpeedCal: r.windSpeedRaw !== null ? Number((r.windSpeedRaw * bias.windRatio).toFixed(1)) : null,
+                        windGustCal: r.windGustRaw !== null ? Number((r.windGustRaw * bias.windRatio).toFixed(1)) : null
+                    };
+                };
 
                 const futureHourly = allHourly.filter(r => r.isFuture).map(applyBias);
                 const todayYMD = toLocalYMD(new Date());
@@ -13079,13 +13159,24 @@
                     const tAvgCal = (tMaxCal !== null && tMinCal !== null) ? Number(((tMaxCal + tMinCal) / 2).toFixed(1)) : null;
                     const wRaw = d.wind_speed_10m_max?.[i] ?? null;
                     const gRaw = d.wind_gusts_10m_max?.[i] ?? null;
+                    const precipSum = d.precipitation_sum?.[i] ?? 0;
+                    const rainSum = d.rain_sum?.[i] ?? null;
+                    const snowfallSum = d.snowfall_sum?.[i] ?? null;
+                    const rawWmo = d.weather_code?.[i] ?? 0;
+                    const weatherCodeRaw = sanitizeDailyWmoCode(rawWmo, precipSum, rainSum, snowfallSum, tMinRaw, tMaxRaw);
+                    const weatherCodeCal = sanitizeDailyWmoCode(rawWmo, precipSum, rainSum, snowfallSum, tMinCal ?? tMinRaw, tMaxCal ?? tMaxRaw);
                     return {
                         date: dt,
-                        weatherCode: d.weather_code?.[i] ?? 0,
+                        weatherCodeOrig: rawWmo,
+                        weatherCodeRaw,
+                        weatherCodeCal,
+                        weatherCode: weatherCodeCal,
+                        rainSum,
+                        snowfallSum,
                         tempMaxRaw: tMaxRaw, tempMaxCal: tMaxCal,
                         tempMinRaw: tMinRaw, tempMinCal: tMinCal,
                         tempAvgRaw: tAvgRaw, tempAvgCal: tAvgCal,
-                        precipSum: d.precipitation_sum?.[i] ?? 0,
+                        precipSum,
                         precipProbMax: d.precipitation_probability_max?.[i] ?? null,
                         windMaxRaw: wRaw, windMaxCal: wRaw !== null ? Number((wRaw * bias.windRatio).toFixed(1)) : null,
                         windGustMaxRaw: gRaw, windGustMaxCal: gRaw !== null ? Number((gRaw * bias.windRatio).toFixed(1)) : null,
@@ -13333,7 +13424,7 @@
             try {
                 const lats = points.map(p => p.lat.toFixed(4)).join(",");
                 const lons = points.map(p => p.lon.toFixed(4)).join(",");
-                const dailyVars = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max";
+                const dailyVars = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max";
                 let url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&daily=${dailyVars}&forecast_days=${days}&timezone=auto`;
                 if (model && model !== "best_match") url += `&models=${encodeURIComponent(model)}`;
 
@@ -13345,16 +13436,23 @@
 
                 forecastState.regionalPoints = points.map((pt, idx) => {
                     const d = arr[idx]?.daily || {};
-                    const daily = (d.time || []).map((dt, j) => ({
+                    const daily = (d.time || []).map((dt, j) => {
+                        const tMax = d.temperature_2m_max?.[j] ?? null;
+                        const tMin = d.temperature_2m_min?.[j] ?? null;
+                        const pSum = d.precipitation_sum?.[j] ?? 0;
+                        const rSum = d.rain_sum?.[j] ?? null;
+                        const sSum = d.snowfall_sum?.[j] ?? null;
+                        return {
                         date: dt,
-                        weatherCode: d.weather_code?.[j] ?? 0,
-                        tempMax: d.temperature_2m_max?.[j] ?? null,
-                        tempMin: d.temperature_2m_min?.[j] ?? null,
-                        precipSum: d.precipitation_sum?.[j] ?? 0,
+                        weatherCode: sanitizeDailyWmoCode(d.weather_code?.[j] ?? 0, pSum, rSum, sSum, tMin, tMax),
+                        tempMax: tMax,
+                        tempMin: tMin,
+                        precipSum: pSum,
                         precipProbMax: d.precipitation_probability_max?.[j] ?? null,
                         windMax: d.wind_speed_10m_max?.[j] ?? null,
                         windGustMax: d.wind_gusts_10m_max?.[j] ?? null
-                    })).filter(x => x.date >= todayYMD);
+                        };
+                    }).filter(x => x.date >= todayYMD);
                     return { ...pt, daily, isOfflineLocal: false };
                 });
 
@@ -13455,7 +13553,8 @@
             grid.innerHTML = fc.daily.map((d, idx) => {
                 const dt = new Date(d.date + "T12:00:00");
                 const dayLbl = idx === 0 ? "Today" : dayNames[dt.getDay()];
-                const wmo = wmoCodeInfo(d.weatherCode);
+                const effCode = useCal ? (d.weatherCodeCal ?? d.weatherCode) : (d.weatherCodeRaw ?? d.weatherCode);
+                const wmo = wmoCodeInfo(effCode);
                 const hi = useCal ? d.tempMaxCal : d.tempMaxRaw;
                 const lo = useCal ? d.tempMinCal : d.tempMinRaw;
                 const wind = useCal ? d.windMaxCal : d.windMaxRaw;
@@ -13646,7 +13745,7 @@
                     <th class="p-2.5 text-right">Max UV</th><th class="p-2.5 text-right">ET₀ (mm)</th>
                 </tr>`;
                 body.innerHTML = fc.daily.map(d => {
-                    const wmo = wmoCodeInfo(d.weatherCode);
+                    const wmo = wmoCodeInfo(useCal ? (d.weatherCodeCal ?? d.weatherCode) : (d.weatherCodeRaw ?? d.weatherCode));
                     return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                         <td class="p-2.5 font-mono font-bold">${d.date}</td>
                         <td class="p-2.5"><i class="fa-solid ${wmo.icon} mr-1.5"></i>${wmo.label}</td>
@@ -13670,7 +13769,7 @@
                     <th class="p-2.5 text-right">Dir</th><th class="p-2.5 text-right">Press (hPa)</th><th class="p-2.5 text-right">Solar (W/m²)</th>
                 </tr>`;
                 body.innerHTML = fc.hourly.map(h => {
-                    const wmo = wmoCodeInfo(h.weatherCode);
+                    const wmo = wmoCodeInfo(useCal ? (h.weatherCodeCal ?? h.weatherCode) : (h.weatherCodeRaw ?? h.weatherCode));
                     const w = useCal ? h.windSpeedCal : h.windSpeedRaw;
                     const g = useCal ? h.windGustCal : h.windGustRaw;
                     return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
@@ -13698,7 +13797,7 @@
             const wb = XLSX.utils.book_new();
             const dailyRows = fc.daily.map(d => ({
                 "Date": d.date,
-                "Condition": wmoCodeInfo(d.weatherCode).label,
+                "Condition": wmoCodeInfo(useCal ? (d.weatherCodeCal ?? d.weatherCode) : (d.weatherCodeRaw ?? d.weatherCode)).label,
                 "High (°C)": useCal ? d.tempMaxCal : d.tempMaxRaw,
                 "Low (°C)": useCal ? d.tempMinCal : d.tempMinRaw,
                 "Rain (mm)": d.precipSum,
@@ -13712,7 +13811,7 @@
 
             const hourlyRows = fc.hourly.map(h => ({
                 "Timestamp": h.timeLocal,
-                "Condition": wmoCodeInfo(h.weatherCode).label,
+                "Condition": wmoCodeInfo(useCal ? (h.weatherCodeCal ?? h.weatherCode) : (h.weatherCodeRaw ?? h.weatherCode)).label,
                 "Temp Cal (°C)": h.tempCal,
                 "Temp Raw (°C)": h.tempRaw,
                 "Dew Point (°C)": useCal ? h.dewptCal : h.dewptRaw,
@@ -13980,7 +14079,8 @@
 
                 const dt = new Date(d.date + "T12:00:00");
                 const dayLbl = idx === 0 ? "Today" : dayNames[dt.getDay()];
-                const wmo = wmoCodeInfo(d.weatherCode);
+                const effCode = useCal ? (d.weatherCodeCal ?? d.weatherCode) : (d.weatherCodeRaw ?? d.weatherCode);
+                const wmo = wmoCodeInfo(effCode);
                 const hi = useCal ? d.tempMaxCal : d.tempMaxRaw;
                 const lo = useCal ? d.tempMinCal : d.tempMinRaw;
                 const wind = useCal ? d.windMaxCal : d.windMaxRaw;
@@ -14004,7 +14104,7 @@
                 ctx.fillStyle = "#64748b";
                 ctx.font = "600 10px monospace";
                 ctx.fillText(d.date.slice(5), x + 10, y + 34);
-                drawForecastVectorWeatherIcon(ctx, d.weatherCode, x + cardW - 22, y + 22);
+                drawForecastVectorWeatherIcon(ctx, effCode, x + cardW - 22, y + 22);
 
                 // Condition Label
                 ctx.fillStyle = "#475569";
@@ -14132,7 +14232,7 @@
                     const out = getQualitativeRainOutlook(d.precipSum, d.precipProbMax, idx === 0 ? (diag.dp3h || 0) : 0, idx === 0 ? (diag.activeRainRate || 0) : 0, !!fc.isOfflineLocal);
                     return [
                         d.date,
-                        wmoCodeInfo(d.weatherCode).label,
+                        wmoCodeInfo(useCal ? (d.weatherCodeCal ?? d.weatherCode) : (d.weatherCodeRaw ?? d.weatherCode)).label,
                         out.text,
                         (useCal ? d.tempMaxCal : d.tempMaxRaw) ?? "--",
                         (useCal ? d.tempMinCal : d.tempMinRaw) ?? "--",
@@ -14283,7 +14383,7 @@
                             const g = useCal ? h.windGustCal : h.windGustRaw;
                             return [
                                 h.timeLocal,
-                                wmoCodeInfo(h.weatherCode).label,
+                                wmoCodeInfo(useCal ? (h.weatherCodeCal ?? h.weatherCode) : (h.weatherCodeRaw ?? h.weatherCode)).label,
                                 (useCal ? h.tempCal : h.tempRaw) ?? "--",
                                 (useCal ? h.dewptCal : h.dewptRaw) ?? "--",
                                 (useCal ? h.humidityCal : h.humidityRaw) ?? "--",
