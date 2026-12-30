@@ -2148,11 +2148,32 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end text-xs">
-                <div class="lg:col-span-3">
+                <div class="lg:col-span-3 relative" id="fcStationDropdownWrapper">
                     <label class="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                        <i class="fa-solid fa-location-dot text-blue-600 mr-1"></i> Target Station
+                        <i class="fa-solid fa-location-dot text-blue-600 mr-1"></i> Include Station(s) in Forecast
                     </label>
-                    <select id="fcStationSelect" onchange="loadForecastData(false)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 font-bold"></select>
+                    <button type="button" id="fcStationDropdownBtn" onclick="toggleForecastStationDropdown()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 flex justify-between items-center gap-2 transition hover:border-amber-400">
+                        <span id="fcStationBtnLabel" class="truncate">Hawber Station</span>
+                        <i class="fa-solid fa-chevron-down text-[11px] text-slate-400 flex-shrink-0"></i>
+                    </button>
+
+                    <!-- Forecast Multi-Station Checklist Popover -->
+                    <div id="fcStationDropdownMenu" class="hidden absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl z-40 p-3 space-y-2.5 min-w-[270px]">
+                        <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+                            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Select Active Station(s)</span>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="fcSelectAllStations()" class="px-2 py-0.5 text-[10.5px] font-bold rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25">All</button>
+                                <button type="button" onclick="fcSelectFirstStationOnly()" class="px-2 py-0.5 text-[10.5px] font-bold rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300">Single</button>
+                            </div>
+                        </div>
+                        <div id="fcStationChecklist" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center gap-2">
+                            <span class="text-[10px] text-slate-400">Uncheck offline/old stations</span>
+                            <button type="button" onclick="closeForecastStationDropdown(true)" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold rounded-lg shadow transition">
+                                Apply &amp; Forecast
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="lg:col-span-3">
@@ -4991,6 +5012,11 @@
                 const compMenu = document.getElementById("compStationDropdownMenu");
                 if (compWrap && compMenu && !compMenu.classList.contains("hidden") && !compWrap.contains(e.target)) {
                     closeStationDropdown('comp', false);
+                }
+                const fcWrap = document.getElementById("fcStationDropdownWrapper");
+                const fcMenu = document.getElementById("fcStationDropdownMenu");
+                if (fcWrap && fcMenu && !fcMenu.classList.contains("hidden") && !fcWrap.contains(e.target)) {
+                    closeForecastStationDropdown(forecastState.selectionDirty);
                 }
             });
         });
@@ -12385,7 +12411,9 @@
             data: null,
             cache: new Map(),
             regionalCache: new Map(),
-            localObsCache: new Map(), // stationId -> { _ts, records }
+            localObsCache: new Map(), // stationId -> { _ts, records, offline }
+            selectedKeys: new Set(),  // e.g. "live:IKANIS1", "off:ds_1"
+            selectionDirty: false,
             regionalPoints: [],
             chartInst: null,
             mapInst: null,
@@ -12403,44 +12431,64 @@
             return fromGlobal;
         }
 
+        function withTimeoutPromise(promise, ms = 8000) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(new Error("Station request timed out")), ms))
+            ]);
+        }
+
         async function ensureRecentLocalDataForStations(stations, forceRefresh = false) {
             const list = (stations || []).filter(s => s && !s.isRegional && !s.offlineDs && !String(s.id).startsWith("__"));
-            if (!list.length) return;
+            if (!list.length) return { fetched: 0, offlineNames: [] };
 
             const now = new Date();
             const endStr = toLocalYMD(now);
             const startD = new Date(now.getTime() - 2 * 86400000); // last 48 hours
             const startStr = toLocalYMD(startD);
 
+            const offlineNames = [];
             const missing = list.filter(st => {
                 if (!forceRefresh) {
                     const inGlobal = (globalDataset || []).filter(r => r.stationId === st.id);
                     if (inGlobal.length >= 4) return false;
                     const cached = forecastState.localObsCache.get(st.id);
-                    if (cached && (Date.now() - cached._ts < 15 * 60 * 1000) && cached.records.length > 0) return false;
+                    if (cached && (Date.now() - cached._ts < 12 * 60 * 1000)) {
+                        if (cached.offline) offlineNames.push(st.name);
+                        return false;
+                    }
                 }
                 return true;
             });
 
-            if (!missing.length) return;
+            if (!missing.length) return { fetched: 0, offlineNames };
             const statusEl = document.getElementById("fcStatusText");
+            let fetched = 0;
             for (let i = 0; i < missing.length; i++) {
                 const st = missing[i];
                 if (statusEl) {
                     statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-500 mr-1"></i> Loading last 48h sensor data for <strong>${escapeHtml(st.name)}</strong> (${i + 1}/${missing.length})...`;
                 }
                 try {
-                    const recs = activeSource === "ecowitt"
-                        ? await fetchEcowittStationRange(st.id, st.name, startStr, endStr, "hourly", null)
-                        : await fetchWuStationRange(st.id, st.name, startStr, endStr, "hourly", null);
+                    const fetchProm = activeSource === "ecowitt"
+                        ? fetchEcowittStationRange(st.id, st.name, startStr, endStr, "hourly", null)
+                        : fetchWuStationRange(st.id, st.name, startStr, endStr, "hourly", null);
+                    const recs = await withTimeoutPromise(fetchProm, 8000);
                     if (recs && recs.length > 0) {
-                        forecastState.localObsCache.set(st.id, { _ts: Date.now(), records: recs });
+                        forecastState.localObsCache.set(st.id, { _ts: Date.now(), records: recs, offline: false });
+                        fetched++;
+                    } else {
+                        forecastState.localObsCache.set(st.id, { _ts: Date.now(), records: [], offline: true });
+                        offlineNames.push(st.name);
                     }
                 } catch (e) {
-                    console.warn("Could not auto-load 48h local data for", st.id, e);
+                    console.warn("Skipped offline/unresponsive station in 48h nowcast:", st.id, e?.message || e);
+                    forecastState.localObsCache.set(st.id, { _ts: Date.now(), records: [], offline: true });
+                    offlineNames.push(st.name);
                 }
-                if (i < missing.length - 1) await sleep(220);
+                if (i < missing.length - 1) await sleep(150);
             }
+            return { fetched, offlineNames };
         }
 
         const SULI_BASIN_FORECAST_POINTS = [
@@ -12518,83 +12566,162 @@
             return { icon: "fa-cloud-sun text-slate-400", label: "Variable" };
         }
 
-        function populateForecastStationSelect() {
-            const sel = document.getElementById("fcStationSelect");
-            if (!sel) return;
-            const liveList = getStations();
+        function getAllForecastCandidateStations() {
+            const liveList = getStations().map(st => ({
+                key: `live:${st.id}`,
+                id: st.id,
+                name: st.name,
+                lat: Number(st.lat ?? 35.5575),
+                lon: Number(st.lon ?? 45.4350),
+                elev: Number(st.elev ?? 780),
+                color: st.color || "#2563eb",
+                isOfflineFile: false
+            }));
             const offActive = (typeof offlineDatasets !== "undefined") ? offlineDatasets.filter(d => d.active) : [];
-            const prev = sel.value;
+            const offList = offActive.map((ds, i) => ({
+                key: `off:${ds.id}`,
+                id: ds.id,
+                name: ds.label,
+                lat: Number(ds.lat ?? (35.5575 + i * 0.01)),
+                lon: Number(ds.lon ?? (45.4350 + i * 0.012)),
+                elev: Number(ds.elev ?? 780),
+                color: ds.color || "#10b981",
+                isOfflineFile: true,
+                offlineDs: ds
+            }));
+            return [...liveList, ...offList];
+        }
 
-            let opts = "";
-            if (liveList.length > 1) {
-                opts += `<option value="__ALL_LIVE__">📊 All Live Stations (${liveList.length} Stns Ensemble — Auto-Load 48h)</option>`;
-            }
-            if (offActive.length > 0) {
-                opts += `<option value="__ALL_OFFLINE__">📂 All Active Offline CSV/Excel Stations (${offActive.length} Stns Ensemble)</option>`;
-            }
-            liveList.forEach(st => {
-                opts += `<option value="${escapeHtml(st.id)}">📍 ${escapeHtml(st.name)} (${st.lat.toFixed(2)}°N, ${st.lon.toFixed(2)}°E, ${st.elev ?? 780}m)</option>`;
-            });
-            offActive.forEach(ds => {
-                const lat = ds.lat ?? 35.5575, lon = ds.lon ?? 45.4350, elev = ds.elev ?? 780;
-                opts += `<option value="off:${escapeHtml(ds.id)}">📄 [Offline] ${escapeHtml(ds.label)} (${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E)</option>`;
-            });
+        function populateForecastStationSelect() {
+            const listEl = document.getElementById("fcStationChecklist");
+            const btnLbl = document.getElementById("fcStationBtnLabel");
+            if (!listEl) return;
 
-            sel.innerHTML = opts;
-            const validValues = new Set([...sel.options].map(o => o.value));
-            if (prev && validValues.has(prev)) sel.value = prev;
-            else {
-                const selLive = getSelectedStations();
-                if (selLive.length > 1 && validValues.has("__ALL_LIVE__")) sel.value = "__ALL_LIVE__";
-                else if (selLive[0] && validValues.has(selLive[0].id)) sel.value = selLive[0].id;
+            const candidates = getAllForecastCandidateStations();
+            const validKeys = new Set(candidates.map(c => c.key));
+
+            // Remove any stale keys (e.g. after switching WU <-> Ecowitt)
+            [...forecastState.selectedKeys].forEach(k => { if (!validKeys.has(k)) forecastState.selectedKeys.delete(k); });
+
+            // Default selection: mirror currently selected Live Dashboard stations (NOT all stations, so offline stations aren't auto-included)
+            if (forecastState.selectedKeys.size === 0 && candidates.length > 0) {
+                const liveSel = getSelectedStations();
+                liveSel.forEach(st => {
+                    const k = `live:${st.id}`;
+                    if (validKeys.has(k)) forecastState.selectedKeys.add(k);
+                });
+                if (forecastState.selectedKeys.size === 0) forecastState.selectedKeys.add(candidates[0].key);
+            }
+
+            listEl.innerHTML = candidates.map(c => {
+                const checked = forecastState.selectedKeys.has(c.key);
+                const cachedInfo = forecastState.localObsCache.get(c.id);
+                const isKnownOffline = !c.isOfflineFile && cachedInfo && cachedInfo.offline;
+                const badgeHtml = c.isOfflineFile
+                    ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">CSV</span>`
+                    : (isKnownOffline
+                        ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[9px] font-bold" title="No data returned in last 48h">Offline</span>`
+                        : `<span class="font-mono text-[9.5px] text-slate-400">${c.elev}m</span>`);
+                return `
+                    <label class="flex items-center justify-between gap-2 p-2 rounded-lg cursor-pointer transition text-xs ${checked ? "bg-amber-500/10 dark:bg-amber-500/20 font-bold text-slate-900 dark:text-white" : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"}">
+                        <div class="flex items-center gap-2 truncate">
+                            <input type="checkbox" ${checked ? "checked" : ""} onchange="onForecastStationToggle('${escapeHtml(c.key)}')" class="rounded text-amber-600">
+                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${c.color}"></span>
+                            <span class="truncate">${escapeHtml(c.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">${badgeHtml}</div>
+                    </label>`;
+            }).join("");
+
+            if (btnLbl) {
+                const chosen = candidates.filter(c => forecastState.selectedKeys.has(c.key));
+                if (chosen.length === 1) btnLbl.textContent = `${chosen[0].name} (${chosen[0].elev}m)`;
+                else if (chosen.length === candidates.length && candidates.length > 1) btnLbl.textContent = `📊 All ${chosen.length} Stations (Ensemble)`;
+                else btnLbl.textContent = `📊 ${chosen.length} Stations: ${chosen.map(s => s.name).join(", ")}`;
             }
         }
 
-        function resolveForecastTargetSelection() {
-            const val = document.getElementById("fcStationSelect")?.value || "";
-            const liveList = getStations();
-            const offList = (typeof offlineDatasets !== "undefined") ? offlineDatasets.filter(d => d.active) : [];
+        function toggleForecastStationDropdown() {
+            const menu = document.getElementById("fcStationDropdownMenu");
+            if (!menu) return;
+            if (menu.classList.contains("hidden")) {
+                populateForecastStationSelect();
+                menu.classList.remove("hidden");
+            } else {
+                closeForecastStationDropdown(forecastState.selectionDirty);
+            }
+        }
 
-            if (val === "__ALL_LIVE__") {
-                const stns = getStations();
-                const avgLat = stns.reduce((s, x) => s + Number(x.lat ?? 35.5575), 0) / stns.length;
-                const avgLon = stns.reduce((s, x) => s + Number(x.lon ?? 45.4350), 0) / stns.length;
-                const avgElev = Math.round(stns.reduce((s, x) => s + Number(x.elev ?? 780), 0) / stns.length);
-                const recs = stns.flatMap(st => getRecentRecordsForStation(st));
-                return {
-                    station: { id: "__ALL_LIVE__", name: `All Live Stations Ensemble (${stns.length} Stns)`, lat: avgLat, lon: avgLon, elev: avgElev },
-                    stations: stns,
-                    records: recs,
-                    isMulti: stns.length > 1
-                };
+        function closeForecastStationDropdown(triggerReload = false) {
+            const menu = document.getElementById("fcStationDropdownMenu");
+            if (menu) menu.classList.add("hidden");
+            if (triggerReload) {
+                forecastState.selectionDirty = false;
+                loadForecastData(false);
             }
-            if (val === "__ALL_OFFLINE__" && offList.length > 0) {
-                const stns = offList.map((ds, i) => ({
-                    id: ds.id, name: ds.label,
-                    lat: ds.lat ?? (35.5575 + i * 0.01), lon: ds.lon ?? (45.4350 + i * 0.012), elev: ds.elev ?? 780
-                }));
-                const avgLat = stns.reduce((s, x) => s + Number(x.lat), 0) / stns.length;
-                const avgLon = stns.reduce((s, x) => s + Number(x.lon), 0) / stns.length;
-                const avgElev = Math.round(stns.reduce((s, x) => s + Number(x.elev), 0) / stns.length);
-                const recs = offlineGetCombinedRecords();
-                return {
-                    station: { id: "__ALL_OFFLINE__", name: `Offline Ensemble (${stns.length} Stations)`, lat: avgLat, lon: avgLon, elev: avgElev },
-                    stations: stns,
-                    records: recs,
-                    isMulti: stns.length > 1
-                };
-            }
-            if (val.startsWith("off:")) {
-                const dsId = val.slice(4);
-                const ds = offList.find(d => d.id === dsId) || offList[0];
-                if (ds) {
-                    const st = { id: ds.id, name: ds.label, lat: ds.lat ?? 35.5575, lon: ds.lon ?? 45.4350, elev: ds.elev ?? 780 };
-                    return { station: st, stations: [st], records: offlineGetResampledRecords(ds), isMulti: false };
+        }
+
+        function onForecastStationToggle(key) {
+            if (forecastState.selectedKeys.has(key)) {
+                if (forecastState.selectedKeys.size === 1) {
+                    populateForecastStationSelect();
+                    return;
                 }
+                forecastState.selectedKeys.delete(key);
+            } else {
+                forecastState.selectedKeys.add(key);
             }
-            const st = liveList.find(s => s.id === val) || getSelectedStations()[0] || liveList[0];
-            const recs = getRecentRecordsForStation(st);
-            return { station: st, stations: [st], records: recs, isMulti: false };
+            forecastState.selectionDirty = true;
+            populateForecastStationSelect();
+        }
+
+        function fcSelectAllStations() {
+            const candidates = getAllForecastCandidateStations();
+            forecastState.selectedKeys.clear();
+            candidates.forEach(c => forecastState.selectedKeys.add(c.key));
+            forecastState.selectionDirty = true;
+            populateForecastStationSelect();
+        }
+
+        function fcSelectFirstStationOnly() {
+            const candidates = getAllForecastCandidateStations();
+            forecastState.selectedKeys.clear();
+            if (candidates.length > 0) forecastState.selectedKeys.add(candidates[0].key);
+            forecastState.selectionDirty = true;
+            populateForecastStationSelect();
+        }
+
+        function resolveForecastTargetSelection() {
+            const candidates = getAllForecastCandidateStations();
+            let chosen = candidates.filter(c => forecastState.selectedKeys.has(c.key));
+            if (!chosen.length && candidates.length) {
+                chosen = [candidates[0]];
+                forecastState.selectedKeys.add(candidates[0].key);
+            }
+            if (!chosen.length) return null;
+
+            if (chosen.length === 1) {
+                const st = chosen[0];
+                const recs = getRecentRecordsForStation(st);
+                return { station: st, stations: [st], records: recs, isMulti: false };
+            }
+
+            const avgLat = chosen.reduce((s, x) => s + Number(x.lat), 0) / chosen.length;
+            const avgLon = chosen.reduce((s, x) => s + Number(x.lon), 0) / chosen.length;
+            const avgElev = Math.round(chosen.reduce((s, x) => s + Number(x.elev), 0) / chosen.length);
+            const recs = chosen.flatMap(st => getRecentRecordsForStation(st));
+            const activeWithData = chosen.filter(st => getRecentRecordsForStation(st).length > 0);
+            const labelName = chosen.length === candidates.length
+                ? `All Selected Stations (${chosen.length} Stns)`
+                : `${chosen.length} Selected Stations (${chosen.map(s => s.name).join(" + ").slice(0, 38)})`;
+
+            return {
+                station: { id: `ENS_${chosen.map(c => c.id).join("_")}`, name: labelName, lat: avgLat, lon: avgLon, elev: avgElev },
+                stations: chosen,
+                activeStationsWithDataCount: activeWithData.length,
+                records: recs,
+                isMulti: true
+            };
         }
 
         function computeLocalStationBias(stationRecords, modelHourly) {
@@ -12991,15 +13118,22 @@
             const days = parseInt(document.getElementById("fcDaysSelect")?.value || "7", 10);
             const statusEl = document.getElementById("fcStatusText");
 
-            // Auto-fetch last 48h hourly sensor data for any missing station(s) so local nowcast & calibration use real data
-            await ensureRecentLocalDataForStations(target.stations, forceRefresh);
+            // Only fetch last 48h sensor data for the station(s) the user actually checked
+            const localFetchInfo = await ensureRecentLocalDataForStations(target.stations, forceRefresh);
+            populateForecastStationSelect(); // refresh any Offline badges in checklist
             target = resolveForecastTargetSelection();
+
+            if (localFetchInfo.offlineNames && localFetchInfo.offlineNames.length > 0 && model === "local_only") {
+                showToast(`Skipped offline station(s): ${localFetchInfo.offlineNames.join(", ")}`, "warn");
+            }
 
             if (statusEl) statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-500 mr-1"></i> Fetching ${days}-day forecast for <strong>${escapeHtml(target.station.name)}</strong>...`;
 
-            forecastState.data = await fetchOpenMeteoForecast(target.station, model, days, forceRefresh, target.records, target.stations.length);
+            const activeStnCount = target.isMulti ? Math.max(1, target.activeStationsWithDataCount || target.stations.length) : 1;
+            forecastState.data = await fetchOpenMeteoForecast(target.station, model, days, forceRefresh, target.records, activeStnCount);
+            forecastState.data.offlineSkipped = localFetchInfo.offlineNames || [];
             renderForecastView();
-            loadForecastMapData(forceRefresh);
+            await loadForecastMapData(forceRefresh);
             if (document.getElementById("liveShowForecastOverlay")?.checked) updateChart();
         }
 
@@ -13161,23 +13295,25 @@
             const days = parseInt(document.getElementById("fcDaysSelect")?.value || "7", 10);
             const showBasin = document.getElementById("fcMapShowBasin")?.checked ?? true;
 
-            // Gather user stations (live + any active offline stations)
-            const userStns = getStations().map(s => ({ id: s.id, name: s.name, lat: Number(s.lat), lon: Number(s.lon), elev: Number(s.elev ?? 780), isRegional: false }));
-            if (typeof offlineDatasets !== "undefined") {
-                offlineDatasets.filter(d => d.active).forEach((ds, i) => {
-                    if (!userStns.some(u => u.name === ds.label)) {
-                        userStns.push({ id: `off_${ds.id}`, name: ds.label, lat: Number(ds.lat ?? (35.56 + i * 0.015)), lon: Number(ds.lon ?? (45.43 + i * 0.015)), elev: Number(ds.elev ?? 780), isRegional: false, offlineDs: ds });
-                    }
-                });
-            }
+            // Use ONLY the station(s) checked by the user in the Forecast station selector (never query unchecked/offline stations!)
+            const target = resolveForecastTargetSelection();
+            const userStns = (target?.stations || getSelectedStations()).map(s => ({
+                id: s.id, name: s.name, lat: Number(s.lat), lon: Number(s.lon),
+                elev: Number(s.elev ?? 780), isRegional: false, offlineDs: s.offlineDs || null
+            }));
 
-            // Offline / Local-only mode: auto-load 48h observations for all stations, then build per-station barometric nowcasts!
+            // Offline / Local-only mode: build per-station barometric nowcasts ONLY for selected stations (already fetched cleanly with timeout)
             if (model === "local_only") {
-                await ensureRecentLocalDataForStations(userStns, forceRefresh);
                 forecastState.regionalPoints = userStns.map(st => {
                     const recs = getRecentRecordsForStation(st);
                     const localFc = buildOfflineLocalForecast(st, 2, recs, 1);
-                    return { ...st, daily: localFc.daily, isOfflineLocal: true, localDiagnostics: localFc.localDiagnostics };
+                    return {
+                        ...st,
+                        daily: localFc.daily,
+                        isOfflineLocal: true,
+                        hasLiveLocalData: recs.length > 0,
+                        localDiagnostics: localFc.localDiagnostics
+                    };
                 });
                 renderForecastMapMarkers();
                 return;
@@ -13277,7 +13413,10 @@
                 const wmo = wmoCodeInfo(d.weatherCode);
 
                 let badgeVal = "", borderCol = "#f59e0b";
-                if (layerMode === "precip") {
+                if (pt.isOfflineLocal && pt.hasLiveLocalData === false) {
+                    badgeVal = "⚠️ Offline (No 48h Data)";
+                    borderCol = "#ef4444";
+                } else if (layerMode === "precip") {
                     badgeVal = `💧 ${rain.toFixed(1)}mm (${prob}%)`;
                     borderCol = rain >= 10 ? "#1d4ed8" : (rain >= 1 ? "#3b82f6" : (Number(prob) >= 40 ? "#0ea5e9" : "#64748b"));
                 } else if (layerMode === "temp") {
