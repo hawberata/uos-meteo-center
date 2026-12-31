@@ -589,6 +589,9 @@
                 <button type="button" id="liveSciTabBtn-tempdur" onclick="switchSciTab('dashboard', 'tempdur')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
                     <i class="fa-solid fa-temperature-arrow-up text-rose-500"></i> 5. Temp Duration &amp; Exposure
                 </button>
+                <button type="button" id="liveSciTabBtn-missing" onclick="switchSciTab('dashboard', 'missing')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-puzzle-piece text-teal-500"></i> 6. Missing Station Data
+                </button>
             </div>
 
             <!-- ================= TAB 1: CLIMATE, WATER BALANCE & ERA5 ================= -->
@@ -1028,6 +1031,132 @@
                         <table class="w-full text-left border-collapse text-xs">
                             <thead id="liveTdTableHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"></thead>
                             <tbody id="liveTdTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 6: MISSING STATION DATA RECONSTRUCTION ================= -->
+            <div id="liveSciTab-missing" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-wrap justify-between items-start gap-3">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-puzzle-piece text-teal-600"></i> 6. Missing Station Data Reconstruction (Offline Station Estimation)
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Estimate missing intervals (5-Min, 1-Hour, Daily, Weekly, Monthly) for an offline station using surrounding reference stations via <strong>Normal Ratio</strong>, <strong>U.S. NWS Quadrant (1/d²)</strong>, <strong>IDW</strong>, or <strong>Arithmetic Mean</strong>. Every calculated interval is explicitly tagged in tables, Excel, and PDF reports.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="applyMissingFill('dashboard')" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-lg text-[11px] font-extrabold shadow transition flex items-center gap-1">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Apply Fill to Dataset
+                            </button>
+                            <button type="button" id="liveMissRevertBtn" onclick="revertMissingFill('dashboard')" class="hidden px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 rounded-lg text-[11px] font-bold transition" title="Remove Reconstructed Missing Rows">
+                                <i class="fa-solid fa-rotate-left mr-1"></i>Revert Fill
+                            </button>
+                            <button type="button" onclick="exportMissingDataPDF('dashboard')" class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center gap-1">
+                                <i class="fa-solid fa-file-pdf"></i> Tab 6 PDF
+                            </button>
+                            <button type="button" onclick="downloadMissingDataCSV('dashboard')" class="px-2.5 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold">
+                                CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
+                        <div class="lg:col-span-4">
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Target Station (Offline / Missing Records)</label>
+                            <select id="liveMissTarget" onchange="onMissingTargetChange('dashboard')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold"></select>
+                        </div>
+                        <div class="lg:col-span-5">
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Scientific Estimation Method</label>
+                            <select id="liveMissMethod" onchange="renderMissingDataTab('dashboard')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold">
+                                <option value="normal_ratio" selected>Normal Ratio Method (NRM — Mean-Adjusted Scaling)</option>
+                                <option value="quadrant">U.S. NWS Quadrant Method (Nearest per NE/SE/SW/NW, 1/d²)</option>
+                                <option value="idw">Inverse Distance Weighting (IDW — All Selected, 1/d²)</option>
+                                <option value="arithmetic">Arithmetic Mean (Simple Average of Reference Stations)</option>
+                            </select>
+                        </div>
+                        <div class="lg:col-span-3">
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Preview Chart Parameter</label>
+                            <select id="liveMissParam" onchange="renderMissingDataTab('dashboard')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold">
+                                <option value="precipTotal" selected>🌧️ Precipitation (mm)</option>
+                                <option value="temp">🌡️ Temperature (°C)</option>
+                                <option value="humidity">💦 Relative Humidity (%)</option>
+                                <option value="windSpeed">🌬️ Wind Speed (km/h)</option>
+                                <option value="pressure">⏲️ Barometric Pressure (hPa)</option>
+                                <option value="solarRadiation">🔆 Solar Radiation (W/m²)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- REFERENCE STATIONS CHECKLIST -->
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <label class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <i class="fa-solid fa-satellite-dish text-teal-500 mr-1"></i> Select Surrounding Reference Station(s) to Calculate Missing Data From:
+                            </label>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="toggleMissingRefCheckboxes('dashboard', true)" class="px-2 py-0.5 text-[10px] font-bold rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 hover:bg-teal-500/25">Select All</button>
+                                <button type="button" onclick="toggleMissingRefCheckboxes('dashboard', false)" class="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300">Clear</button>
+                            </div>
+                        </div>
+                        <div id="liveMissRefList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                    </div>
+
+                    <div id="liveMissStatsBar" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700">
+                        Select at least 2 stations (the offline target station + 1 or more surrounding reference stations) to detect and reconstruct missing intervals.
+                    </div>
+                </div>
+
+                <!-- 4 SUMMARY KPI CARDS -->
+                <div id="liveMissKpiCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+
+                <!-- PREVIEW CHART: OBSERVED VS RECONSTRUCTED -->
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 uos-card-polish">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-chart-area text-teal-600"></i> Observed vs. Reconstructed Missing Intervals Preview
+                            </h4>
+                            <p id="liveMissChartSub" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Solid series = recorded station data; highlighted teal/orange points = calculated missing intervals from surrounding reference stations.
+                            </p>
+                        </div>
+                        <button type="button" onclick="exportChartImage('liveMissChart', 'Missing_Data_Reconstruction')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                            <i class="fa-solid fa-camera"></i> PNG
+                        </button>
+                    </div>
+                    <div class="relative w-full h-[290px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                        <canvas id="liveMissChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- RECONSTRUCTED INTERVALS AUDIT TABLE -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-table text-teal-600"></i> Reconstructed Missing Intervals Audit Log (Explicit Method &amp; Reference Attribution)
+                        </h4>
+                        <span id="liveMissTableCount" class="text-[11px] font-bold text-teal-600 dark:text-teal-400">0 missing intervals</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[280px] border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">Timestamp</th>
+                                    <th class="p-2.5">Method Used</th>
+                                    <th class="p-2.5">Reference Station(s)</th>
+                                    <th class="p-2.5 text-right">Temp (°C)</th>
+                                    <th class="p-2.5 text-right">High / Low</th>
+                                    <th class="p-2.5 text-right">Hum (%)</th>
+                                    <th class="p-2.5 text-right text-blue-600">Precip (mm)</th>
+                                    <th class="p-2.5 text-right">Wind (km/h)</th>
+                                    <th class="p-2.5 text-right">Press (hPa)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveMissTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
                         </table>
                     </div>
                 </div>
@@ -1663,6 +1792,9 @@
                 <button type="button" id="offSciTabBtn-tempdur" onclick="switchSciTab('offline', 'tempdur')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
                     <i class="fa-solid fa-temperature-arrow-up text-rose-500"></i> 5. Temp Duration &amp; Exposure
                 </button>
+                <button type="button" id="offSciTabBtn-missing" onclick="switchSciTab('offline', 'missing')" class="sci-tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-puzzle-piece text-teal-500"></i> 6. Missing Station Data
+                </button>
             </div>
 
             <!-- ================= TAB 1: CLIMATE, WATER BALANCE & ERA5 ================= -->
@@ -2102,6 +2234,132 @@
                         <table class="w-full text-left border-collapse text-xs">
                             <thead id="offTdTableHead" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"></thead>
                             <tbody id="offTdTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 6: MISSING STATION DATA RECONSTRUCTION ================= -->
+            <div id="offSciTab-missing" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-wrap justify-between items-start gap-3">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-puzzle-piece text-teal-600"></i> 6. Missing Station Data Reconstruction (Offline Station Estimation)
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Estimate missing intervals (5-Min, 1-Hour, Daily, Weekly, Monthly) for an offline station using surrounding reference stations via <strong>Normal Ratio</strong>, <strong>U.S. NWS Quadrant (1/d²)</strong>, <strong>IDW</strong>, or <strong>Arithmetic Mean</strong>. Every calculated interval is explicitly tagged in tables, Excel, and PDF reports.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="applyMissingFill('offline')" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-lg text-[11px] font-extrabold shadow transition flex items-center gap-1">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Apply Fill to Dataset
+                            </button>
+                            <button type="button" id="offMissRevertBtn" onclick="revertMissingFill('offline')" class="hidden px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 rounded-lg text-[11px] font-bold transition" title="Remove Reconstructed Missing Rows">
+                                <i class="fa-solid fa-rotate-left mr-1"></i>Revert Fill
+                            </button>
+                            <button type="button" onclick="exportMissingDataPDF('offline')" class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center gap-1">
+                                <i class="fa-solid fa-file-pdf"></i> Tab 6 PDF
+                            </button>
+                            <button type="button" onclick="downloadMissingDataCSV('offline')" class="px-2.5 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold">
+                                CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
+                        <div class="lg:col-span-4">
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Target Station (Offline / Missing Records)</label>
+                            <select id="offMissTarget" onchange="onMissingTargetChange('offline')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold"></select>
+                        </div>
+                        <div class="lg:col-span-5">
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Scientific Estimation Method</label>
+                            <select id="offMissMethod" onchange="renderMissingDataTab('offline')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold">
+                                <option value="normal_ratio" selected>Normal Ratio Method (NRM — Mean-Adjusted Scaling)</option>
+                                <option value="quadrant">U.S. NWS Quadrant Method (Nearest per NE/SE/SW/NW, 1/d²)</option>
+                                <option value="idw">Inverse Distance Weighting (IDW — All Selected, 1/d²)</option>
+                                <option value="arithmetic">Arithmetic Mean (Simple Average of Reference Stations)</option>
+                            </select>
+                        </div>
+                        <div class="lg:col-span-3">
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Preview Chart Parameter</label>
+                            <select id="offMissParam" onchange="renderMissingDataTab('offline')" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 font-bold">
+                                <option value="precipTotal" selected>🌧️ Precipitation (mm)</option>
+                                <option value="temp">🌡️ Temperature (°C)</option>
+                                <option value="humidity">💦 Relative Humidity (%)</option>
+                                <option value="windSpeed">🌬️ Wind Speed (km/h)</option>
+                                <option value="pressure">⏲️ Barometric Pressure (hPa)</option>
+                                <option value="solarRadiation">🔆 Solar Radiation (W/m²)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- REFERENCE STATIONS CHECKLIST -->
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <label class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <i class="fa-solid fa-satellite-dish text-teal-500 mr-1"></i> Select Surrounding Reference Station(s) to Calculate Missing Data From:
+                            </label>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="toggleMissingRefCheckboxes('offline', true)" class="px-2 py-0.5 text-[10px] font-bold rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 hover:bg-teal-500/25">Select All</button>
+                                <button type="button" onclick="toggleMissingRefCheckboxes('offline', false)" class="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300">Clear</button>
+                            </div>
+                        </div>
+                        <div id="offMissRefList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                    </div>
+
+                    <div id="offMissStatsBar" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700">
+                        Select at least 2 stations (the offline target station + 1 or more surrounding reference stations) to detect and reconstruct missing intervals.
+                    </div>
+                </div>
+
+                <!-- 4 SUMMARY KPI CARDS -->
+                <div id="offMissKpiCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+
+                <!-- PREVIEW CHART: OBSERVED VS RECONSTRUCTED -->
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 uos-card-polish">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-chart-area text-teal-600"></i> Observed vs. Reconstructed Missing Intervals Preview
+                            </h4>
+                            <p id="offMissChartSub" class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Solid series = recorded station data; highlighted teal/orange points = calculated missing intervals from surrounding reference stations.
+                            </p>
+                        </div>
+                        <button type="button" onclick="exportChartImage('offMissChart', 'Missing_Data_Reconstruction')" class="px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 text-blue-700 dark:text-blue-400 border border-blue-500/30 rounded text-[10px] font-bold">
+                            <i class="fa-solid fa-camera"></i> PNG
+                        </button>
+                    </div>
+                    <div class="relative w-full h-[290px] bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                        <canvas id="offMissChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- RECONSTRUCTED INTERVALS AUDIT TABLE -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-table text-teal-600"></i> Reconstructed Missing Intervals Audit Log (Explicit Method &amp; Reference Attribution)
+                        </h4>
+                        <span id="offMissTableCount" class="text-[11px] font-bold text-teal-600 dark:text-teal-400">0 missing intervals</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[280px] border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
+                                <tr>
+                                    <th class="p-2.5">Timestamp</th>
+                                    <th class="p-2.5">Method Used</th>
+                                    <th class="p-2.5">Reference Station(s)</th>
+                                    <th class="p-2.5 text-right">Temp (°C)</th>
+                                    <th class="p-2.5 text-right">High / Low</th>
+                                    <th class="p-2.5 text-right">Hum (%)</th>
+                                    <th class="p-2.5 text-right text-blue-600">Precip (mm)</th>
+                                    <th class="p-2.5 text-right">Wind (km/h)</th>
+                                    <th class="p-2.5 text-right">Press (hPa)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="offMissTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
                         </table>
                     </div>
                 </div>
@@ -2761,7 +3019,7 @@
             <div class="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/30 space-y-2.5">
                 <div class="flex flex-wrap justify-between items-center gap-2">
                     <label class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-flask-vial"></i> 5. Scientific Studio Tabs Included in Main PDF (Tabs 1–5)
+                        <i class="fa-solid fa-flask-vial"></i> 5. Scientific Studio Tabs Included in Main PDF (Tabs 1–6)
                     </label>
                     <div class="flex gap-2">
                         <button type="button" onclick="togglePdfCheckboxes('pdf-sci-chk', true)" class="px-2 py-0.5 text-[11px] font-bold bg-indigo-600/15 text-indigo-700 dark:text-indigo-300 rounded hover:bg-indigo-600/25">Select All</button>
@@ -2781,8 +3039,11 @@
                     <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold">
                         <input type="checkbox" value="tab4" checked class="pdf-sci-chk rounded text-indigo-600"> 📊 Tab 4: Walter–Lieth &amp; Station Regression
                     </label>
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold sm:col-span-2">
-                        <input type="checkbox" value="tab5" checked class="pdf-sci-chk rounded text-rose-600"> 🔥 Tab 5: 10-Band Thermal Duration, Degree-Hours &amp; Persistence
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold">
+                        <input type="checkbox" value="tab5" checked class="pdf-sci-chk rounded text-rose-600"> 🔥 Tab 5: 10-Band Thermal Duration &amp; Persistence
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold">
+                        <input type="checkbox" value="tab6" checked class="pdf-sci-chk rounded text-teal-600"> 🧩 Tab 6: Missing Station Data Reconstruction
                     </label>
                 </div>
             </div>
@@ -3246,7 +3507,7 @@
             }
         }
 
-        function buildDynamicIntervalTableColumns(tableParamsSet, hasDmcFixed = false) {
+        function buildDynamicIntervalTableColumns(tableParamsSet, hasDmcFixed = false, hasMissingFilled = false) {
             const cols = [{ header: "Timestamp", getter: r => r.timeLocal }];
             if (tableParamsSet.has("temp")) {
                 cols.push({ header: "Temp Avg (°C)", getter: r => r.temp ?? "--" });
@@ -3273,6 +3534,7 @@
             if (tableParamsSet.has("pressure")) cols.push({ header: "Press (hPa)", getter: r => r.pressure ?? "--" });
             if (tableParamsSet.has("uvSolar")) cols.push({ header: "UV / Solar", getter: r => `${r.uv ?? '--'} / ${r.solarRadiation ?? '--'}` });
             if (hasDmcFixed) cols.push({ header: "DMC Status", getter: r => r._dmcFixed ? "DMC FIXED" : "Original", isFixedCol: true });
+            if (hasMissingFilled) cols.push({ header: "Data Source / Method", getter: r => r._missingFilled ? `Est: ${r._missingMethod || "Reconstructed"} (${r._missingRefs || "Ref"})` : "Observed", isMissingCol: true });
             return cols;
         }
 
@@ -3294,6 +3556,13 @@
                     } else if (colDef && colDef.isOrigCol) {
                         data.cell.styles.textColor = [185, 28, 28];
                     }
+                } else if (rec && rec._missingFilled) {
+                    data.cell.styles.fillColor = [204, 251, 241]; // soft teal highlight
+                    const colDef = dynCols[data.column.index - colOffset];
+                    if (colDef && colDef.isMissingCol) {
+                        data.cell.styles.fontStyle = "bold";
+                        data.cell.styles.textColor = [15, 118, 110];
+                    }
                 }
             };
 
@@ -3305,7 +3574,8 @@
                     const stName = stRows[0].stationName || stId;
                     const sortedRows = sortRecordsArray(stRows, cfg.sortField, cfg.sortOrder);
                     const fixedCnt = sortedRows.filter(r => r._dmcFixed).length;
-                    const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams, fixedCnt > 0);
+                    const missCnt = sortedRows.filter(r => r._missingFilled).length;
+                    const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams, fixedCnt > 0, missCnt > 0);
 
                     // Always start each station's interval table cleanly at the top of a fresh page
                     doc.addPage();
@@ -3323,6 +3593,13 @@
                         doc.setTextColor(180, 83, 9);
                         doc.text(`* Highlighted rows (${fixedCnt} interval${fixedCnt > 1 ? 's' : ''}) were corrected via Double Mass Curve (Original vs. Fixed Precip & Intensity columns shown).`, 14, yPos);
                     }
+                    if (missCnt > 0) {
+                        const mMethods = [...new Set(sortedRows.filter(r => r._missingFilled).map(r => `${r._missingMethod} via ${r._missingRefs}`))].join("; ");
+                        yPos += 4;
+                        doc.setFontSize(7.5);
+                        doc.setTextColor(15, 118, 110);
+                        doc.text(`* Teal-highlighted rows (${missCnt} missing interval${missCnt > 1 ? 's' : ''}) were calculated to reconstruct offline station data (${mMethods}).`, 14, yPos);
+                    }
 
                     doc.autoTable({
                         startY: yPos + 2.5,
@@ -3338,7 +3615,8 @@
             } else {
                 const sortedAll = sortRecordsArray(records, cfg.sortField, cfg.sortOrder);
                 const fixedCnt = sortedAll.filter(r => r._dmcFixed).length;
-                const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams, fixedCnt > 0);
+                const missCnt = sortedAll.filter(r => r._missingFilled).length;
+                const dynCols = buildDynamicIntervalTableColumns(cfg.tableParams, fixedCnt > 0, missCnt > 0);
 
                 // Always start the combined interval log cleanly at the top of a fresh page
                 doc.addPage();
@@ -3355,6 +3633,13 @@
                     doc.setFontSize(7.5);
                     doc.setTextColor(180, 83, 9);
                     doc.text(`* Highlighted rows (${fixedCnt} interval${fixedCnt > 1 ? 's' : ''}) were corrected via Double Mass Curve (Original vs. Fixed Precip & Intensity columns shown).`, 14, yPos);
+                }
+                if (missCnt > 0) {
+                    const mMethods = [...new Set(sortedAll.filter(r => r._missingFilled).map(r => `${r._missingMethod} via ${r._missingRefs}`))].join("; ");
+                    yPos += 4;
+                    doc.setFontSize(7.5);
+                    doc.setTextColor(15, 118, 110);
+                    doc.text(`* Teal-highlighted rows (${missCnt} missing interval${missCnt > 1 ? 's' : ''}) were calculated to reconstruct offline station data (${mMethods}).`, 14, yPos);
                 }
 
                 doc.autoTable({
@@ -4542,6 +4827,7 @@
                 ...(globalDataset.some(x => x._dmcFixed) ? { "Orig Rate (mm/hr)": r._dmcFixed ? r._origRate : r.precipRate } : {}),
                 "Precip Rate (mm/hr)": r.precipRate,
                 ...(globalDataset.some(x => x._dmcFixed) ? { "DMC Status": r._dmcFixed ? "DMC FIXED" : "Original" } : {}),
+                ...(globalDataset.some(x => x._missingFilled) ? { "Data Source / Reconstruction": r._missingFilled ? `Reconstructed (${r._missingMethod} via ${r._missingRefs})` : "Observed" } : {}),
                 "Wind Speed (km/h)": r.windSpeed,
                 "Wind Gust (km/h)": r.windGust,
                 "Wind Dir (°)": r.winddir,
@@ -6228,12 +6514,17 @@
                 const tr = document.createElement("tr");
                 tr.className = r._dmcFixed
                     ? "bg-amber-500/15 dark:bg-amber-500/15 hover:bg-amber-500/25 transition"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+                    : (r._missingFilled
+                        ? "bg-teal-500/15 dark:bg-teal-500/15 hover:bg-teal-500/25 transition"
+                        : "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition");
                 const precipCellHtml = r._dmcFixed
                     ? `<span class="line-through text-rose-500 text-[10px] mr-1">${r._origPrecip ?? 0}</span><span class="text-amber-700 dark:text-amber-300 font-extrabold">${r.precipTotal ?? '0'}</span> <span class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[9px] font-extrabold" title="Intensity: ${r._origRate ?? 0} → ${r.precipRate ?? 0} mm/h">DMC</span>`
                     : `${r.precipTotal ?? '0'}`;
+                const missBadgeHtml = r._missingFilled
+                    ? ` <span class="px-1 py-0.5 rounded bg-teal-500/20 text-teal-800 dark:text-teal-200 text-[9px] font-extrabold" title="Missing Data Reconstructed via ${escapeHtml(r._missingMethod || '')} from ${escapeHtml(r._missingRefs || '')}">EST</span>`
+                    : "";
                 tr.innerHTML = `
-                    <td class="p-2.5 font-mono text-slate-500 dark:text-slate-400">${r.timeLocal}</td>
+                    <td class="p-2.5 font-mono text-slate-500 dark:text-slate-400">${r.timeLocal}${missBadgeHtml}</td>
                     <td class="p-2.5 font-bold">${escapeHtml(r.stationName)}</td>
                     <td class="p-2.5 font-semibold">${r.temp ?? '--'}</td>
                     <td class="p-2.5 text-rose-500">${r.tempHigh ?? '--'}</td>
@@ -7806,12 +8097,17 @@
                 const tr = document.createElement("tr");
                 tr.className = r._dmcFixed
                     ? "bg-amber-500/15 dark:bg-amber-500/15 hover:bg-amber-500/25 transition"
-                    : "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+                    : (r._missingFilled
+                        ? "bg-teal-500/15 dark:bg-teal-500/15 hover:bg-teal-500/25 transition"
+                        : "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition");
                 const offPrecipHtml = r._dmcFixed
                     ? `<span class="line-through text-rose-500 text-[10px] mr-1">${r._origPrecip ?? 0}</span><span class="text-amber-700 dark:text-amber-300 font-extrabold">${r.precipTotal ?? '0'}</span> <span class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[9px] font-extrabold" title="Intensity: ${r._origRate ?? 0} → ${r.precipRate ?? 0} mm/h">DMC</span>`
                     : `${r.precipTotal ?? '0'}`;
+                const offMissBadge = r._missingFilled
+                    ? ` <span class="px-1 py-0.5 rounded bg-teal-500/20 text-teal-800 dark:text-teal-200 text-[9px] font-extrabold" title="Missing Data Reconstructed via ${escapeHtml(r._missingMethod || '')} from ${escapeHtml(r._missingRefs || '')}">EST</span>`
+                    : "";
                 tr.innerHTML = `
-                    <td class="p-2.5 font-mono text-slate-500 dark:text-slate-400">${escapeHtml(r.timeLocal)}</td>
+                    <td class="p-2.5 font-mono text-slate-500 dark:text-slate-400">${escapeHtml(r.timeLocal)}${offMissBadge}</td>
                     <td class="p-2.5 font-bold">${escapeHtml(r.stationName)}</td>
                     <td class="p-2.5 font-semibold">${r.temp ?? '--'}</td>
                     <td class="p-2.5 text-rose-500">${r.tempHigh ?? '--'}</td>
@@ -8060,6 +8356,7 @@
                 ...(combined.some(x => x._dmcFixed) ? { "Orig Rate (mm/hr)": r._dmcFixed ? r._origRate : r.precipRate } : {}),
                 "Precip Rate (mm/hr)": r.precipRate,
                 ...(combined.some(x => x._dmcFixed) ? { "DMC Status": r._dmcFixed ? "DMC FIXED" : "Original" } : {}),
+                ...(combined.some(x => x._missingFilled) ? { "Data Source / Reconstruction": r._missingFilled ? `Reconstructed (${r._missingMethod} via ${r._missingRefs})` : "Observed" } : {}),
                 "Wind Speed (km/h)": r.windSpeed, "Wind Gust (km/h)": r.windGust,
                 "Wind Dir (°)": r.winddir, "Wind Sector": degToCompass(r.winddir),
                 "Pressure (hPa)": r.pressure, "UV Index": r.uv, "Solar Radiation (W/m²)": r.solarRadiation,
@@ -9140,6 +9437,8 @@
             renderClearSkyChart(mode, results, focusIdx);
             renderClimoAndRegressionTab(mode);
             renderTempDurationTab(mode);
+            populateMissingStationControls(mode);
+            renderMissingDataTab(mode);
         }
 
         function getScientificMatrixHeaders(results) {
@@ -9519,7 +9818,7 @@
             const results = getScientificResultsForMode(mode);
             if (!results.length || results.every(r => r.empty)) return;
 
-            const tabs = (sciTabs && sciTabs.size !== undefined) ? sciTabs : new Set(["tab1", "tab2", "tab3", "tab4", "tab5"]);
+            const tabs = (sciTabs && sciTabs.size !== undefined) ? sciTabs : new Set(["tab1", "tab2", "tab3", "tab4", "tab5", "tab6"]);
             if (tabs.size === 0) return;
 
             const prefix = mode === "offline" ? "off" : "live";
@@ -9760,6 +10059,11 @@
                     });
                 }
             }
+
+            // ---- TAB 6: MISSING STATION DATA RECONSTRUCTION ----
+            if (tabs.has("tab6")) {
+                await appendMissingDataPageToPdf(doc, mode, subtitle);
+            }
         }
 
         // Dedicated Publication-Grade Multi-Page Scientific Report PDF (A4 Portrait — Map + Matrix + 4 Figures + Sunshine Log)
@@ -9941,6 +10245,44 @@
                             5: { fontStyle: "bold", textColor: [146, 64, 14] }
                         },
                         headStyles: { fillColor: [180, 83, 9], textColor: 255, fontStyle: "bold" },
+                        margin: { left: 12, right: 12 }
+                    });
+                }
+
+                // ==================== MISSING STATION DATA RECONSTRUCTION AUDIT LOG ====================
+                const missFilledRows = getRawRecordsByMode(mode).filter(r => r._missingFilled);
+                const missEstPreview = missFilledRows.length ? null : computeMissingDataEstimate(mode);
+                const auditRows = missFilledRows.length
+                    ? missFilledRows.map(r => [
+                        r.timeLocal, r.stationName,
+                        r._missingMethod || "Reconstructed",
+                        r._missingRefs || "--",
+                        r.temp ?? "--", r.humidity ?? "--",
+                        r.precipTotal ?? 0, r.windSpeed ?? "--", r.pressure ?? "--"
+                    ])
+                    : (missEstPreview && missEstPreview.reconstructed.length
+                        ? missEstPreview.reconstructed.map(r => [
+                            r.timeLocal, missEstPreview.target.name,
+                            r._missingMethod || missEstPreview.methodLabel,
+                            r._missingRefs || missEstPreview.refNamesStr,
+                            r.temp ?? "--", r.humidity ?? "--",
+                            r.precipTotal ?? 0, r.windSpeed ?? "--", r.pressure ?? "--"
+                        ])
+                        : []);
+                if (auditRows.length > 0) {
+                    doc.addPage();
+                    doc.setFont("helvetica", "bold"); doc.setFontSize(11.5); doc.setTextColor(15, 118, 110);
+                    doc.text("8. Missing Station Data Reconstruction Log (Offline Station Estimation)", 12, 15);
+                    doc.setFont("helvetica", "normal"); doc.setFontSize(7.8); doc.setTextColor(71, 85, 105);
+                    const statusTag = missFilledRows.length ? "Applied to Dataset" : "Preview Estimate";
+                    doc.text(`Total reconstructed missing intervals: ${auditRows.length} (${statusTag}) | Each interval explicitly cites the scientific method & reference stations used.`, 12, 20);
+                    doc.autoTable({
+                        startY: 23,
+                        head: [["Timestamp", "Target Station", "Scientific Method", "Reference Station(s)", "Temp (°C)", "RH (%)", "Precip (mm)", "Wind", "Press"]],
+                        body: auditRows,
+                        theme: "grid",
+                        styles: { fontSize: 6.8, cellPadding: 1.4, fillColor: [204, 251, 241] },
+                        headStyles: { fillColor: [15, 118, 110], textColor: 255, fontStyle: "bold" },
                         margin: { left: 12, right: 12 }
                     });
                 }
@@ -10830,7 +11172,7 @@
         function switchSciTab(mode, tabName) {
             const prefix = mode === "offline" ? "off" : "live";
             const activeCls = mode === "offline" ? "sci-tab-active-eco" : "sci-tab-active";
-            ["climate", "hydro", "solar", "climo", "tempdur"].forEach(t => {
+            ["climate", "hydro", "solar", "climo", "tempdur", "missing"].forEach(t => {
                 document.getElementById(`${prefix}SciTab-${t}`)?.classList.toggle("hidden", t !== tabName);
                 const btn = document.getElementById(`${prefix}SciTabBtn-${t}`);
                 if (btn) {
@@ -10845,6 +11187,7 @@
             if (tabName === "solar") { renderDailySunshineTable(mode, false); renderClearSkyChart(mode, results, focusIdx); }
             if (tabName === "climo") renderClimoAndRegressionTab(mode);
             if (tabName === "tempdur") renderTempDurationTab(mode);
+            if (tabName === "missing") renderMissingDataTab(mode);
         }
 
         // ============================================================================
@@ -12403,6 +12746,784 @@
             a.click();
         }
 
+
+
+        // ============================================================================
+        // TAB 6: MISSING STATION DATA RECONSTRUCTION ENGINE (NORMAL RATIO / QUADRANT / IDW)
+        // ============================================================================
+        const missingCharts = { dashboard: null, offline: null };
+        const missingSelectedRefs = { dashboard: new Set(), offline: new Set() };
+        const missingLastEstimate = { dashboard: null, offline: null };
+
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const toRad = d => (Number(d) * Math.PI) / 180;
+            const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function getGeoQuadrant(tLat, tLon, rLat, rLon) {
+            const ns = (Number(rLat) >= Number(tLat)) ? "N" : "S";
+            const ew = (Number(rLon) >= Number(tLon)) ? "E" : "W";
+            return ns + ew; // NE, NW, SE, SW
+        }
+
+        function getMissingMethodLabel(methodKey) {
+            if (methodKey === "normal_ratio") return "Normal Ratio Method";
+            if (methodKey === "quadrant") return "U.S. NWS Quadrant (1/d²)";
+            if (methodKey === "idw") return "Inverse Distance (IDW 1/d²)";
+            return "Arithmetic Mean";
+        }
+
+        function getMissingCandidateStations(mode) {
+            if (mode === "offline") {
+                return (typeof offlineDatasets !== "undefined" ? offlineDatasets : [])
+                    .filter(d => d.active)
+                    .map((ds, i) => ({
+                        id: ds.id,
+                        name: ds.label,
+                        lat: Number(ds.lat ?? (35.5575 + i * 0.01)),
+                        lon: Number(ds.lon ?? (45.4350 + i * 0.012)),
+                        elev: Number(ds.elev ?? 780),
+                        color: ds.color || PALETTE[i % PALETTE.length],
+                        records: offlineGetResampledRecords(ds)
+                    }));
+            }
+            const selStns = getSelectedStations();
+            return selStns.map((st, i) => ({
+                id: st.id,
+                name: st.name,
+                lat: Number(st.lat ?? 35.5575),
+                lon: Number(st.lon ?? 45.4350),
+                elev: Number(st.elev ?? 780),
+                color: st.color || PALETTE[i % PALETTE.length],
+                records: (globalDataset || []).filter(r => r.stationId === st.id)
+            }));
+        }
+
+        function populateMissingStationControls(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const tgtSel = document.getElementById(`${prefix}MissTarget`);
+            const refBox = document.getElementById(`${prefix}MissRefList`);
+            if (!tgtSel || !refBox) return;
+
+            const candidates = getMissingCandidateStations(mode);
+            if (!candidates.length) {
+                tgtSel.innerHTML = `<option value="">No stations loaded</option>`;
+                refBox.innerHTML = "";
+                return;
+            }
+
+            // Default target to the station with the FEWEST observed (non-filled) records (often the offline station!)
+            const prevTarget = tgtSel.value;
+            const obsCounts = candidates.map(c => c.records.filter(r => !r._missingFilled).length);
+            let defaultTargetId = candidates[0].id;
+            let minObs = Infinity;
+            candidates.forEach((c, idx) => {
+                if (obsCounts[idx] < minObs) { minObs = obsCounts[idx]; defaultTargetId = c.id; }
+            });
+
+            tgtSel.innerHTML = candidates.map((c, idx) => {
+                const nObs = obsCounts[idx];
+                const nFill = c.records.filter(r => r._missingFilled).length;
+                const tag = nObs === 0 ? " [OFFLINE — 0 pts]" : ` (${nObs} obs${nFill ? `, +${nFill} filled` : ""})`;
+                return `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}${tag}</option>`;
+            }).join("");
+
+            if (prevTarget && candidates.some(c => c.id === prevTarget)) {
+                tgtSel.value = prevTarget;
+            } else {
+                tgtSel.value = defaultTargetId;
+            }
+
+            renderMissingRefCheckboxes(mode, candidates);
+        }
+
+        function onMissingTargetChange(mode) {
+            const candidates = getMissingCandidateStations(mode);
+            missingSelectedRefs[mode].clear();
+            renderMissingRefCheckboxes(mode, candidates);
+            renderMissingDataTab(mode);
+        }
+
+        function renderMissingRefCheckboxes(mode, candidates = null) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const tgtId = document.getElementById(`${prefix}MissTarget`)?.value;
+            const refBox = document.getElementById(`${prefix}MissRefList`);
+            if (!refBox) return;
+
+            const list = candidates || getMissingCandidateStations(mode);
+            const target = list.find(c => c.id === tgtId) || list[0];
+            if (!target) { refBox.innerHTML = ""; return; }
+
+            const others = list.filter(c => c.id !== target.id);
+            if (!others.length) {
+                refBox.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 text-[11px] text-amber-600 dark:text-amber-400 font-semibold p-2 rounded-lg bg-amber-500/10 border border-amber-500/25">Select 2 or more stations in the station dropdown above so surrounding stations can serve as references.</div>`;
+                return;
+            }
+
+            // Initialize selected refs if empty or stale
+            const validOtherIds = new Set(others.map(o => o.id));
+            [...missingSelectedRefs[mode]].forEach(id => { if (!validOtherIds.has(id)) missingSelectedRefs[mode].delete(id); });
+            if (missingSelectedRefs[mode].size === 0) {
+                others.forEach(o => {
+                    if (o.records.some(r => !r._missingFilled)) missingSelectedRefs[mode].add(o.id);
+                });
+                if (missingSelectedRefs[mode].size === 0) others.forEach(o => missingSelectedRefs[mode].add(o.id));
+            }
+
+            refBox.innerHTML = others.map(o => {
+                const dist = haversineKm(target.lat, target.lon, o.lat, o.lon);
+                const quad = getGeoQuadrant(target.lat, target.lon, o.lat, o.lon);
+                const nObs = o.records.filter(r => !r._missingFilled).length;
+                const checked = missingSelectedRefs[mode].has(o.id) ? "checked" : "";
+                return `
+                    <label class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-400 cursor-pointer text-[11px]">
+                        <span class="flex items-center gap-2 min-w-0">
+                            <input type="checkbox" value="${escapeHtml(o.id)}" ${checked} onchange="onToggleMissingRef('${mode}', '${escapeHtml(o.id)}', this.checked)" class="rounded text-teal-600">
+                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${o.color}"></span>
+                            <span class="font-bold truncate text-slate-800 dark:text-slate-100">${escapeHtml(o.name)}</span>
+                        </span>
+                        <span class="font-mono text-[10px] text-slate-500 dark:text-slate-400 flex-shrink-0">${quad} • ${dist.toFixed(1)}km • ${nObs}pts</span>
+                    </label>
+                `;
+            }).join("");
+        }
+
+        function onToggleMissingRef(mode, refId, isChecked) {
+            if (isChecked) missingSelectedRefs[mode].add(refId);
+            else missingSelectedRefs[mode].delete(refId);
+            renderMissingDataTab(mode);
+        }
+
+        function toggleMissingRefCheckboxes(mode, state) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const tgtId = document.getElementById(`${prefix}MissTarget`)?.value;
+            const others = getMissingCandidateStations(mode).filter(c => c.id !== tgtId);
+            missingSelectedRefs[mode].clear();
+            if (state) others.forEach(o => missingSelectedRefs[mode].add(o.id));
+            renderMissingRefCheckboxes(mode);
+            renderMissingDataTab(mode);
+        }
+
+        function computeMissingDataEstimate(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const candidates = getMissingCandidateStations(mode);
+            if (candidates.length < 2) return null;
+
+            const tgtId = document.getElementById(`${prefix}MissTarget`)?.value || candidates[0].id;
+            const target = candidates.find(c => c.id === tgtId) || candidates[0];
+            const methodKey = document.getElementById(`${prefix}MissMethod`)?.value || "normal_ratio";
+            const methodLabel = getMissingMethodLabel(methodKey);
+            const intervalLabel = mode === "offline"
+                ? (document.getElementById("offlineResampleInterval")?.value || "raw").toUpperCase()
+                : (currentInterval || "hourly").toUpperCase();
+
+            // Reference stations selected by user
+            const refs = candidates
+                .filter(c => c.id !== target.id && (missingSelectedRefs[mode].size === 0 || missingSelectedRefs[mode].has(c.id)))
+                .map(c => ({
+                    ...c,
+                    obsRecords: c.records.filter(r => !r._missingFilled),
+                    distKm: Math.max(0.1, haversineKm(target.lat, target.lon, c.lat, c.lon)),
+                    quadrant: getGeoQuadrant(target.lat, target.lon, c.lat, c.lon)
+                }))
+                .filter(c => c.obsRecords.length > 0);
+
+            if (!refs.length) return { target, refs: [], methodKey, methodLabel, intervalLabel, reconstructed: [], totalTimeline: 0, observedCount: 0, gaps: [], hasAppliedFill: false };
+
+            // Index target OBSERVED records (exclude already-filled rows so preview/re-run is always clean)
+            const targetObs = target.records.filter(r => !r._missingFilled);
+            const hasAppliedFill = target.records.some(r => r._missingFilled);
+            const targetMap = new Map();
+            targetObs.forEach(r => targetMap.set(r.timeLocal, r));
+
+            // Index each reference station by timestamp + build union timeline
+            const timelineSet = new Set(targetObs.map(r => r.timeLocal));
+            const refMaps = new Map();
+            refs.forEach(ref => {
+                const m = new Map();
+                ref.obsRecords.forEach(r => {
+                    m.set(r.timeLocal, r);
+                    timelineSet.add(r.timeLocal);
+                });
+                refMaps.set(ref.id, m);
+            });
+
+            const sortedTimeline = [...timelineSet].sort();
+            const ratioParams = ["precipTotal", "precipRate", "windSpeed", "windGust", "uv", "solarRadiation"];
+            const offsetParams = ["temp", "tempHigh", "tempLow", "dewpt", "humidity", "pressure"];
+            const allNumParams = [...offsetParams, ...ratioParams];
+
+            // Compute Normal Ratio / Mean-Offset statistics over overlapping timestamps for each ref station
+            const refNormStats = new Map();
+            refs.forEach(ref => {
+                const rMap = refMaps.get(ref.id);
+                const ratios = {}, offsets = {};
+                let overlapCount = 0;
+                const overlapKeys = [];
+                targetMap.forEach((_, ts) => { if (rMap.has(ts)) overlapKeys.push(ts); });
+                overlapCount = overlapKeys.length;
+
+                allNumParams.forEach(p => {
+                    let sumT = 0, sumR = 0, n = 0;
+                    overlapKeys.forEach(ts => {
+                        const vt = targetMap.get(ts)?.[p];
+                        const vr = rMap.get(ts)?.[p];
+                        if (vt !== null && vt !== undefined && !isNaN(vt) && vr !== null && vr !== undefined && !isNaN(vr)) {
+                            sumT += Number(vt); sumR += Number(vr); n++;
+                        }
+                    });
+                    if (n >= 2) {
+                        const meanT = sumT / n, meanR = sumR / n;
+                        offsets[p] = meanT - meanR;
+                        ratios[p] = (meanR > 0.001) ? Math.max(0.25, Math.min(4.0, meanT / meanR)) : 1.0;
+                    } else {
+                        // Zero overlap fallback (e.g., 100% offline during selected window): physical elevation adjustment for T & P
+                        const dElev = Number(target.elev || 780) - Number(ref.elev || 780);
+                        if (p === "temp" || p === "tempHigh" || p === "tempLow" || p === "dewpt") offsets[p] = -0.0065 * dElev;
+                        else if (p === "pressure") offsets[p] = -0.115 * dElev;
+                        else offsets[p] = 0;
+                        ratios[p] = 1.0;
+                    }
+                });
+                refNormStats.set(ref.id, { ratios, offsets, overlapCount });
+            });
+
+            // Helper to select active refs and weights for a given timestamp according to method
+            const getWeightedRefs = (availRefs) => {
+                if (methodKey === "quadrant") {
+                    // Pick nearest available station in each geographic quadrant (NE, SE, SW, NW)
+                    const byQuad = {};
+                    availRefs.forEach(item => {
+                        const q = item.ref.quadrant;
+                        if (!byQuad[q] || item.ref.distKm < byQuad[q].ref.distKm) byQuad[q] = item;
+                    });
+                    const chosen = Object.values(byQuad);
+                    const invSum = chosen.reduce((s, x) => s + (1 / (x.ref.distKm ** 2)), 0);
+                    return chosen.map(x => ({ ...x, weight: (1 / (x.ref.distKm ** 2)) / invSum }));
+                }
+                if (methodKey === "idw") {
+                    const invSum = availRefs.reduce((s, x) => s + (1 / (x.ref.distKm ** 2)), 0);
+                    return availRefs.map(x => ({ ...x, weight: (1 / (x.ref.distKm ** 2)) / invSum }));
+                }
+                // Normal Ratio or Arithmetic Mean: equal weight 1/n across available selected refs
+                const w = 1 / availRefs.length;
+                return availRefs.map(x => ({ ...x, weight: w }));
+            };
+
+            const reconstructed = [];
+            const refUsageCount = {};
+
+            sortedTimeline.forEach(ts => {
+                const existing = targetMap.get(ts);
+                // Missing if no record exists at ts, OR if both temp and precipTotal are null
+                const isMissing = !existing || (existing.temp === null && existing.precipTotal === null);
+                if (!isMissing) return;
+
+                const avail = [];
+                refs.forEach(ref => {
+                    const rec = refMaps.get(ref.id).get(ts);
+                    if (rec) avail.push({ ref, rec });
+                });
+                if (!avail.length) return;
+
+                const weighted = getWeightedRefs(avail);
+                const usedNames = weighted.map(w => w.ref.name);
+                weighted.forEach(w => { refUsageCount[w.ref.id] = (refUsageCount[w.ref.id] || 0) + 1; });
+
+                const estParam = (p, isRatio, decimals = 1, clampMin = null, clampMax = null) => {
+                    let wSum = 0, vSum = 0;
+                    weighted.forEach(({ ref, rec, weight }) => {
+                        const rawVal = rec[p];
+                        if (rawVal === null || rawVal === undefined || isNaN(rawVal)) return;
+                        let adj = Number(rawVal);
+                        if (methodKey === "normal_ratio") {
+                            const st = refNormStats.get(ref.id);
+                            if (isRatio) adj = adj * (st?.ratios?.[p] ?? 1.0);
+                            else adj = adj + (st?.offsets?.[p] ?? 0);
+                        }
+                        vSum += adj * weight;
+                        wSum += weight;
+                    });
+                    if (wSum <= 0) return null;
+                    let val = vSum / wSum;
+                    if (clampMin !== null) val = Math.max(clampMin, val);
+                    if (clampMax !== null) val = Math.min(clampMax, val);
+                    return Number(val.toFixed(decimals));
+                };
+
+                // Weighted circular mean for wind direction
+                let sinS = 0, cosS = 0, dirW = 0;
+                weighted.forEach(({ rec, weight }) => {
+                    if (rec.winddir !== null && rec.winddir !== undefined && !isNaN(rec.winddir)) {
+                        const rad = (Number(rec.winddir) * Math.PI) / 180;
+                        sinS += Math.sin(rad) * weight;
+                        cosS += Math.cos(rad) * weight;
+                        dirW += weight;
+                    }
+                });
+                const estDir = dirW > 0 ? Number((((Math.atan2(sinS, cosS) * 180) / Math.PI) + 360) % 360).toFixed(1) : null;
+
+                const tAvg = estParam("temp", false, 1);
+                let tHi = estParam("tempHigh", false, 1);
+                let tLo = estParam("tempLow", false, 1);
+                if (tHi === null) tHi = tAvg;
+                if (tLo === null) tLo = tAvg;
+                if (tAvg !== null && tHi !== null && tHi < tAvg) tHi = tAvg;
+                if (tAvg !== null && tLo !== null && tLo > tAvg) tLo = tAvg;
+
+                const precipVal = estParam("precipTotal", true, 2, 0) ?? 0;
+                const rateVal = estParam("precipRate", true, 2, 0) ?? 0;
+
+                reconstructed.push({
+                    timeLocal: ts,
+                    dateOnly: ts.slice(0, 10),
+                    stationId: target.id,
+                    stationName: target.name,
+                    temp: tAvg,
+                    tempHigh: tHi,
+                    tempLow: tLo,
+                    dewpt: estParam("dewpt", false, 1),
+                    humidity: estParam("humidity", false, 0, 0, 100),
+                    precipTotal: precipVal,
+                    precipRate: rateVal,
+                    windSpeed: estParam("windSpeed", true, 1, 0),
+                    windGust: estParam("windGust", true, 1, 0),
+                    winddir: estDir !== null ? Number(estDir) : null,
+                    pressure: estParam("pressure", false, 1, 700, 1100),
+                    uv: estParam("uv", true, 1, 0),
+                    solarRadiation: estParam("solarRadiation", true, 1, 0),
+                    _missingFilled: true,
+                    _missingMethod: methodLabel,
+                    _missingMethodKey: methodKey,
+                    _missingRefs: usedNames.join(", "),
+                    _missingInterval: intervalLabel
+                });
+            });
+
+            // Group contiguous missing gaps for clear reporting
+            const gaps = [];
+            const recSet = new Set(reconstructed.map(r => r.timeLocal));
+            let curGap = null;
+            sortedTimeline.forEach(ts => {
+                if (recSet.has(ts)) {
+                    if (!curGap) curGap = { start: ts, end: ts, count: 1 };
+                    else { curGap.end = ts; curGap.count++; }
+                } else if (curGap) {
+                    gaps.push(curGap);
+                    curGap = null;
+                }
+            });
+            if (curGap) gaps.push(curGap);
+
+            // Compute representative weights summary for display
+            const repWeighted = getWeightedRefs(refs.map(ref => ({ ref, rec: {} })));
+            const weightSummary = repWeighted.map(w => {
+                const ov = refNormStats.get(w.ref.id)?.overlapCount || 0;
+                const pRatio = refNormStats.get(w.ref.id)?.ratios?.precipTotal ?? 1.0;
+                const tOff = refNormStats.get(w.ref.id)?.offsets?.temp ?? 0;
+                if (methodKey === "quadrant" || methodKey === "idw") {
+                    return `${w.ref.name} [${w.ref.quadrant}, ${w.ref.distKm.toFixed(1)} km, w=${(w.weight * 100).toFixed(0)}%]`;
+                }
+                if (methodKey === "normal_ratio") {
+                    const ovTxt = ov >= 2 ? `n=${ov} ovlp` : `elev-adj`;
+                    return `${w.ref.name} [P×${pRatio.toFixed(2)}, ΔT${tOff >= 0 ? '+' : ''}${tOff.toFixed(1)}°C, ${ovTxt}]`;
+                }
+                return `${w.ref.name} [w=${(w.weight * 100).toFixed(0)}%]`;
+            });
+
+            const est = {
+                target,
+                refs,
+                repWeighted,
+                weightSummary,
+                refNamesStr: repWeighted.map(w => w.ref.name).join(", "),
+                methodKey,
+                methodLabel,
+                intervalLabel,
+                sortedTimeline,
+                targetObs,
+                targetMap,
+                reconstructed,
+                gaps,
+                totalTimeline: sortedTimeline.length,
+                observedCount: targetObs.length,
+                missingCount: reconstructed.length,
+                missingPct: sortedTimeline.length ? Number(((reconstructed.length / sortedTimeline.length) * 100).toFixed(1)) : 0,
+                hasAppliedFill
+            };
+            missingLastEstimate[mode] = est;
+            return est;
+        }
+
+        function renderMissingDataTab(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const statsEl = document.getElementById(`${prefix}MissStatsBar`);
+            const kpiEl = document.getElementById(`${prefix}MissKpiCards`);
+            const tbody = document.getElementById(`${prefix}MissTableBody`);
+            const cntEl = document.getElementById(`${prefix}MissTableCount`);
+            const revBtn = document.getElementById(`${prefix}MissRevertBtn`);
+            const canvas = document.getElementById(`${prefix}MissChart`);
+            if (!statsEl || !kpiEl || !tbody) return;
+
+            const est = computeMissingDataEstimate(mode);
+            if (!est || !est.refs.length) {
+                if (revBtn) revBtn.classList.add("hidden");
+                statsEl.innerHTML = `<span class="text-amber-600 dark:text-amber-400"><i class="fa-solid fa-circle-info mr-1"></i>Load at least 2 stations (your offline/target station + 1 or more surrounding stations with data) to estimate missing intervals.</span>`;
+                kpiEl.innerHTML = "";
+                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-slate-400">No reference station data available yet.</td></tr>`;
+                if (cntEl) cntEl.textContent = "0 missing intervals";
+                if (missingCharts[mode]) { missingCharts[mode].destroy(); missingCharts[mode] = null; }
+                return;
+            }
+
+            if (revBtn) revBtn.classList.toggle("hidden", !est.hasAppliedFill);
+
+            const recRain = est.reconstructed.reduce((s, r) => s + Number(r.precipTotal || 0), 0);
+            const recTemps = est.reconstructed.map(r => r.temp).filter(v => v !== null && !isNaN(v));
+            const recTempMean = recTemps.length ? (recTemps.reduce((a, b) => a + b, 0) / recTemps.length).toFixed(1) : "--";
+            const gapStr = est.gaps.length
+                ? est.gaps.slice(0, 2).map(g => `${g.start} → ${g.end} (${g.count})`).join(" | ") + (est.gaps.length > 2 ? ` +${est.gaps.length - 2} more` : "")
+                : "No missing gaps detected";
+
+            statsEl.innerHTML = `
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <span>
+                        <strong class="text-teal-700 dark:text-teal-300">Target: ${escapeHtml(est.target.name)}</strong> (${est.intervalLabel}) •
+                        Method: <strong class="text-indigo-700 dark:text-indigo-300">${escapeHtml(est.methodLabel)}</strong> •
+                        Weights: <span class="font-mono text-[10.5px]">${escapeHtml(est.weightSummary.join(" + "))}</span>
+                    </span>
+                    ${est.hasAppliedFill
+                        ? `<span class="px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-800 dark:text-teal-200 text-[10px] font-extrabold"><i class="fa-solid fa-check mr-1"></i>Filled Data Applied</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Preview Mode (Click Apply Fill)</span>`}
+                </div>
+            `;
+
+            kpiEl.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="text-[10.5px] font-bold uppercase text-slate-500 flex justify-between"><span>Missing Intervals</span><i class="fa-solid fa-triangle-exclamation text-amber-500"></i></div>
+                    <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">${est.missingCount} <span class="text-xs font-semibold text-slate-400">/ ${est.totalTimeline}</span></div>
+                    <div class="text-[11px] font-semibold text-teal-600 dark:text-teal-400">${est.missingPct}% missing • ${est.observedCount} observed</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="text-[10.5px] font-bold uppercase text-slate-500 flex justify-between"><span>Offline Gap Window(s)</span><i class="fa-solid fa-calendar-xmark text-rose-500"></i></div>
+                    <div class="text-sm font-extrabold text-slate-900 dark:text-white mt-1">${est.gaps.length} Contiguous Gap${est.gaps.length === 1 ? "" : "s"}</div>
+                    <div class="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 truncate" title="${escapeHtml(gapStr)}">${escapeHtml(gapStr)}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="text-[10.5px] font-bold uppercase text-slate-500 flex justify-between"><span>Reconstructed Summary</span><i class="fa-solid fa-cloud-rain text-blue-500"></i></div>
+                    <div class="text-lg font-extrabold text-blue-600 dark:text-blue-400 mt-1">${recRain.toFixed(1)} mm <span class="text-xs text-slate-400">rain</span></div>
+                    <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Mean Est. Temp: <strong>${recTempMean} °C</strong></div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <div class="text-[10.5px] font-bold uppercase text-slate-500 flex justify-between"><span>Method &amp; References</span><i class="fa-solid fa-compass-drafting text-teal-500"></i></div>
+                    <div class="text-xs font-extrabold text-teal-700 dark:text-teal-300 mt-1 truncate">${escapeHtml(est.methodLabel)}</div>
+                    <div class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate" title="${escapeHtml(est.refNamesStr)}">${est.repWeighted.length} Ref(s): ${escapeHtml(est.refNamesStr)}</div>
+                </div>
+            `;
+
+            if (cntEl) cntEl.textContent = `${est.missingCount} missing interval${est.missingCount === 1 ? "" : "s"} (${est.intervalLabel})`;
+
+            if (!est.reconstructed.length) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-emerald-600 dark:text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>No missing intervals detected for ${escapeHtml(est.target.name)} compared to selected reference stations.</td></tr>`;
+            } else {
+                tbody.innerHTML = est.reconstructed.slice(0, 200).map(r => `
+                    <tr class="bg-teal-500/5 hover:bg-teal-500/15 transition">
+                        <td class="p-2 font-mono font-bold text-slate-700 dark:text-slate-200">${escapeHtml(r.timeLocal)}</td>
+                        <td class="p-2"><span class="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-800 dark:text-teal-200 text-[10px] font-extrabold">${escapeHtml(r._missingMethod)}</span></td>
+                        <td class="p-2 text-[10.5px] text-slate-600 dark:text-slate-300">${escapeHtml(r._missingRefs)}</td>
+                        <td class="p-2 text-right font-bold">${r.temp ?? "--"}</td>
+                        <td class="p-2 text-right font-mono"><span class="text-rose-500">${r.tempHigh ?? "--"}</span> / <span class="text-cyan-600">${r.tempLow ?? "--"}</span></td>
+                        <td class="p-2 text-right">${r.humidity ?? "--"}</td>
+                        <td class="p-2 text-right font-bold text-blue-600 dark:text-blue-400">${r.precipTotal ?? 0}</td>
+                        <td class="p-2 text-right">${r.windSpeed ?? "--"}</td>
+                        <td class="p-2 text-right">${r.pressure ?? "--"}</td>
+                    </tr>
+                `).join("") + (est.reconstructed.length > 200
+                    ? `<tr><td colspan="9" class="p-2 text-center text-[11px] text-slate-500 italic">Showing first 200 of ${est.reconstructed.length} reconstructed intervals. Export CSV or PDF for the complete log.</td></tr>`
+                    : "");
+            }
+
+            // Render Observed vs. Reconstructed Preview Chart
+            if (canvas) {
+                if (missingCharts[mode]) { missingCharts[mode].destroy(); missingCharts[mode] = null; }
+                const param = document.getElementById(`${prefix}MissParam`)?.value || "precipTotal";
+                const meta = PARAM_META[param] || { label: param, unit: "" };
+                const isBar = (param === "precipTotal");
+                const isDark = document.documentElement.classList.contains("dark");
+                const textCol = isDark ? "#cbd5e1" : "#334155";
+                const gridCol = isDark ? "rgba(148,163,184,0.1)" : "rgba(15,23,42,0.08)";
+
+                const recByTs = new Map();
+                est.reconstructed.forEach(r => recByTs.set(r.timeLocal, r));
+
+                const labels = est.sortedTimeline;
+                const obsData = labels.map(ts => est.targetMap.has(ts) ? (est.targetMap.get(ts)[param] ?? null) : null);
+                const estData = labels.map(ts => recByTs.has(ts) ? (recByTs.get(ts)[param] ?? null) : null);
+
+                missingCharts[mode] = new Chart(canvas.getContext("2d"), {
+                    type: isBar ? "bar" : "line",
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: `${est.target.name} — Observed (${meta.unit})`,
+                                data: obsData,
+                                borderColor: "#2563eb",
+                                backgroundColor: isBar ? "rgba(37, 99, 235, 0.75)" : "rgba(37, 99, 235, 0.14)",
+                                borderWidth: 2,
+                                pointRadius: labels.length > 90 ? 0 : 2,
+                                spanGaps: false,
+                                tension: 0.2
+                            },
+                            {
+                                label: `Reconstructed Missing (${est.methodLabel})`,
+                                data: estData,
+                                borderColor: "#0d9488",
+                                backgroundColor: isBar ? "rgba(13, 148, 136, 0.85)" : "rgba(13, 148, 136, 0.22)",
+                                borderDash: isBar ? undefined : [5, 3],
+                                borderWidth: 2.4,
+                                pointRadius: labels.length > 90 ? 1.5 : 3.5,
+                                pointBackgroundColor: "#f59e0b",
+                                spanGaps: false,
+                                tension: 0.2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        plugins: {
+                            legend: { labels: { color: textCol, font: { size: 11, weight: "bold" } } }
+                        },
+                        scales: {
+                            x: { ticks: { color: textCol, maxTicksLimit: 10, font: { size: 10 } }, grid: { color: gridCol } },
+                            y: { title: { display: true, text: `${meta.label} (${meta.unit})`, color: textCol, font: { size: 10.5, weight: "bold" } }, ticks: { color: textCol, font: { size: 10 } }, grid: { color: gridCol } }
+                        }
+                    }
+                });
+            }
+        }
+
+        function applyMissingFill(mode) {
+            const est = computeMissingDataEstimate(mode);
+            if (!est || !est.reconstructed.length) {
+                showToast("No missing intervals detected to fill for this target station.", "warn");
+                return;
+            }
+
+            if (mode === "offline") {
+                const ds = offlineDatasets.find(d => d.id === est.target.id);
+                if (!ds) return;
+                // Remove any prior filled rows on this dataset before inserting fresh ones
+                ds.records = ds.records.filter(r => !r._missingFilled).concat(est.reconstructed);
+                ds.records.sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                offlineRenderAll();
+            } else {
+                // Remove any prior filled rows for this target station
+                globalDataset = globalDataset.filter(r => !(r.stationId === est.target.id && r._missingFilled));
+                globalDataset = globalDataset.concat(est.reconstructed);
+                globalDataset.sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                updateKPIs();
+                updateChart();
+                updateWindRose();
+                updateTable();
+                renderScientificPanel("dashboard");
+            }
+
+            showToast(
+                `Filled ${est.missingCount} missing ${est.intervalLabel} interval(s) for ${est.target.name} using ${est.methodLabel} (${est.refNamesStr}). Flagged for PDF & Excel!`,
+                "success"
+            );
+        }
+
+        function revertMissingFill(mode) {
+            if (mode === "offline") {
+                offlineDatasets.forEach(ds => { ds.records = (ds.records || []).filter(r => !r._missingFilled); });
+                offlineRenderAll();
+            } else {
+                globalDataset = globalDataset.filter(r => !r._missingFilled);
+                updateKPIs();
+                updateChart();
+                updateWindRose();
+                updateTable();
+                renderScientificPanel("dashboard");
+            }
+            showToast("Removed all reconstructed missing intervals and restored original station records.", "info");
+        }
+
+        function downloadMissingDataCSV(mode) {
+            const est = computeMissingDataEstimate(mode);
+            if (!est || !est.reconstructed.length) {
+                showToast("No reconstructed missing intervals to export.", "warn");
+                return;
+            }
+            const headers = [
+                "Timestamp", "Target_Station", "Interval_Type", "Estimation_Method", "Reference_Stations",
+                "Temp_Avg_C", "Temp_High_C", "Temp_Low_C", "DewPoint_C", "Humidity_Pct",
+                "Precip_mm", "Precip_Rate_mmh", "Wind_kmh", "Gust_kmh", "Wind_Dir_Deg", "Pressure_hPa", "UV", "Solar_Wm2"
+            ];
+            const rows = est.reconstructed.map(r => [
+                r.timeLocal, `"${r.stationName}"`, r._missingInterval, `"${r._missingMethod}"`, `"${r._missingRefs}"`,
+                r.temp ?? "", r.tempHigh ?? "", r.tempLow ?? "", r.dewpt ?? "", r.humidity ?? "",
+                r.precipTotal ?? 0, r.precipRate ?? 0, r.windSpeed ?? "", r.windGust ?? "", r.winddir ?? "",
+                r.pressure ?? "", r.uv ?? "", r.solarRadiation ?? ""
+            ]);
+            const csv = [headers.join(","), ...rows.map(x => x.join(","))].join("\n");
+            const a = document.createElement("a");
+            a.href = encodeURI("data:text/csv;charset=utf-8," + csv);
+            a.download = `UOS_MissingData_${sanitizeFilenameSlug(est.target.name)}_${est.methodKey}.csv`;
+            a.click();
+        }
+
+        async function buildMissingDataPdfChartUrl(mode, est) {
+            if (!est || !est.sortedTimeline || !est.sortedTimeline.length) return null;
+            const prefix = mode === "offline" ? "off" : "live";
+            const param = document.getElementById(`${prefix}MissParam`)?.value || "precipTotal";
+            const meta = PARAM_META[param] || { label: param, unit: "" };
+            const isBar = (param === "precipTotal");
+            const recByTs = new Map();
+            est.reconstructed.forEach(r => recByTs.set(r.timeLocal, r));
+            const labels = est.sortedTimeline;
+            const obsData = labels.map(ts => est.targetMap.has(ts) ? (est.targetMap.get(ts)[param] ?? null) : null);
+            const estData = labels.map(ts => recByTs.has(ts) ? (recByTs.get(ts)[param] ?? null) : null);
+
+            return await createOffscreenChartDataUrl(isBar ? "bar" : "line", {
+                labels,
+                datasets: [
+                    {
+                        label: `${est.target.name} — Observed (${meta.unit})`,
+                        data: obsData,
+                        borderColor: "#2563eb",
+                        backgroundColor: isBar ? "rgba(37, 99, 235, 0.78)" : "rgba(37, 99, 235, 0.14)",
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        spanGaps: false,
+                        tension: 0.2
+                    },
+                    {
+                        label: `Reconstructed Missing (${est.methodLabel})`,
+                        data: estData,
+                        borderColor: "#0d9488",
+                        backgroundColor: isBar ? "rgba(13, 148, 136, 0.88)" : "rgba(13, 148, 136, 0.24)",
+                        borderDash: isBar ? undefined : [5, 3],
+                        borderWidth: 2.4,
+                        pointRadius: labels.length > 90 ? 1.2 : 3,
+                        pointBackgroundColor: "#f59e0b",
+                        spanGaps: false,
+                        tension: 0.2
+                    }
+                ]
+            }, {
+                plugins: {
+                    title: { display: true, text: `Observed vs. Reconstructed ${meta.label} — ${est.target.name} (${est.methodLabel})`, color: "#0f172a", font: { size: 13, weight: "bold" } },
+                    legend: { labels: { color: "#1e293b", font: { size: 10, weight: "bold" } } }
+                },
+                scales: {
+                    x: { ticks: { color: "#475569", maxTicksLimit: 10, font: { size: 9 } }, grid: { color: "rgba(15,23,42,0.08)" } },
+                    y: { title: { display: true, text: `${meta.label} (${meta.unit})`, color: "#334155", font: { size: 10, weight: "bold" } }, ticks: { color: "#475569", font: { size: 9 } }, grid: { color: "rgba(15,23,42,0.08)" } }
+                }
+            }, 980, 380);
+        }
+
+        async function appendMissingDataPageToPdf(doc, mode, subtitle = "") {
+            const est = computeMissingDataEstimate(mode);
+            const appliedRows = getRawRecordsByMode(mode).filter(r => r._missingFilled);
+            if ((!est || !est.reconstructed.length) && !appliedRows.length) return;
+
+            doc.addPage();
+            recordPdfTocEntry(doc, `Tab 6 — Missing Station Data Reconstruction (${est ? est.target.name : "Audit Log"})`);
+            doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(15, 118, 110);
+            doc.text("Tab 6 — Missing Station Data Reconstruction (Offline Station Estimation)", 14, 13);
+            doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(71, 85, 105);
+            doc.text(`Meteorological Center — University of Sulaimani | ${subtitle} | © Hawber Ata`, 14, 18.5);
+
+            // Methodology & Provenance Callout Box
+            const tgtName = est ? est.target.name : (appliedRows[0]?.stationName || "Target Station");
+            const methodTxt = est ? est.methodLabel : (appliedRows[0]?._missingMethod || "Scientific Estimation");
+            const refsTxt = est ? est.weightSummary.join("  |  ") : ([...new Set(appliedRows.map(r => r._missingRefs))].join(", "));
+            const gapSummary = (est && est.gaps.length)
+                ? est.gaps.slice(0, 3).map(g => `${g.start} to ${g.end} (${g.count} intervals)`).join("; ")
+                : `${appliedRows.length} reconstructed intervals`;
+            const intervalTxt = est ? est.intervalLabel : (appliedRows[0]?._missingInterval || currentInterval.toUpperCase());
+
+            doc.setFillColor(240, 253, 250);
+            doc.setDrawColor(13, 148, 136);
+            doc.setLineWidth(0.35);
+            doc.roundedRect(14, 21.5, 269, 20, 2, 2, "FD");
+            doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(15, 118, 110);
+            doc.text(`PROVENANCE: Missing intervals for "${tgtName}" (${intervalTxt}) calculated using ${methodTxt}`, 17, 26.5);
+            doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(30, 41, 59);
+            const refLines = doc.splitTextToSize(`Reference Station(s) & Weights: ${refsTxt}`, 262);
+            doc.text(refLines[0] || "", 17, 31.5);
+            const gapLines = doc.splitTextToSize(`Offline Gap Period(s): ${gapSummary}   |   Status: ${appliedRows.length ? "Applied to Dataset" : "Calculated Estimate"}`, 262);
+            doc.text(gapLines[0] || "", 17, 36.5);
+
+            let nextY = 45;
+            if (est && est.reconstructed.length) {
+                const chartUrl = await buildMissingDataPdfChartUrl(mode, est);
+                if (chartUrl) {
+                    doc.setDrawColor(203, 213, 225);
+                    doc.rect(14, nextY, 269, 86);
+                    doc.addImage(chartUrl, chartUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG", 14.6, nextY + 0.6, 267.8, 84.8, undefined, "FAST");
+                    nextY += 90;
+                }
+            }
+
+            const rowsToPrint = appliedRows.length ? appliedRows : (est ? est.reconstructed : []);
+            doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(15, 118, 110);
+            doc.text(`Reconstructed Missing Intervals Audit Table (${rowsToPrint.length} Intervals — Explicitly Tagged)`, 14, nextY);
+            doc.autoTable({
+                startY: nextY + 2.5,
+                head: [["Timestamp", "Target Station", "Interval", "Scientific Method", "Reference Station(s)", "Temp (°C)", "High/Low", "RH (%)", "Precip (mm)", "Wind", "Press"]],
+                body: rowsToPrint.map(r => [
+                    r.timeLocal,
+                    r.stationName || tgtName,
+                    r._missingInterval || intervalTxt,
+                    r._missingMethod || methodTxt,
+                    r._missingRefs || (est ? est.refNamesStr : "--"),
+                    r.temp ?? "--",
+                    `${r.tempHigh ?? "--"} / ${r.tempLow ?? "--"}`,
+                    r.humidity ?? "--",
+                    r.precipTotal ?? 0,
+                    r.windSpeed ?? "--",
+                    r.pressure ?? "--"
+                ]),
+                theme: "striped",
+                styles: { fontSize: 6.7, cellPadding: 1.3 },
+                headStyles: { fillColor: [15, 118, 110], textColor: 255, fontStyle: "bold" },
+                margin: { left: 14, right: 14 }
+            });
+        }
+
+        async function exportMissingDataPDF(mode) {
+            const est = computeMissingDataEstimate(mode);
+            const appliedRows = getRawRecordsByMode(mode).filter(r => r._missingFilled);
+            if ((!est || !est.reconstructed.length) && !appliedRows.length) {
+                showToast("No missing station intervals detected to export.", "warn");
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+            await getPdfLogoDataUrl();
+            const tgtName = est ? est.target.name : (appliedRows[0]?.stationName || "Station");
+            initPdfToc(doc, `Tab 6 — Missing Station Data Reconstruction (${tgtName})`, `Method: ${est ? est.methodLabel : appliedRows[0]?._missingMethod} | Interval: ${est ? est.intervalLabel : currentInterval.toUpperCase()}`);
+            // Remove the extra blank page before appendMissingDataPageToPdf adds its own
+            await appendMissingDataPageToPdf(doc, mode, `Target: ${tgtName}`);
+            // Delete the blank page 2 created by initPdfToc since appendMissingDataPageToPdf called addPage()
+            if (doc.internal.getNumberOfPages() >= 3) {
+                doc.deletePage(2);
+                if (doc._uosToc && doc._uosToc.entries) {
+                    doc._uosToc.entries.forEach(e => { if (e.page > 2) e.page -= 1; });
+                }
+            }
+            await finalizePdfTocAndPageNumbers(doc);
+            savePdfBlobSafely(doc, `UOS_Tab6_MissingData_${sanitizeFilenameSlug(tgtName)}_${toLocalYMD(new Date())}.pdf`);
+            showToast("Tab 6 Missing Data Reconstruction PDF exported!", "success");
+        }
 
         // ============================================================================
         // 7-DAY / 14-DAY WEATHER FORECAST ENGINE (OPEN-METEO + BAROMETRIC NOWCAST + MAP)
