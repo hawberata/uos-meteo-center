@@ -1058,6 +1058,9 @@
                             <button type="button" onclick="exportMissingDataPDF('dashboard')" class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center gap-1">
                                 <i class="fa-solid fa-file-pdf"></i> Tab 6 PDF
                             </button>
+                            <button type="button" onclick="exportMissingStationExcel('dashboard')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center gap-1" title="Export complete Excel workbook for this target station only (Observed + Reconstructed + Audit Log + Scientific Summary)">
+                                <i class="fa-solid fa-file-excel"></i> Station Excel (.xlsx)
+                            </button>
                             <button type="button" onclick="downloadMissingDataCSV('dashboard')" class="px-2.5 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold">
                                 CSV
                             </button>
@@ -2261,6 +2264,9 @@
                             <button type="button" onclick="exportMissingDataPDF('offline')" class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center gap-1">
                                 <i class="fa-solid fa-file-pdf"></i> Tab 6 PDF
                             </button>
+                            <button type="button" onclick="exportMissingStationExcel('offline')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center gap-1" title="Export complete Excel workbook for this target station only (Observed + Reconstructed + Audit Log + Scientific Summary)">
+                                <i class="fa-solid fa-file-excel"></i> Station Excel (.xlsx)
+                            </button>
                             <button type="button" onclick="downloadMissingDataCSV('offline')" class="px-2.5 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold">
                                 CSV
                             </button>
@@ -3056,8 +3062,9 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Multi-Station Export Mode:</label>
-                        <select id="pdfStationMode" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold">
+                        <select id="pdfStationMode" onchange="onPdfStationModeChange()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold">
                             <option value="combine" selected>📊 Combine All Selected Stations</option>
+                            <option value="single">🎯 Export Only One Specific Station</option>
                             <option value="separate">📍 Export Each Station Separately</option>
                         </select>
                     </div>
@@ -3086,8 +3093,33 @@
                         </select>
                     </div>
                 </div>
+                <div id="pdfMissingDataModeWrap" class="p-3 rounded-lg bg-indigo-500/5 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                    <div>
+                        <label for="pdfMissingDataMode" class="font-extrabold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-puzzle-piece text-teal-500"></i> Reconstructed Missing Data in 3×3 Graphs &amp; Tables:
+                        </label>
+                        <p class="text-[10.5px] text-slate-600 dark:text-slate-300 mt-0.5">
+                            Choose whether to include Tab 6 reconstructed missing intervals directly inside all 9-parameter graphs &amp; summaries, or export original observed data only.
+                        </p>
+                    </div>
+                    <select id="pdfMissingDataMode" class="sm:w-72 bg-white dark:bg-slate-900 border border-indigo-400/60 rounded-lg px-3 py-2 text-xs font-extrabold text-slate-900 dark:text-white flex-shrink-0">
+                        <option value="include" selected>✨ Include Reconstructed Data in Graphs &amp; Tables</option>
+                        <option value="observed_only">📉 Original Observed Data Only (Exclude Fill)</option>
+                    </select>
+                </div>
+                <div id="pdfSingleStationWrap" class="hidden p-3 rounded-lg bg-teal-500/10 border border-teal-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                    <div>
+                        <label for="pdfSingleStationId" class="font-extrabold text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-bullseye"></i> Target Station to Export Alone (Excludes Other Reference Stations):
+                        </label>
+                        <p class="text-[10.5px] text-slate-600 dark:text-slate-300 mt-0.5">
+                            Exports graphs, summaries, Scientific Studio tabs (including Tab 6 reconstruction chart &amp; audit log), and interval tables for <strong>this station only</strong>.
+                        </p>
+                    </div>
+                    <select id="pdfSingleStationId" class="sm:w-72 bg-white dark:bg-slate-900 border border-teal-500/60 rounded-lg px-3 py-2 text-xs font-extrabold text-slate-900 dark:text-white flex-shrink-0"></select>
+                </div>
                 <p class="text-[10.5px] text-slate-500 dark:text-slate-400">
-                    Choose <strong>Combine All Selected Stations</strong> to keep all stations together, or <strong>Export Each Station Separately</strong> to generate independent PDF report(s) for every selected station (works with Full Range, Monthly, Weekly, or Yearly splits).
+                    Choose <strong>Combine All Selected Stations</strong> to keep all stations together, <strong>Export Only One Specific Station</strong> to export just your reconstructed/target station without the reference stations, or <strong>Export Each Station Separately</strong> (all work with Full Range, Monthly, Weekly, or Yearly splits).
                 </p>
             </div>
 
@@ -3155,7 +3187,68 @@
                 sub.textContent = "Configure which parameter columns and station-sorting rules to include in the Summary & Interval Tables below your selected chart.";
             }
 
+            populatePdfSingleStationSelect(mode);
+            onPdfStationModeChange();
             document.getElementById("pdfConfigModal").classList.remove("hidden");
+        }
+
+        function populatePdfSingleStationSelect(mode) {
+            const sel = document.getElementById("pdfSingleStationId");
+            const modeSel = document.getElementById("pdfStationMode");
+            if (!sel) return;
+
+            let items = [];
+            if (mode === "offline") {
+                const active = (typeof offlineDatasets !== "undefined" ? offlineDatasets : []).filter(d => d.active);
+                items = active.map(ds => {
+                    const recs = offlineGetResampledRecords(ds);
+                    const missCnt = recs.filter(r => r._missingFilled).length;
+                    return { id: ds.id, name: ds.label, total: recs.length, missCnt };
+                });
+            } else if (mode === "dashboard") {
+                items = getSelectedStations().map(st => {
+                    const recs = (globalDataset || []).filter(r => r.stationId === st.id);
+                    const missCnt = recs.filter(r => r._missingFilled).length;
+                    return { id: st.id, name: `${st.name} (${st.id})`, total: recs.length, missCnt };
+                });
+            } else {
+                sel.innerHTML = `<option value="">N/A in Comparison Mode</option>`;
+                return;
+            }
+
+            if (!items.length) {
+                sel.innerHTML = `<option value="">No stations loaded</option>`;
+                return;
+            }
+
+            const prevVal = sel.value;
+            const reconItem = items.find(x => x.missCnt > 0);
+            sel.innerHTML = items.map(it => {
+                const badge = it.missCnt > 0 ? ` ★ Reconstructed (${it.missCnt} pts)` : ` (${it.total} pts)`;
+                return `<option value="${escapeHtml(it.id)}">${escapeHtml(it.name)}${badge}</option>`;
+            }).join("");
+
+            if (reconItem) {
+                sel.value = reconItem.id;
+            } else if (prevVal && items.some(x => x.id === prevVal)) {
+                sel.value = prevVal;
+            } else {
+                sel.value = items[0].id;
+            }
+
+            // Show/hide single-station option cleanly when only 1 station or compare mode
+            if (modeSel && mode === "compare" && modeSel.value === "single") {
+                modeSel.value = "combine";
+            }
+        }
+
+        function onPdfStationModeChange() {
+            const val = document.getElementById("pdfStationMode")?.value || "combine";
+            const wrap = document.getElementById("pdfSingleStationWrap");
+            if (wrap) {
+                const show = (val === "single") && (pendingPdfContext.mode === "dashboard" || pendingPdfContext.mode === "offline");
+                wrap.classList.toggle("hidden", !show);
+            }
         }
 
         function closePdfConfigModal() {
@@ -3184,6 +3277,8 @@
                 sciTabs,
                 includeScientific: sciTabs.size > 0,
                 stationMode: document.getElementById("pdfStationMode")?.value || "combine",
+                singleStationId: document.getElementById("pdfSingleStationId")?.value || "",
+                missingDataMode: document.getElementById("pdfMissingDataMode")?.value || "include",
                 splitPeriod: document.getElementById("pdfSplitPeriod")?.value || "none",
                 splitOutput: document.getElementById("pdfSplitOutput")?.value || "separate",
                 weekStartDay: parseInt(document.getElementById("pdfWeekStartDay")?.value ?? "6", 10),
@@ -3483,13 +3578,123 @@
             }
         }
 
+        async function exportSingleStationOnlyPDF(mode, cfg) {
+            const badge = document.getElementById("statusBadge");
+            const oldBadgeHtml = badge ? badge.innerHTML : "";
+
+            if (mode === "dashboard") {
+                const stations = getSelectedStations();
+                const targetSt = stations.find(s => s.id === cfg.singleStationId) || stations[0];
+                if (!targetSt) {
+                    showToast("Selected target station not found.", "warn");
+                    return;
+                }
+                const stRecs = globalDataset.filter(r => r.stationId === targetSt.id);
+                if (!stRecs.length) {
+                    showToast(`No data loaded for ${targetSt.name}. Apply Tab 6 Missing Data Fill first if the station was offline.`, "warn");
+                    return;
+                }
+
+                const idSet = getSelectedIdSet();
+                const origIds = [...idSet];
+                const origGlobal = [...globalDataset];
+
+                try {
+                    if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Exporting ${escapeHtml(targetSt.name)}...`;
+                    idSet.clear();
+                    idSet.add(targetSt.id);
+                    globalDataset = stRecs;
+                    if (typeof stormEventsCache !== "undefined") stormEventsCache["dashboard"] = [];
+
+                    const stationCtx = { label: `${targetSt.name} (${targetSt.id})`, slug: sanitizeFilenameSlug(targetSt.name) };
+                    if (cfg.splitPeriod !== "none") {
+                        await exportBatchSplitPDF("dashboard", cfg, stationCtx);
+                    } else {
+                        await exportDashboardAllParamsPDF(cfg, { stationLabel: stationCtx.label, stationSlug: stationCtx.slug });
+                    }
+                    showToast(`Exported PDF report for ${targetSt.name} only!`, "success");
+                } finally {
+                    idSet.clear();
+                    origIds.forEach(id => idSet.add(id));
+                    globalDataset = origGlobal;
+                    if (typeof stormEventsCache !== "undefined") stormEventsCache["dashboard"] = [];
+                    if (badge) badge.innerHTML = oldBadgeHtml;
+                }
+            } else if (mode === "offline") {
+                const activeList = offlineDatasets.filter(d => d.active);
+                const targetDs = activeList.find(d => d.id === cfg.singleStationId) || activeList[0];
+                if (!targetDs) {
+                    showToast("Selected offline station not found.", "warn");
+                    return;
+                }
+                const origActiveStates = offlineDatasets.map(d => ({ id: d.id, active: d.active }));
+
+                try {
+                    if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Exporting ${escapeHtml(targetDs.label)}...`;
+                    offlineDatasets.forEach(d => { d.active = (d.id === targetDs.id); });
+                    if (typeof stormEventsCache !== "undefined") stormEventsCache["offline"] = [];
+
+                    const stationCtx = { label: targetDs.label, slug: sanitizeFilenameSlug(targetDs.label) };
+                    if (cfg.splitPeriod !== "none") {
+                        await exportBatchSplitPDF("offline", cfg, stationCtx);
+                    } else {
+                        await exportOfflineAllParamsPDF(cfg, { stationLabel: stationCtx.label, stationSlug: stationCtx.slug });
+                    }
+                    showToast(`Exported PDF report for ${targetDs.label} only!`, "success");
+                } finally {
+                    origActiveStates.forEach(s => {
+                        const ds = offlineDatasets.find(d => d.id === s.id);
+                        if (ds) ds.active = s.active;
+                    });
+                    if (typeof stormEventsCache !== "undefined") stormEventsCache["offline"] = [];
+                    if (badge) badge.innerHTML = oldBadgeHtml;
+                }
+            }
+        }
+
         async function confirmAndGeneratePDF() {
             const cfg = getPdfUserConfig();
             closePdfConfigModal();
             _uosPdfQualityMode = cfg.imageQuality || "auto";
+
+            // Apply temporary missingDataMode scope ("include" vs "observed_only") for the PDF export
+            const mode = pendingPdfContext.mode;
+            let _origDashForMiss = null;
+            let _origOffForMiss = null;
             try {
+                if (mode === "dashboard" && globalDataset.length > 0) {
+                    if (cfg.missingDataMode === "observed_only" && globalDataset.some(r => r._missingFilled)) {
+                        _origDashForMiss = [...globalDataset];
+                        globalDataset = globalDataset.filter(r => !r._missingFilled);
+                    } else if (cfg.missingDataMode === "include" && !globalDataset.some(r => r._missingFilled)) {
+                        const est = computeMissingDataEstimate("dashboard");
+                        if (est && est.reconstructed && est.reconstructed.length > 0) {
+                            _origDashForMiss = [...globalDataset];
+                            globalDataset = globalDataset.concat(est.reconstructed);
+                            globalDataset.sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                        }
+                    }
+                } else if (mode === "offline" && typeof offlineDatasets !== "undefined") {
+                    const anyFilled = offlineDatasets.some(d => d.active && (d.records || []).some(r => r._missingFilled));
+                    if (cfg.missingDataMode === "observed_only" && anyFilled) {
+                        _origOffForMiss = offlineDatasets.map(d => ({ id: d.id, records: [...(d.records || [])] }));
+                        offlineDatasets.forEach(d => { if (d.active) d.records = (d.records || []).filter(r => !r._missingFilled); });
+                    } else if (cfg.missingDataMode === "include" && !anyFilled) {
+                        const est = computeMissingDataEstimate("offline");
+                        if (est && est.reconstructed && est.reconstructed.length > 0) {
+                            const ds = offlineDatasets.find(d => d.id === est.target.id);
+                            if (ds) {
+                                _origOffForMiss = offlineDatasets.map(d => ({ id: d.id, records: [...(d.records || [])] }));
+                                ds.records = (ds.records || []).concat(est.reconstructed);
+                                ds.records.sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                            }
+                        }
+                    }
+                }
                 if (pendingPdfContext.reportType === "single") {
                     await generateSingleChartPDF(pendingPdfContext.canvasId, pendingPdfContext.filePrefix, pendingPdfContext.mode, cfg);
+                } else if ((pendingPdfContext.mode === "dashboard" || pendingPdfContext.mode === "offline") && cfg.stationMode === "single") {
+                    await exportSingleStationOnlyPDF(pendingPdfContext.mode, cfg);
                 } else if ((pendingPdfContext.mode === "dashboard" || pendingPdfContext.mode === "offline") && cfg.stationMode === "separate") {
                     await exportSeparateStationsPDF(pendingPdfContext.mode, cfg);
                 } else if ((pendingPdfContext.mode === "dashboard" || pendingPdfContext.mode === "offline") && cfg.splitPeriod !== "none") {
@@ -3502,6 +3707,13 @@
                     await exportComparisonAllParamsPDF(cfg);
                 }
             } finally {
+                if (_origDashForMiss) globalDataset = _origDashForMiss;
+                if (_origOffForMiss) {
+                    _origOffForMiss.forEach(snap => {
+                        const ds = offlineDatasets.find(d => d.id === snap.id);
+                        if (ds) ds.records = snap.records;
+                    });
+                }
                 _uosPdfQualityMode = "auto";
                 _uosPdfAutoCompactActive = false;
             }
@@ -4252,6 +4464,28 @@
             }, 4000);
         }
 
+
+        function buildPdfMissingAwareStyle(missFlags, isBar, baseColor, baseBg) {
+            const hasMiss = Array.isArray(missFlags) && missFlags.some(Boolean);
+            if (!hasMiss) {
+                return { borderColor: baseColor, backgroundColor: baseBg };
+            }
+            if (isBar) {
+                return {
+                    borderColor: missFlags.map(m => m ? "#0f766e" : baseColor),
+                    backgroundColor: missFlags.map(m => m ? "#14b8a6" : baseBg)
+                };
+            }
+            return {
+                borderColor: baseColor,
+                backgroundColor: baseBg,
+                segment: {
+                    borderColor: (ctx) => (missFlags[ctx.p0DataIndex] || missFlags[ctx.p1DataIndex]) ? "#0d9488" : baseColor,
+                    borderDash: (ctx) => (missFlags[ctx.p0DataIndex] || missFlags[ctx.p1DataIndex]) ? [5, 3] : undefined
+                }
+            };
+        }
+
         async function exportDashboardAllParamsPDF(cfg, batchCtx = null) {
             const badge = document.getElementById("statusBadge");
             const oldHtml = badge.innerHTML;
@@ -4296,6 +4530,7 @@
                     const param = gridParams[i], meta = PARAM_META[param] || { label: param, unit: "" }, isBar = (param === "precipTotal");
                     let labels = [], datasets = [], statsLines = [];
 
+                    let anyMissingInPlot = false;
                     if (isMulti) {
                         labels = [...new Set(globalDataset.map(d => d.timeLocal))].sort();
                         let sumAllPrecip = 0, activeStCount = 0;
@@ -4305,12 +4540,15 @@
                             activeStCount++;
                             const stStats = calcStats(stData, param);
                             sumAllPrecip += parseFloat(stStats.sum);
-                            const mapObj = {}; stData.forEach(d => mapObj[d.timeLocal] = d[param]);
+                            const mapObj = {}, missMap = {};
+                            stData.forEach(d => { mapObj[d.timeLocal] = d[param]; if (d._missingFilled) missMap[d.timeLocal] = true; });
+                            const missFlags = labels.map(l => !!missMap[l]);
+                            if (missFlags.some(Boolean)) anyMissingInPlot = true;
+                            const mStyle = buildPdfMissingAwareStyle(missFlags, isBar, st.color, isBar ? st.color + "AA" : st.color + "22");
                             datasets.push({
                                 label: st.name,
                                 data: labels.map(l => mapObj[l] ?? null),
-                                borderColor: st.color,
-                                backgroundColor: isBar ? st.color + "AA" : st.color + "22",
+                                ...mStyle,
                                 borderWidth: 1.8, pointRadius: 0, tension: 0.25
                             });
                             statsLines.push({
@@ -4323,13 +4561,15 @@
                         }
                     } else {
                         labels = globalDataset.map(d => d.timeLocal);
+                        const missFlags = globalDataset.map(d => !!d._missingFilled);
+                        anyMissingInPlot = missFlags.some(Boolean);
                         const st = activeStations[0];
                         if (param === "temp") {
                             const hiS = calcStats(globalDataset, "tempHigh"), avS = calcStats(globalDataset, "temp"), loS = calcStats(globalDataset, "tempLow");
                             datasets.push(
-                                { label: `Max (${hiS.max}°C)`, data: globalDataset.map(d => d.tempHigh), borderColor: "#f43f5e", borderWidth: 1.5, pointRadius: 0 },
-                                { label: `Avg (${avS.avg}°C)`, data: globalDataset.map(d => d.temp), borderColor: st.color, backgroundColor: st.color + "20", borderWidth: 2, pointRadius: 0, fill: true },
-                                { label: `Min (${loS.min}°C)`, data: globalDataset.map(d => d.tempLow), borderColor: "#06b6d4", borderWidth: 1.5, pointRadius: 0 }
+                                { label: `Max (${hiS.max}°C)`, data: globalDataset.map(d => d.tempHigh), ...buildPdfMissingAwareStyle(missFlags, false, "#f43f5e", "transparent"), borderWidth: 1.5, pointRadius: 0 },
+                                { label: `Avg (${avS.avg}°C)`, data: globalDataset.map(d => d.temp), ...buildPdfMissingAwareStyle(missFlags, false, st.color, st.color + "20"), borderWidth: 2, pointRadius: 0, fill: true },
+                                { label: `Min (${loS.min}°C)`, data: globalDataset.map(d => d.tempLow), ...buildPdfMissingAwareStyle(missFlags, false, "#06b6d4", "transparent"), borderWidth: 1.5, pointRadius: 0 }
                             );
                             statsLines = [{ color: "#f43f5e", text: `Max: ${hiS.max} °C` }, { color: st.color, text: `Avg: ${avS.avg} °C` }, { color: "#06b6d4", text: `Min: ${loS.min} °C` }];
                         } else {
@@ -4337,8 +4577,7 @@
                             datasets.push({
                                 label: `${meta.label} (${meta.unit})`,
                                 data: globalDataset.map(d => d[param]),
-                                borderColor: st.color,
-                                backgroundColor: isBar ? "#2563eb" : st.color + "25",
+                                ...buildPdfMissingAwareStyle(missFlags, isBar, st.color, isBar ? "#2563eb" : st.color + "25"),
                                 borderWidth: 2, pointRadius: 0, fill: !isBar
                             });
                             statsLines = param === "precipTotal"
@@ -4346,10 +4585,13 @@
                                 : [{ color: "#f43f5e", text: `Max: ${pS.max} ${meta.unit}` }, { color: st.color, text: `Avg: ${pS.avg} ${meta.unit}` }, { color: "#06b6d4", text: `Min: ${pS.min} ${meta.unit}` }];
                             if (param === "windSpeed") {
                                 const gS = calcStats(globalDataset, "windGust");
-                                datasets.push({ label: `Gust (${gS.max} km/h)`, data: globalDataset.map(d => d.windGust), borderColor: "#f43f5e", borderDash: [3, 3], borderWidth: 1.3, pointRadius: 0 });
+                                datasets.push({ label: `Gust (${gS.max} km/h)`, data: globalDataset.map(d => d.windGust), ...buildPdfMissingAwareStyle(missFlags, false, "#f43f5e", "transparent"), borderDash: [3, 3], borderWidth: 1.3, pointRadius: 0 });
                                 statsLines.push({ color: "#f43f5e", text: `Gust: ${gS.max} km/h` });
                             }
                         }
+                    }
+                    if (anyMissingInPlot) {
+                        statsLines.push({ color: "#0d9488", text: isBar ? "Teal Bars = Reconstructed" : "Teal Dashed = Reconstructed" });
                     }
 
                     const imgUrl = await createOffscreenChartDataUrl(isBar ? "bar" : "line", { labels, datasets }, {
@@ -6375,6 +6617,7 @@
                 return { max: Math.max(...v).toFixed(1), min: Math.min(...v).toFixed(1), avg: (sum / v.length).toFixed(1), sum: sum.toFixed(2) };
             };
 
+            let anyMissingInLivePlot = false;
             if (isMulti) {
                 labels = [...new Set(globalDataset.map(d => d.timeLocal))].sort();
                 let sumAllPrecip = 0, activeStCount = 0;
@@ -6383,10 +6626,15 @@
                     if (!stData.length) return;
                     activeStCount++;
                     const stStats = calcStats(stData, param); sumAllPrecip += parseFloat(stStats.sum);
-                    const mapObj = {}; stData.forEach(d => mapObj[d.timeLocal] = d[param]);
+                    const mapObj = {}, missMap = {};
+                    stData.forEach(d => { mapObj[d.timeLocal] = d[param]; if (d._missingFilled) missMap[d.timeLocal] = true; });
+                    const missFlags = labels.map(l => !!missMap[l]);
+                    if (missFlags.some(Boolean)) anyMissingInLivePlot = true;
+                    const mStyle = buildPdfMissingAwareStyle(missFlags, isBar, st.color, isBar ? st.color + "AA" : st.color + "22");
                     datasets.push({
                         label: `${st.name} (${param === "precipTotal" ? 'Total: ' + stStats.sum + ' mm' : 'Max: ' + stStats.max + meta.unit + ' | Min: ' + stStats.min + meta.unit})`,
-                        data: labels.map(l => mapObj[l] ?? null), borderColor: st.color, backgroundColor: isBar ? st.color + "AA" : st.color + "22",
+                        data: labels.map(l => mapObj[l] ?? null),
+                        ...mStyle,
                         borderWidth: 2, pointRadius: labels.length > 80 ? 0 : 2, tension: 0.25, fill: false
                     });
                     statsBoxLines.push({ color: st.color, text: param === "precipTotal" ? `${st.name}: ${stStats.sum} mm` : `${st.name}: H:${stStats.max} L:${stStats.min}` });
@@ -6394,13 +6642,15 @@
                 if (param === "precipTotal" && activeStCount > 0) statsBoxLines.unshift({ color: "#2563eb", text: `Areal Mean (${activeStCount} Stn): ${(sumAllPrecip / activeStCount).toFixed(2)} mm` });
             } else {
                 labels = globalDataset.map(d => d.timeLocal);
+                const missFlags = globalDataset.map(d => !!d._missingFilled);
+                anyMissingInLivePlot = missFlags.some(Boolean);
                 const st = activeStations[0];
                 if (param === "temp") {
                     const hiS = calcStats(globalDataset, "tempHigh"), avS = calcStats(globalDataset, "temp"), loS = calcStats(globalDataset, "tempLow");
                     datasets.push(
-                        { label: `Max Temp (${hiS.max} °C)`, data: globalDataset.map(d => d.tempHigh), borderColor: "#f43f5e", borderWidth: 1.5, pointRadius: 0, tension: 0.25 },
-                        { label: `Avg Temp (${avS.avg} °C)`, data: globalDataset.map(d => d.temp), borderColor: st.color, backgroundColor: st.color + "20", borderWidth: 2.5, pointRadius: labels.length > 80 ? 0 : 2, tension: 0.25, fill: true },
-                        { label: `Min Temp (${loS.min} °C)`, data: globalDataset.map(d => d.tempLow), borderColor: "#06b6d4", borderWidth: 1.5, pointRadius: 0, tension: 0.25 }
+                        { label: `Max Temp (${hiS.max} °C)`, data: globalDataset.map(d => d.tempHigh), ...buildPdfMissingAwareStyle(missFlags, false, "#f43f5e", "transparent"), borderWidth: 1.5, pointRadius: 0, tension: 0.25 },
+                        { label: `Avg Temp (${avS.avg} °C)`, data: globalDataset.map(d => d.temp), ...buildPdfMissingAwareStyle(missFlags, false, st.color, st.color + "20"), borderWidth: 2.5, pointRadius: labels.length > 80 ? 0 : 2, tension: 0.25, fill: true },
+                        { label: `Min Temp (${loS.min} °C)`, data: globalDataset.map(d => d.tempLow), ...buildPdfMissingAwareStyle(missFlags, false, "#06b6d4", "transparent"), borderWidth: 1.5, pointRadius: 0, tension: 0.25 }
                     );
                     statsBoxTitle = `${st.name} — Temperature`;
                     statsBoxLines = [{ color: "#f43f5e", text: `Maximum: ${hiS.max} °C` }, { color: st.color, text: `Average: ${avS.avg} °C` }, { color: "#06b6d4", text: `Minimum: ${loS.min} °C` }];
@@ -6408,7 +6658,9 @@
                     const pS = calcStats(globalDataset, param);
                     datasets.push({
                         label: param === "precipTotal" ? `${st.name} — Precipitation (Total: ${pS.sum} mm)` : `${st.name} — ${meta.label} (Avg: ${pS.avg} ${meta.unit})`,
-                        data: globalDataset.map(d => d[param]), borderColor: st.color, backgroundColor: isBar ? "#2563eb" : st.color + "25", borderWidth: 2, pointRadius: labels.length > 80 ? 0 : 2.5, tension: 0.25, fill: !isBar
+                        data: globalDataset.map(d => d[param]),
+                        ...buildPdfMissingAwareStyle(missFlags, isBar, st.color, isBar ? "#2563eb" : st.color + "25"),
+                        borderWidth: 2, pointRadius: labels.length > 80 ? 0 : 2.5, tension: 0.25, fill: !isBar
                     });
                     statsBoxTitle = `${st.name} — ${meta.label}`;
                     statsBoxLines = param === "precipTotal"
@@ -6416,10 +6668,13 @@
                         : [{ color: "#f43f5e", text: `Max: ${pS.max} ${meta.unit}` }, { color: st.color, text: `Avg: ${pS.avg} ${meta.unit}` }, { color: "#06b6d4", text: `Min: ${pS.min} ${meta.unit}` }];
                     if (param === "windSpeed") {
                         const gS = calcStats(globalDataset, "windGust");
-                        datasets.push({ label: `Wind Gust (Max: ${gS.max} km/h)`, data: globalDataset.map(d => d.windGust), borderColor: "#f43f5e", borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 });
+                        datasets.push({ label: `Wind Gust (Max: ${gS.max} km/h)`, data: globalDataset.map(d => d.windGust), ...buildPdfMissingAwareStyle(missFlags, false, "#f43f5e", "transparent"), borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 });
                         statsBoxLines.push({ color: "#f43f5e", text: `Peak Gust: ${gS.max} km/h` });
                     }
                 }
+            }
+            if (anyMissingInLivePlot) {
+                statsBoxLines.push({ color: "#0d9488", text: isBar ? "Teal Bars = Reconstructed" : "Teal Dashed = Reconstructed" });
             }
 
             let forecastNowSplitIdx = -1;
@@ -7492,6 +7747,8 @@
                 const hasDmcFixed = arr.some(x => x._dmcFixed);
                 const origPrecipSum = hasDmcFixed ? Number(arr.reduce((s, x) => s + Number(x._dmcFixed ? (x._origPrecip ?? x.precipTotal ?? 0) : (x.precipTotal ?? 0)), 0).toFixed(2)) : undefined;
                 const origRateMax = hasDmcFixed ? Number(Math.max(...arr.map(x => Number(x._dmcFixed ? (x._origRate ?? x.precipRate ?? 0) : (x.precipRate ?? 0)))).toFixed(2)) : undefined;
+                const hasMissingFilled = arr.some(x => x._missingFilled);
+                const missSample = hasMissingFilled ? arr.find(x => x._missingFilled) : null;
                 return {
                     stationId: ds.id,
                     stationName: ds.label,
@@ -7504,6 +7761,7 @@
                     windSpeed: avg("windSpeed"), windGust: max("windGust"), winddir: circularMeanDeg(arr.map(x => x.winddir)),
                     pressure: avg("pressure"), uv: max("uv"), solarRadiation: avg("solarRadiation"),
                     ...(hasDmcFixed ? { _dmcFixed: true, _origPrecip: origPrecipSum, _origRate: origRateMax, _dmcRef: arr.find(x => x._dmcRef)?._dmcRef } : {}),
+                    ...(hasMissingFilled ? { _missingFilled: true, _missingMethod: missSample?._missingMethod, _missingRefs: missSample?._missingRefs, _missingInterval: missSample?._missingInterval } : {}),
                     extra
                 };
             });
@@ -7889,16 +8147,19 @@
             };
 
             let sumRainAll = 0;
+            let anyOffMissingLive = false;
             seriesData.forEach(({ ds, rows }) => {
                 const st = offlineCalcParamStats(rows, param1);
                 sumRainAll += st.sum;
+                const missFlags = extractAligned(rows, "_missingFilled").map(Boolean);
+                if (missFlags.some(Boolean)) anyOffMissingLive = true;
+                const mStyle = buildPdfMissingAwareStyle(missFlags, chartType === "bar", ds.color, chartType === "bar" ? ds.color + "BB" : ds.color + "22");
                 datasets.push({
                     type: chartType,
                     label: `${ds.label} — ${meta1.label}${meta1.unit ? " (" + meta1.unit + ")" : ""}`,
                     data: extractAligned(rows, param1),
                     yAxisID: "y",
-                    borderColor: ds.color,
-                    backgroundColor: chartType === "bar" ? ds.color + "BB" : ds.color + "22",
+                    ...mStyle,
                     borderWidth: 2.2,
                     pointRadius: labels.length > 80 ? 0 : 2.5,
                     tension: 0.25,
@@ -7931,6 +8192,9 @@
 
             if (isRain1 && active.length > 1) {
                 statsLines.unshift({ color: "#2563eb", text: `Areal Mean (${active.length} Stn): ${(sumRainAll / active.length).toFixed(2)} mm` });
+            }
+            if (anyOffMissingLive) {
+                statsLines.push({ color: "#0d9488", text: chartType === "bar" ? "Teal Bars = Reconstructed" : "Teal Dashed = Reconstructed" });
             }
 
             document.getElementById("offlineMainChartTitle").innerHTML =
@@ -8236,14 +8500,17 @@
                     const datasets = [], statsLines = [];
                     let sumAllPrecip = 0;
 
+                    let anyOffMissingInPlot = false;
                     seriesData.forEach(({ ds, rows }) => {
                         const s = offlineCalcParamStats(rows, param);
                         sumAllPrecip += s.sum;
+                        const missFlags = extractAligned(rows, "_missingFilled").map(Boolean);
+                        if (missFlags.some(Boolean)) anyOffMissingInPlot = true;
+                        const mStyle = buildPdfMissingAwareStyle(missFlags, isBar, ds.color, isBar ? ds.color + "AA" : ds.color + "22");
                         datasets.push({
                             label: ds.label,
                             data: extractAligned(rows, param),
-                            borderColor: ds.color,
-                            backgroundColor: isBar ? ds.color + "AA" : ds.color + "22",
+                            ...mStyle,
                             borderWidth: 1.8, pointRadius: 0, tension: 0.25, fill: active.length === 1 && !isBar
                         });
                         statsLines.push({
@@ -8251,6 +8518,9 @@
                             text: isBar ? `${ds.label}: ${s.sum}mm` : `${ds.label}: H:${s.max ?? "--"} L:${s.min ?? "--"}`
                         });
                     });
+                    if (anyOffMissingInPlot) {
+                        statsLines.push({ color: "#0d9488", text: isBar ? "Teal Bars = Reconstructed" : "Teal Dashed = Reconstructed" });
+                    }
 
                     if (isBar && active.length > 1) {
                         statsLines.unshift({ color: "#2563eb", text: `Areal Mean: ${(sumAllPrecip / active.length).toFixed(2)}mm` });
@@ -11368,19 +11638,32 @@
 
             if (!targetArr.length) return;
 
-            // Backup BOTH original precipitation AND original intensity (precipRate)
+            // Backup BOTH original precipitation AND original intensity (precipRate) keyed by timestamp
+            // so DMC & Tab 6 Missing Data Fill can be applied or reverted in ANY order safely.
             if (!DMC_ORIGINAL_BACKUP[mode].has(dmc.tgtId)) {
-                DMC_ORIGINAL_BACKUP[mode].set(dmc.tgtId, targetArr.map(r => ({
-                    precipTotal: r.precipTotal,
-                    precipRate: r.precipRate
-                })));
+                const tsBackup = new Map();
+                targetArr.forEach(r => {
+                    if (!r._missingFilled) {
+                        tsBackup.set(r.timeLocal, {
+                            precipTotal: r.precipTotal,
+                            precipRate: r.precipRate
+                        });
+                    }
+                });
+                DMC_ORIGINAL_BACKUP[mode].set(dmc.tgtId, tsBackup);
             }
 
-            const origVals = DMC_ORIGINAL_BACKUP[mode].get(dmc.tgtId);
+            const origMap = DMC_ORIGINAL_BACKUP[mode].get(dmc.tgtId);
             let changed = 0;
-            targetArr.forEach((r, idx) => {
-                const raw = Number(origVals[idx]?.precipTotal || 0);
-                const rawRate = Number(origVals[idx]?.precipRate || 0);
+            targetArr.forEach((r) => {
+                // Never overwrite reconstructed missing intervals with DMC sensor-error rules
+                if (r._missingFilled) return;
+                if (!origMap.has(r.timeLocal)) {
+                    origMap.set(r.timeLocal, { precipTotal: r.precipTotal, precipRate: r.precipRate });
+                }
+                const origRec = origMap.get(r.timeLocal);
+                const raw = Number(origRec?.precipTotal || 0);
+                const rawRate = Number(origRec?.precipRate || 0);
                 const k = (r.timeLocal || "").slice(0, 16);
                 const refVal = dmc.byTimeR[k] || 0;
                 const refRate = dmc.byTimeRRate[k] || 0;
@@ -11450,14 +11733,16 @@
         function revertDmcCorrection(mode) {
             const backup = DMC_ORIGINAL_BACKUP[mode];
             if (!backup.size) return;
-            backup.forEach((origVals, tgtId) => {
+            backup.forEach((origMap, tgtId) => {
                 const targetArr = mode === "offline"
                     ? (offlineDatasets.find(d => d.id === tgtId)?.records || [])
                     : globalDataset.filter(r => r.stationId === tgtId);
-                targetArr.forEach((r, idx) => {
-                    if (origVals[idx] !== undefined) {
-                        r.precipTotal = origVals[idx].precipTotal;
-                        r.precipRate = origVals[idx].precipRate;
+                targetArr.forEach((r) => {
+                    if (r._missingFilled) return;
+                    const origRec = (origMap instanceof Map) ? origMap.get(r.timeLocal) : null;
+                    if (origRec !== undefined && origRec !== null) {
+                        r.precipTotal = origRec.precipTotal;
+                        r.precipRate = origRec.precipRate;
                     }
                     delete r._dmcFixed; delete r._origPrecip; delete r._origRate; delete r._dmcRef;
                 });
@@ -13379,6 +13664,124 @@
             a.click();
         }
 
+        function exportMissingStationExcel(mode) {
+            const est = computeMissingDataEstimate(mode);
+            const prefix = mode === "offline" ? "off" : "live";
+            const tgtId = document.getElementById(`${prefix}MissTarget`)?.value;
+            const candidates = getMissingCandidateStations(mode);
+            const target = (est && est.target) || candidates.find(c => c.id === tgtId) || candidates[0];
+            if (!target) {
+                showToast("No target station selected to export.", "warn");
+                return;
+            }
+
+            // Build complete station records: all observed rows + reconstructed missing rows (applied or previewed)
+            const obsRecs = target.records.filter(r => !r._missingFilled);
+            const appliedFill = target.records.filter(r => r._missingFilled);
+            const fillRecs = appliedFill.length ? appliedFill : (est?.reconstructed || []);
+            const fullRecs = [...obsRecs, ...fillRecs].sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+            if (!fullRecs.length) {
+                showToast("No records available for this station.", "warn");
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const s = computePeriodSummary(fullRecs, false);
+            const methodTxt = fillRecs.length ? (fillRecs[0]._missingMethod || est?.methodLabel || "Scientific Estimation") : "None (100% Observed)";
+            const refsTxt = fillRecs.length ? ([...new Set(fillRecs.map(r => r._missingRefs).filter(Boolean))].join(", ") || est?.refNamesStr || "--") : "--";
+            const intervalTxt = fillRecs[0]?._missingInterval || est?.intervalLabel || (mode === "offline" ? (document.getElementById("offlineResampleInterval")?.value || "raw").toUpperCase() : currentInterval.toUpperCase());
+
+            const dmcFixedRecs = fullRecs.filter(r => r._dmcFixed);
+            const hasDmc = dmcFixedRecs.length > 0;
+            const dmcRefsTxt = hasDmc ? ([...new Set(dmcFixedRecs.map(r => r._dmcRef).filter(Boolean))].join(", ") || "Reference Station") : "None";
+
+            // Sheet 1: Executive Summary
+            const summaryRows = [
+                ["Meteorological Center — University of Sulaimani (Single-Station Complete Corrected Report)"],
+                ["Developed by Hawber Ata — Dept. of Earth Sciences & Petroleum"],
+                ["Target Station", target.name, "Station ID", target.id],
+                ["Sampling Interval", intervalTxt, "Total Intervals", fullRecs.length],
+                ["Observed Intervals", obsRecs.length, "Reconstructed Missing Intervals", fillRecs.length],
+                ["Reconstruction Method", methodTxt, "Reference Station(s)", refsTxt],
+                ["DMC Sensor-Error Fixes", dmcFixedRecs.length, "DMC Reference Station(s)", dmcRefsTxt],
+                [],
+                ["Station", "Intervals", "Mean Temp (°C)", "Max Temp (°C)", "Min Temp (°C)", "Mean Dew Point (°C)", "Mean Humidity (%)", "Total Precip (mm)", "Max Precip Rate (mm/h)", "Mean Wind (km/h)", "Max Gust (km/h)", "Mean Pressure (hPa)", "Max UV", "Peak Solar (W/m²)"],
+                [target.name, s.count, s.tempAvg, s.tempMax, s.tempMin, s.dewAvg, s.humAvg, s.precipTotal, s.precipRateMax, s.windAvg, s.windMaxGust, s.pressAvg, s.uvMax, s.solarMax]
+            ];
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), "Executive Summary");
+
+            // Sheet 2: Complete Telemetry Log (Observed + DMC-Corrected + Reconstructed, explicitly tagged)
+            const logRows = fullRecs.map(r => ({
+                "Timestamp": r.timeLocal,
+                "Station": target.name,
+                "Data Status": r._missingFilled ? "RECONSTRUCTED (MISSING FILL)" : (r._dmcFixed ? "DMC SENSOR FIXED" : "Observed"),
+                "Estimation Method": r._missingFilled ? (r._missingMethod || methodTxt) : (r._dmcFixed ? "Double Mass Curve (DMC)" : "--"),
+                "Reference Station(s)": r._missingFilled ? (r._missingRefs || refsTxt) : (r._dmcFixed ? (r._dmcRef || dmcRefsTxt) : "--"),
+                "Temp Avg (°C)": r.temp,
+                "Temp Max (°C)": r.tempHigh,
+                "Temp Min (°C)": r.tempLow,
+                "Dew Point (°C)": r.dewpt,
+                "Humidity (%)": r.humidity,
+                ...(hasDmc ? { "Orig Precip (mm)": r._dmcFixed ? (r._origPrecip ?? 0) : r.precipTotal } : {}),
+                "Interval Precip (mm)": r.precipTotal,
+                ...(hasDmc ? { "Orig Rate (mm/hr)": r._dmcFixed ? (r._origRate ?? 0) : r.precipRate } : {}),
+                "Precip Rate (mm/hr)": r.precipRate,
+                ...(hasDmc ? { "DMC Status": r._dmcFixed ? "DMC FIXED" : "Original" } : {}),
+                "Wind Speed (km/h)": r.windSpeed,
+                "Wind Gust (km/h)": r.windGust,
+                "Wind Dir (°)": r.winddir,
+                "Wind Sector": degToCompass(r.winddir),
+                "Pressure (hPa)": r.pressure,
+                "UV Index": r.uv,
+                "Solar Radiation (W/m²)": r.solarRadiation
+            }));
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows), "Complete Station Log");
+
+            // Sheet 2B: DMC Sensor Correction Audit Sheet (if any DMC fixes were applied)
+            if (hasDmc) {
+                const dmcAuditRows = dmcFixedRecs.map(r => ({
+                    "Timestamp": r.timeLocal,
+                    "Station": target.name,
+                    "Orig Precip (mm)": r._origPrecip ?? 0,
+                    "Fixed Precip (mm)": r.precipTotal ?? 0,
+                    "Orig Intensity (mm/hr)": r._origRate ?? 0,
+                    "Fixed Intensity (mm/hr)": r.precipRate ?? 0,
+                    "DMC Reference Station": r._dmcRef || dmcRefsTxt
+                }));
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dmcAuditRows), "DMC Correction Log");
+            }
+
+            // Sheet 3: Reconstructed Missing Intervals Only (Audit Sheet)
+            if (fillRecs.length > 0) {
+                const auditRows = fillRecs.map(r => ({
+                    "Timestamp": r.timeLocal,
+                    "Target Station": target.name,
+                    "Interval": r._missingInterval || intervalTxt,
+                    "Scientific Method": r._missingMethod || methodTxt,
+                    "Reference Station(s)": r._missingRefs || refsTxt,
+                    "Temp Avg (°C)": r.temp,
+                    "Temp Max (°C)": r.tempHigh,
+                    "Temp Min (°C)": r.tempLow,
+                    "Dew Point (°C)": r.dewpt,
+                    "Humidity (%)": r.humidity,
+                    "Precip (mm)": r.precipTotal,
+                    "Precip Rate (mm/hr)": r.precipRate,
+                    "Wind Speed (km/h)": r.windSpeed,
+                    "Wind Gust (km/h)": r.windGust,
+                    "Wind Dir (°)": r.winddir,
+                    "Pressure (hPa)": r.pressure,
+                    "UV Index": r.uv,
+                    "Solar Radiation (W/m²)": r.solarRadiation
+                }));
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(auditRows), "Reconstructed Missing Log");
+            }
+
+            const fname = `UOS_${sanitizeFilenameSlug(target.name)}_Complete_Reconstructed_${toLocalYMD(new Date())}.xlsx`;
+            XLSX.writeFile(wb, fname);
+            showToast(`Exported complete single-station Excel (${obsRecs.length} observed + ${fillRecs.length} reconstructed intervals)!`, "success");
+        }
+
+
         async function buildMissingDataPdfChartUrl(mode, est) {
             if (!est || !est.sortedTimeline || !est.sortedTimeline.length) return null;
             const prefix = mode === "offline" ? "off" : "live";
@@ -13430,9 +13833,52 @@
         }
 
         async function appendMissingDataPageToPdf(doc, mode, subtitle = "") {
-            const est = computeMissingDataEstimate(mode);
-            const appliedRows = getRawRecordsByMode(mode).filter(r => r._missingFilled);
+            let est = computeMissingDataEstimate(mode);
+            const allRecs = getRawRecordsByMode(mode);
+            const appliedRows = allRecs.filter(r => r._missingFilled);
             if ((!est || !est.reconstructed.length) && !appliedRows.length) return;
+
+            // When exporting a single station alone (or a single period bucket), computeMissingDataEstimate returns null
+            // because only 1 station is active. Build a complete reconstruction summary directly from the station's records!
+            if ((!est || !est.reconstructed.length) && appliedRows.length > 0) {
+                const stId = appliedRows[0].stationId;
+                const stName = appliedRows[0].stationName || stId || "Target Station";
+                const stAll = allRecs.filter(r => r.stationId === stId);
+                const obsRows = stAll.filter(r => !r._missingFilled);
+                const targetMap = new Map();
+                obsRows.forEach(r => targetMap.set(r.timeLocal, r));
+                const sortedTimeline = [...new Set(stAll.map(r => r.timeLocal))].sort();
+                const fillSet = new Set(appliedRows.map(r => r.timeLocal));
+                const gaps = [];
+                let curGap = null;
+                sortedTimeline.forEach(ts => {
+                    if (fillSet.has(ts)) {
+                        if (!curGap) curGap = { start: ts, end: ts, count: 1 };
+                        else { curGap.end = ts; curGap.count++; }
+                    } else if (curGap) {
+                        gaps.push(curGap); curGap = null;
+                    }
+                });
+                if (curGap) gaps.push(curGap);
+
+                const lastCached = missingLastEstimate[mode];
+                const refNamesStr = [...new Set(appliedRows.map(r => r._missingRefs).filter(Boolean))].join(", ") || "Reference Stations";
+                const weightSummary = (lastCached && lastCached.target?.id === stId && lastCached.weightSummary?.length)
+                    ? lastCached.weightSummary
+                    : [refNamesStr];
+
+                est = {
+                    target: { id: stId, name: stName },
+                    methodLabel: appliedRows[0]._missingMethod || "Scientific Estimation",
+                    intervalLabel: appliedRows[0]._missingInterval || currentInterval.toUpperCase(),
+                    refNamesStr,
+                    weightSummary,
+                    sortedTimeline,
+                    targetMap,
+                    reconstructed: appliedRows,
+                    gaps
+                };
+            }
 
             doc.addPage();
             recordPdfTocEntry(doc, `Tab 6 — Missing Station Data Reconstruction (${est ? est.target.name : "Audit Log"})`);
