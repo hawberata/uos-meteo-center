@@ -1,3 +1,419 @@
+
+Gemini
+New chat
+Library
+Images
+Scheduled
+Customize
+
+More
+New notebook
+GeoKurdistan Research Equipment and Tectonic Laboratory Showcase
+Hydrogeological Model and Dynamics of Reshen Spring
+Groundwater Mapping Using Geospatial and Electrical Resistivity Tomography
+All notebooks
+Python AR Sandbox
+Weather Data Differences
+Offline Weather Analyzer
+Turning On Lights
+Tennis Video Analysis
+Table Tennis Code Fixes
+TT Vision Pro — 3D Physics + TrackNetV3 + RacketPose · Hawber Ata ```html const ly
+Samsung Monitor Flickering
+Fix Player ID Swapping
+Computer Science Exam
+PingPong Vision Overview
+Ping-Pong Vision Pipeline
+Device Activation Request
+Hydrology Lab Final Exam
+AI Microfossil Identification
+Stream Discharge Calculator
+Look at this Excel sheet. I have two stations. One of them is Old Campus University and the other on
+Invoice Payment Email Reply Assistance
+Undergraduate Computing Lecture Slide Generation
+<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8"> <meta name="viewport" content
+Drone Photogrammetry Lecture Slides
+Fixing Samsung Health Step Sync Issues
+Pasian Cement Clinker Draft Report
+We have a sandbox like these pictures for modeling the topography and geomorphology of the earth, in
+Fixing Metashape UV Assertion Error
+GEE Code for Sulaymaniyah GEM-15 DEM
+GeoKurdistan VII Expense Report Generation
+Annual Stockpile Survey Offer
+360° Camera Volume Calculation Workflow
+Untitled
+Meteorological Center - University of Sulaimani | Hydro-Meteorological Telemetry & Multi-Year Analytics Dashboard You are an expert full-stack web developer and
+Earth Sciences and Petroleum Logo
+This is lectures two for computer science at the theory. So could you combine this two PDF and make
+Geological Timeline Poster Upscaling
+Evapotranspiration Estimation Methods Overview
+Ecowitt WS90 High Rain Fix
+Flood Simulation App for Sulaymaniyah
+Branch • Fixing Weather App Scraper and Map Issues
+This is a timetable for our Geo-distance seven conference schedule for three holes and each of them
+Department Device Poster Content Guide
+Creepy Mineral Moon Face Overlap
+Conversation with Gemini
+I have a question. While I reconstruct the missing data and when I export the main PDF, still for the graph, the nine parameters graph, I see it is missing the data. So I want you to make sure that even if I export it as a PDF, I have two options and the graph with a missing data included in the graph, something like that. And you give me the option for export this section only excels. But I'm right inside the tab number six, and also it's a good idea to have this kind of export to include the everything again with this corrections.
+
+Your updated HTML file is ready:
+
+HTML icon
+UOS_Meteorological_Center_Pro_Studio_v35
+ HTML 
+What Was Fixed & Added in UOS_Meteorological_Center_Pro_Studio_v35.html
+2-Option Reconstructed Data Toggle in All-Params 3×3 PDF (Section 6): Added Reconstructed Missing Data in 3×3 Graphs & Tables with two options:
+
+✨ Include Reconstructed Data in Graphs & Tables (default): Guarantees the Tab 6 reconstructed intervals are plotted inside all 9-parameter (3×3) graphs, executive summaries, Scientific Studio tabs, and interval tables—even if you haven't clicked Apply Fill to Dataset yet (it automatically merges the Tab 6 reconstruction for the PDF and restores your state afterward).
+
+📉 Original Observed Data Only (Exclude Fill): Strips reconstructed intervals from the 9-parameter graphs and tables whenever you want a pure raw-observed PDF.
+
+Offline Resampling Fix: Updated offlineGetResampledRecords so _missingFilled, _missingMethod, _missingRefs, and _missingInterval metadata are preserved when resampling (5-Min, Hourly, Daily, Weekly, Monthly).
+
+Complete Single-Station Excel Export Inside Tab 6 (Station Excel (.xlsx)): Added right next to Tab 6 PDF and CSV in both the Live Dashboard and Offline CSV/Excel studios. It exports a clean, multi-sheet workbook for that target station only containing:
+
+Executive Summary (recalculated with observed + reconstructed intervals combined, plus reconstruction method & reference station attribution).
+
+Complete Station Log (all observed and reconstructed intervals in chronological order, with Data Status, Estimation Method, and Reference Station(s) columns).
+
+Reconstructed Missing Log (dedicated audit sheet listing only the calculated missing intervals).
+
+Want me to also highlight reconstructed segments in a distinct color inside the 3×3 PDF graphs?
+
+Yes
+Yes, highlight the reconstructed missing data segments in a distinct color inside the 3x3 PDF graphs so they stand out visually from observed data.
+
+Your updated HTML file is ready:
+
+HTML icon
+UOS_Meteorological_Center_Pro_Studio_v36
+ HTML 
+What Was Added in UOS_Meteorological_Center_Pro_Studio_v36.html
+Distinct Teal/Dashed Styling in All 3×3 (and 2-per-Page) PDF Graphs: Added buildPdfMissingAwareStyle() to both the Live Dashboard (exportDashboardAllParamsPDF) and Offline CSV/Excel (exportOfflineAllParamsPDF) multi-parameter PDF builders:
+
+Line Graphs (Temp, Humidity, Dew Point, Wind, Pressure, UV, Solar): Any segment touching a reconstructed (_missingFilled) interval is drawn in teal (#0d9488) with a dashed line ([5, 3]), while observed segments keep their solid station color.
+
+Precipitation Bar Charts: Reconstructed rainfall bars render in bright teal (#14b8a6) with a dark teal border (#0f766e), standing out immediately from observed blue bars.
+
+Automatic In-Chart Legend Key: Whenever a graph contains reconstructed intervals, its right-margin summary box automatically adds a Teal Dashed = Reconstructed (or Teal Bars = Reconstructed) indicator so readers can distinguish estimated data at a glance.
+
+Want me to apply the same teal dashed highlighting to the live interactive dashboard chart too?
+
+Yes
+Yes, apply the same teal dashed line and teal bar highlighting for reconstructed missing data to the main interactive dashboard chart on the web page.
+
+Your updated HTML file is ready:
+
+HTML icon
+UOS_Meteorological_Center_Pro_Studio_v37
+ HTML 
+What Was Added in UOS_Meteorological_Center_Pro_Studio_v37.html
+Live Dashboard Main Interactive Chart (updateChart): Reconstructed missing intervals (_missingFilled) now render as teal dashed line segments (#0d9488, [5, 3]) for all line parameters (Temp Min/Avg/Max, Humidity, Dew Point, Wind/Gust, Pressure, UV, Solar) and bright teal bars (#14b8a6 with #0f766e border) for Precipitation—in both single-station and multi-station views.
+
+Offline CSV / Excel Main Interactive Chart (offlineRenderCharts): Applied the exact same teal dashed line and teal bar highlighting to the offline analyzer's main time-series chart.
+
+Automatic Right-Margin Legend Key: Whenever reconstructed intervals are visible on either interactive chart, the right-margin summary box automatically adds Teal Dashed = Reconstructed (or Teal Bars = Reconstructed) to match the 3×3 PDF graphs.
+
+Before I try it, I have another question. If I do double mask care for correcting data and then doing missing data, vice versa, does this combine everything in the final report so it has missing data and double mask care for recalculating error for sensor? So it is doing everything or just separate each one separately? Something like that. I want to have ability to do both scientific the double mask care and missing data so it will generate a complete sequence without missing any data and error in the sensor for the presentation.
+
+Yes—both corrections combine into a single unified, clean time series inside the same dataset and appear together in your final PDF and Excel reports.
+
+How They Combine in v37
+Unified Sequence: Both Tab 2 (Double Mass Curve / Piezo Fix) and Tab 6 (Missing Station Data) update the same active dataset (globalDataset in Live mode, ds.records in Offline mode). Every graph, KPI, water balance calculation, storm event, and summary table automatically uses the complete, corrected + gap-filled sequence.
+
+All-Params 3×3 PDF & Scientific Report PDF: Both audit sections are included in the same PDF—Tab 2 shows your DMC curve and sensor error fixes, Tab 6 shows your Observed vs. Reconstructed chart and gap-fill log, and the Interval Parameter Log keeps both tags side by side (amber-highlighted rows for DMC-fixed sensor errors with Original vs. Fixed values, and teal-highlighted rows for reconstructed missing intervals with method & reference station attribution).
+
+Main Excel Export (Export Excel (.xlsx)): Includes both Orig Precip / DMC Status columns and the Data Source / Reconstruction column in the Complete Telemetry Log.
+
+Recommended Workflow Order (Important)
+Do Double Mass Curve (Tab 2) first, then Missing Station Data (Tab 6) second:
+
+Scientific accuracy: Fixing piezo rainfall spikes with DMC first prevents sensor errors from skewing the Normal Ratio scaling factors when calculating missing intervals.
+
+Clean separation: Applying DMC first ensures DMC only corrects actual faulty sensor readings, and Tab 6 then fills only the genuine offline gaps afterward.
+
+Two Small Things I Noticed in v37
+Reverting DMC after filling gaps: In v37, DMC's undo backup is stored by row position rather than timestamp—so if you apply DMC, then apply Missing Data Fill, and later click Revert DMC, the row positions can shift. (If you don't revert, everything exports cleanly.)
+
+Tab 6's Station Excel (.xlsx) button: It already exports the corrected DMC precipitation numbers along with the reconstructed rows, but it doesn't yet include the Orig Precip / DMC Status columns or a DMC Correction Log sheet like the main Excel export does.
+
+Would you like me to patch both of those in v38 so you can run DMC and Missing Data in either order safely (with timestamp-keyed undo) and get both DMC + Missing Data audit columns inside Tab 6's single-station Excel export?
+
+yes
+
+Your updated HTML file is ready:
+
+HTML icon
+UOS_Meteorological_Center_Pro_Studio_v38
+ HTML 
+What Was Upgraded in UOS_Meteorological_Center_Pro_Studio_v38.html
+Timestamp-Keyed DMC Undo & Order-Independent Workflow (applyDmcCorrection & revertDmcCorrection):
+
+Replaced the array-index backup with a Map keyed by exact timestamp (r.timeLocal), so you can run Double Mass Curve (Tab 2) and Missing Station Data (Tab 6)—and revert either one—in any order without shifting or corrupting rows.
+
+Updated applyDmcCorrection and revertDmcCorrection to skip _missingFilled intervals, ensuring DMC only adjusts observed faulty sensor readings and never overwrites reconstructed missing data.
+
+Complete Combined Single-Station Excel Export (Station Excel (.xlsx) in Tab 6):
+
+Executive Summary: Now reports both Reconstructed Missing Intervals (with method & references) and DMC Sensor-Error Fixes (with count & DMC reference station).
+
+Complete Station Log: Explicitly flags every row as Observed, DMC SENSOR FIXED, or RECONSTRUCTED (MISSING FILL), and includes Orig Precip (mm), Orig Rate (mm/hr), and DMC Status columns whenever DMC corrections are present.
+
+DMC Correction Log: Automatically adds a dedicated audit sheet listing every DMC-corrected interval alongside the Reconstructed Missing Log sheet.
+
+I want you to explain to me some parameters for the first page for the scientific which is complete climate indices and water balance matrix. So I have a question about heating cooling degree days {18°C}. So it's it say 65 per zero. What's mean this? I select seven days, last seven days for data. And the other one is growing degree days GDD base 10 Celsius. And what is the parent temperatures? So I want you to give me this information and clear sky solar index.
+
+Each of those four metrics in Tab 1 (Complete Climate Indices & Water Balance Matrix) translates your raw sensor logs into practical energy, agricultural, comfort, and sky-clarity indicators:
+
+1. Heating / Cooling Degree Days (18°C) — e.g., 65 / 0
+The slash separates Heating Degree Days (HDD) on the left and Cooling Degree Days (CDD) on the right, both measured against a standard indoor comfort baseline of 18°C:
+
+HDD
+day
+=
+max
+⁡
+(
+0
+,
+ 
+18
+−
+T
+mean
+)
+CDD
+day
+=
+max
+⁡
+(
+0
+,
+ 
+T
+mean
+−
+18
+)
+HDD 
+day
+​
+ =max(0, 18−T 
+mean
+​
+ )CDD 
+day
+​
+ =max(0, T 
+mean
+​
+ −18)
+What 65 / 0 means for your 7-day window:
+
+65 (HDD): Over the last 7 days, the daily mean temperature averaged about 
+65
+÷
+7
+≈
+9.3
+∘
+C
+65÷7≈9.3 
+∘
+ C below 18°C (roughly an 8.7°C mean temperature). The higher this number, the more heating energy buildings required.
+
+0 (CDD): No day had a mean temperature above 18°C, so zero air-conditioning/cooling demand accumulated.
+
+2. Growing Degree Days (GDD base 10°C)
+Measures the cumulative heat available for plant and crop development, assuming most crops only grow actively above 10°C:
+
+GDD
+10
+=
+∑
+max
+⁡
+(
+0
+,
+ 
+T
+mean
+−
+10
+)
+GDD 
+10
+​
+ =∑max(0, T 
+mean
+​
+ −10)
+In winter, when daily averages stay below 10°C, GDD stays at 0 (plants are dormant).
+
+In spring and summer, it climbs steadily and is used in agronomy to track crop stages (germination, flowering, harvest) and pest cycles.
+
+3. Apparent Temperature (°C)
+This is the "feels-like" temperature (Steadman's formula), which combines air temperature, relative humidity, and wind speed to estimate how the weather actually feels on human skin:
+
+In winter, strong wind pulls heat away faster, making the apparent temperature lower than the thermometer reading.
+
+In summer, high humidity slows sweat evaporation, making it feel hotter than the actual air temperature.
+
+4. Clear-Sky Solar Index (
+R
+s
+/
+R
+s
+o
+R 
+s
+​
+ /R 
+so
+​
+ )
+Compares your station's observed daily solar radiation (
+R
+s
+R 
+s
+​
+ ) against the theoretical maximum clear-sky solar radiation (
+R
+s
+o
+R 
+so
+​
+ , calculated via FAO-56 Eq. 37 for your exact latitude, elevation, and day of year):
+
+90–100% (0.90–1.00): Clear, sunny, dust-free sky.
+
+60–85% (0.60–0.85): Partly cloudy or light atmospheric haze/dust.
+
+Below 50% (< 0.50): Thick overcast clouds, rainstorms, or heavy dust storms blocking sunlight.
+
+(Sensor check: if this value regularly exceeds 105% on sunny days, it can also indicate your solar sensor needs cleaning or recalibration.)
+
+I give the idea now. If I select more than one station and it detects that the station, one of the stations or more than one station have less data interval in the specific time period, it is possible to give me a wizard or some notification pop up in the upper part showing say this station it has less data or some period of the data is missing and give me the wizard like to do a restoring of construction of the missing data or some button that do it automatically. Something like that. Think carefully and so this make the product more productive and easy to use.
+
+That is a very practical upgrade—instead of making you manually check row counts or scroll down to Tab 6 every time you load multiple stations, the dashboard can catch outages the moment data finishes loading.
+
+Here is a clean way to design it so it feels fast, scientific, and never gets in the way:
+
+1. Smart Gap Detection (No False Alarms)
+Whenever 2 or more stations are loaded (in either Live Dashboard or Offline CSV/Excel), the app automatically compares each station's timestamps against the combined timeline of all selected stations:
+
+Triggers the banner when any station is missing ≥ 3 intervals (or ≥ 5% of the selected period), or is 100% offline (0 recorded points).
+
+Handles multiple offline stations cleanly: if two stations have gaps, it lists both with their exact missing counts and date ranges (e.g., UOS - Bakrajo: missing 72 hrs [Dec 28–31], UOS - Old Campus: missing 14 hrs [Dec 30]).
+
+2. Top Notification Banner (Unpinned & Dismissible)
+A compact, light-mode-friendly amber/teal alert bar appears right below the Control Panel (above the KPI cards) with three direct actions:
+
+✨ 1-Click Auto-Fill: Immediately reconstructs the missing intervals using the Normal Ratio Method (with automatic elevation adjustment if a station has 0% overlap) from all available surrounding stations, updates the live chart with teal dashed segments, and shows a toast with an Undo button.
+
+🧭 Open Reconstruction Wizard: Opens a clean, focused popup modal where you can:
+
+Check/uncheck which offline station(s) to restore.
+
+Pick the scientific method (Normal Ratio, U.S. NWS Quadrant, IDW, or Arithmetic Mean) and choose which surrounding stations to use as references.
+
+See a quick before/after preview (missing count, estimated rainfall & mean temp) and click Apply Reconstruction—plus a direct Export Reconstructed PDF shortcut right after applying.
+
+Dismiss (×): Hides the banner for the current session without touching your data.
+
+3. Safe Integration with Double Mass Curve (Tab 2)
+Because v38 already uses timestamp-keyed DMC backups and skips _missingFilled rows during DMC corrections, the wizard works safely whether you run DMC before or after. If the detector also spots extreme rainfall spikes (> 15 mm/h) on a station, the banner can include a small reminder to run Tab 2 DMC first.
+
+Would you like me to build this Auto-Detection Banner & Reconstruction Wizard into v39 now (triggering on any station missing ≥ 3 intervals, or would you prefer it to trigger even on 1 missing interval)?
+
+I like what you say. One interval is good, let's say one hour missing data. More than this, I have to fill the gap. And for the DMC, I'd like to do this good idea. And for the dismiss banner, is there a way to show for, let's say, 10 when I open it for 15 seconds and then hide itself automatically?
+
+Your updated HTML file is ready:
+
+HTML icon
+UOS_Meteorological_Center_Pro_Studio_v39
+ HTML 
+What Was Added in UOS_Meteorological_Center_Pro_Studio_v39.html
+Automatic Gap Detection Banner (Live Dashboard & Offline CSV/Excel):
+
+Triggers automatically whenever 2 or more stations are loaded and any station is missing ≥ 1 interval (e.g., 1+ hour in Hourly mode, or 100% offline).
+
+15-Second Auto-Hide with Hover-Pause: Displays a live countdown (Auto-hides in 15s) and hides itself automatically after 15 seconds. Moving your mouse over the banner pauses the countdown so it never disappears while you are reading or clicking a button.
+
+DMC Piezo-Spike Detector: If any loaded station has an uncorrected rainfall spike > 15 mm/h, the banner automatically shows a Rain Spike >15 mm/h Detected — Run DMC First badge and a Tab 2 DMC Fix shortcut button.
+
+1-Click Auto-Fill: Reconstructs all gapped stations immediately using the Normal Ratio Method, updates all live charts with teal dashed segments/bars, and refreshes KPIs, tables, and Scientific Studio panels.
+
+Missing Data Reconstruction Wizard (#missingWizardModal):
+
+Lists every gapped station with its missing interval count and percentage so you can check/uncheck which station(s) to restore.
+
+Lets you choose your scientific estimation method (Normal Ratio, U.S. NWS Quadrant 1/d², IDW 1/d², or Arithmetic Mean) with a live preview summary.
+
+Includes a DMC reminder if spikes > 15 mm/h are present, and displays instant Export 3×3 PDF and Station Excel (.xlsx) buttons right after applying.
+
+Before I use this, I want to have some kind of documentation or information in the scientific report table in the first tab. So when it's over I hover on this icon, it will pop up the information what does each parameters mean in the scientific report. I mean when you use the parameters that earlier ask you and everything in the table itself.
+
+Your updated HTML file is ready:
+
+HTML icon
+UOS_Meteorological_Center_Pro_Studio_v40
+ HTML 
+What Was Added in UOS_Meteorological_Center_Pro_Studio_v40.html
+Interactive ⓘ Documentation Icons on All 29 Scientific Matrix Parameters: Every row in Tab 1 — Complete Climate Indices & Water Balance Matrix (in both Live Dashboard and Offline CSV / Excel) now displays a clickable/hoverable blue info icon (ⓘ) right beside the parameter name.
+
+Smart Floating Documentation Popover (#sciInfoTooltip):
+
+Hovering on desktop (or tapping on mobile) pops up a clean, unclipped documentation card showing:
+
+Category badge (e.g., Energy & Comfort, Agriculture, Solar & Radiation, Hydrology, Thermal Extremes, Data Quality).
+
+Plain-language definition of what the parameter measures.
+
+Formula / threshold box (e.g., HDD = Σ max(0, 18 − Tmean) | CDD = Σ max(0, Tmean − 18), GDD₁₀ = Σ max(0, Tmean − 10), Clear-Sky Index = Rₛ / Rₛₒ, Steadman's Apparent Temperature, FAO-56 Penman–Monteith, UNEP Aridity Index, VPD, Wet-Bulb, Chilling Hours, etc.).
+
+How to read guide with practical thresholds and examples (including 65 / 0 for HDD/CDD and % ranges for Clear-Sky Solar Index).
+
+Automatically positions itself inside the viewport so it is never cut off by the scrollable table container, stays open while your cursor is over it, and closes cleanly on mouse-out, tapping outside, or pressing Esc.
+
+Clean PDF & Excel Exports Preserved: The underlying getScientificMatrixRows() data remains pure plain text, so exported PDFs and Excel sheets stay completely clean without any HTML tags.
+
+I like what you did, but I have two questions or improvements. For the scientific parameters you do for the last table and for the hydrological climate and other one, the third, these three tables, also I want to have an interactive documentation icon and give the information. And the other thing, when I select two stations and I apply auto fix missing data, why I cannot see the station in the graph with this calculation missing data? Or why I can see it for the cart on the above? So I'll try to use this and still just show on the tab number six missing data. Is there a way to do it when I click auto fix to update the all thing? Because if you look at the screenshot I sent you, the cart does not update. It show only the one station with observed data. It does not show the missing data in the table. And for the graph, it not show the amount of let's say precipitation, but it show in the legend it is average mean.
+
+Your updated HTML file is ready:
+
+HTML icon
+UOS_Meteorological_Center_Pro_Studio_v41
+ HTML 
+Why Auto-Fill Didn't Update the Graph & KPI Cards (Fixed!)
+In v40, both 1-Click Auto-Fill (autoFillAllMissingFromBanner) and the Reconstruction Wizard (applyMissingWizard) called a misspelled function name (populateMissingStationSelectors instead of populateMissingStationControls). That threw a JavaScript error before the reconstructed rows for UOS - Bakrajo could be merged into globalDataset, leaving only Hawber Station (Areal Mean (1 Stn): 16.51 mm) on the chart and undefined (undefined%) in the matrix.
+
+What Was Fixed & Added in UOS_Meteorological_Center_Pro_Studio_v41.html
+1-Click Auto-Fill & Wizard Now Update Everything: Fixed the function call to populateMissingStationControls(mode) in both autoFillAllMissingFromBanner and applyMissingWizard. Clicking 1-Click Auto-Fill or Apply Reconstruction Now now immediately merges the reconstructed station data into the active dataset and refreshes:
+
+The 8 top KPI cards (including Areal Mean (2 Stn) for precipitation),
+
+The main Time-Series graph (displaying the reconstructed station with teal dashed lines / teal bars),
+
+The Wind Rose, Complete Telemetry Log, and all Scientific Studio tabs.
+
+Interactive ⓘ Documentation Icons on All 3 Top Scientific Cards: Added hover/tap ⓘ popovers to every parameter row inside Hydro-Climate & Water Balance, Extreme Weather & Agro-Climatic Indices, and Sunshine, Agro-Met & Advisory (including a new documentation entry for Mean RH / Vapour (ea/es)).
+
+Removed undefined (undefined%) in the Matrix: Added safe fallbacks (0 (0%) and 0 (0 pts)) when an offline station has zero observed records prior to reconstruction.
+
+
+
+
+
+
+
+Gemini is AI and can make mistakes.
+
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
@@ -67,6 +483,22 @@
 
     <!-- TOAST NOTIFICATIONS -->
     <div id="toastContainer" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- SCIENTIFIC PARAMETER DOCUMENTATION POPOVER (HOVER / TAP) -->
+    <div id="sciInfoTooltip" role="tooltip" onmouseenter="keepSciInfoTooltipOpen()" onmouseleave="scheduleHideSciInfoTooltip()" class="hidden fixed z-[9999] max-w-sm w-[330px] sm:w-[360px] bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-blue-300 dark:border-blue-700/70 rounded-xl shadow-2xl p-3.5 text-xs leading-relaxed transition-opacity duration-150">
+        <div class="flex items-start justify-between gap-2 pb-2 mb-2 border-b border-slate-200 dark:border-slate-800">
+            <div>
+                <span id="sciTipCat" class="inline-block px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider bg-blue-500/15 text-blue-700 dark:text-blue-300 mb-1">Index</span>
+                <div id="sciTipTitle" class="font-extrabold text-slate-900 dark:text-white text-[12.5px] leading-snug">Parameter</div>
+            </div>
+            <button type="button" onclick="hideSciInfoTooltipNow()" class="text-slate-400 hover:text-rose-500 text-sm leading-none p-0.5" title="Close">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <p id="sciTipDesc" class="text-[11.5px] text-slate-700 dark:text-slate-300 mb-2"></p>
+        <div id="sciTipFormulaWrap" class="hidden mb-2 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 font-mono text-[10.5px] text-blue-800 dark:text-blue-300 break-words"></div>
+        <div id="sciTipGuide" class="text-[11px] text-slate-600 dark:text-slate-400 bg-emerald-500/5 dark:bg-emerald-950/30 border border-emerald-500/20 rounded-lg px-2.5 py-1.5"></div>
+    </div>
 
     <!-- FLOATING RESTORE HEADER BUTTON -->
     <button id="showHeaderFloatingBtn" onclick="toggleHeaderVisibility()" class="hidden fixed top-3 right-3 z-50 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-full shadow-lg border border-blue-400/50 transition flex items-center gap-1.5">
@@ -318,6 +750,41 @@
                     <button onclick="setQuickRange(30)" data-i18n="qr30Days" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">Last 30 Days</button>
                     <button onclick="setQuickRange(90)" data-i18n="qr3Months" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">3 Months</button>
                     <button onclick="setQuickRange(365)" data-i18n="qr1Year" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700">1 Year</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AUTO-DETECTED MISSING DATA & DMC ALERT BANNER (AUTO-HIDES AFTER 15s) -->
+        <div id="liveMissingAlertBanner" onmouseenter="pauseMissingBannerTimer('dashboard')" onmouseleave="resumeMissingBannerTimer('dashboard')" class="hidden bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400/70 dark:border-amber-500/50 rounded-xl p-3.5 shadow-md transition-all">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex items-start gap-3 text-xs">
+                    <div class="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center flex-shrink-0 text-base mt-0.5">
+                        <i class="fa-solid fa-puzzle-piece"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-extrabold text-amber-900 dark:text-amber-200 text-xs sm:text-sm">Missing Station Data Detected</span>
+                            <span id="liveMissingBannerCountdown" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 font-mono">Auto-hides in 15s</span>
+                            <span id="liveMissingDmcBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                                <i class="fa-solid fa-triangle-exclamation mr-1"></i>Rain Spike &gt;15 mm/h Detected — Run DMC First
+                            </span>
+                        </div>
+                        <p id="liveMissingBannerText" class="text-[11.5px] text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+                    <button type="button" id="liveBannerDmcBtn" onclick="jumpToDmcFromBanner('dashboard')" class="hidden px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-extrabold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-wave-square"></i> Tab 2 DMC Fix
+                    </button>
+                    <button type="button" onclick="autoFillAllMissingFromBanner('dashboard')" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-lg text-xs font-extrabold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> 1-Click Auto-Fill
+                    </button>
+                    <button type="button" onclick="openMissingWizardModal('dashboard')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-extrabold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-sliders"></i> Reconstruction Wizard
+                    </button>
+                    <button type="button" onclick="dismissMissingBanner('dashboard')" class="p-1.5 w-8 h-8 rounded-lg bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center justify-center" title="Dismiss">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -601,7 +1068,7 @@
                 <div class="space-y-2">
                     <div class="flex justify-between items-center">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-table-list text-blue-600"></i> <span data-i18n="sciMatrixTitle">Complete Climate Indices &amp; Water Balance Matrix</span>
+                            <i class="fa-solid fa-table-list text-blue-600"></i> <span data-i18n="sciMatrixTitle">Complete Climate Indices &amp; Water Balance Matrix</span> <span class="ml-1.5 font-semibold normal-case text-[10.5px] text-blue-600 dark:text-blue-400">(Hover or tap <i class="fa-solid fa-circle-info"></i> for definitions)</span>
                         </h3>
                         <span id="liveSciQcSummaryBadge" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400"></span>
                     </div>
@@ -1581,6 +2048,41 @@
             </div>
         </div>
 
+        <!-- AUTO-DETECTED OFFLINE MISSING DATA & DMC ALERT BANNER (AUTO-HIDES AFTER 15s) -->
+        <div id="offMissingAlertBanner" onmouseenter="pauseMissingBannerTimer('offline')" onmouseleave="resumeMissingBannerTimer('offline')" class="hidden bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400/70 dark:border-amber-500/50 rounded-xl p-3.5 shadow-md transition-all">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex items-start gap-3 text-xs">
+                    <div class="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center flex-shrink-0 text-base mt-0.5">
+                        <i class="fa-solid fa-puzzle-piece"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-extrabold text-amber-900 dark:text-amber-200 text-xs sm:text-sm">Missing Station Data Detected (Offline Files)</span>
+                            <span id="offMissingBannerCountdown" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 font-mono">Auto-hides in 15s</span>
+                            <span id="offMissingDmcBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                                <i class="fa-solid fa-triangle-exclamation mr-1"></i>Rain Spike &gt;15 mm/h Detected — Run DMC First
+                            </span>
+                        </div>
+                        <p id="offMissingBannerText" class="text-[11.5px] text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+                    <button type="button" id="offBannerDmcBtn" onclick="jumpToDmcFromBanner('offline')" class="hidden px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-extrabold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-wave-square"></i> Tab 2 DMC Fix
+                    </button>
+                    <button type="button" onclick="autoFillAllMissingFromBanner('offline')" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-lg text-xs font-extrabold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> 1-Click Auto-Fill
+                    </button>
+                    <button type="button" onclick="openMissingWizardModal('offline')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-extrabold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-sliders"></i> Reconstruction Wizard
+                    </button>
+                    <button type="button" onclick="dismissMissingBanner('offline')" class="p-1.5 w-8 h-8 rounded-lg bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center justify-center" title="Dismiss">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- 8 SUMMARY KPI CARDS (FULL PARITY WITH ONLINE DASHBOARD) -->
         <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
@@ -1807,7 +2309,7 @@
                 <div class="space-y-2">
                     <div class="flex justify-between items-center">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-table-list text-emerald-600"></i> <span data-i18n="sciMatrixTitle">Complete Climate Indices &amp; Water Balance Matrix</span>
+                            <i class="fa-solid fa-table-list text-emerald-600"></i> <span data-i18n="sciMatrixTitle">Complete Climate Indices &amp; Water Balance Matrix</span> <span class="ml-1.5 font-semibold normal-case text-[10.5px] text-blue-600 dark:text-blue-400">(Hover or tap <i class="fa-solid fa-circle-info"></i> for definitions)</span>
                         </h3>
                         <span id="offSciQcSummaryBadge" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400"></span>
                     </div>
@@ -3127,6 +3629,81 @@
                 <button type="button" onclick="closePdfConfigModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300">Cancel</button>
                 <button type="button" onclick="confirmAndGeneratePDF()" class="px-5 py-2 rounded-lg text-xs font-extrabold bg-purple-600 hover:bg-purple-500 text-white shadow-lg flex items-center gap-2">
                     <i class="fa-solid fa-file-pdf"></i> Generate PDF Report Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 6: MISSING STATION DATA RECONSTRUCTION WIZARD                   -->
+    <!-- ===================================================================== -->
+    <div id="missingWizardModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-wand-magic-sparkles text-teal-600"></i> Missing Data Reconstruction Wizard
+                    </h3>
+                    <p id="wizSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Select which gapped station(s) to restore, choose your hydrological method, and apply directly to all graphs, PDFs &amp; Excel exports.
+                    </p>
+                </div>
+                <button type="button" onclick="closeMissingWizardModal()" class="text-slate-400 hover:text-rose-500 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- DMC REMINDER INSIDE WIZARD IF SPIKES DETECTED -->
+            <div id="wizDmcNotice" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-rose-700 dark:text-rose-300">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> High rainfall spike (&gt;15 mm/h) detected. For best Normal Ratio accuracy, run Tab 2 DMC first.
+                </span>
+                <button type="button" onclick="closeMissingWizardModal(); jumpToDmcFromBanner(_missingWizardMode);" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[11px] font-extrabold">
+                    Open Tab 2 DMC
+                </button>
+            </div>
+
+            <!-- STEP 1: DETECTED STATIONS WITH MISSING INTERVALS -->
+            <div class="p-4 rounded-xl bg-teal-500/5 border border-teal-500/30 space-y-2">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                    <i class="fa-solid fa-list-check mr-1"></i> 1. Stations with Missing Intervals Detected:
+                </label>
+                <div id="wizTargetList" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- STEP 2: METHOD SELECTION -->
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+                <label for="wizMethodSelect" class="block font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    <i class="fa-solid fa-calculator text-indigo-500 mr-1"></i> 2. Scientific Estimation Method:
+                </label>
+                <select id="wizMethodSelect" onchange="updateMissingWizardPreview()" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold">
+                    <option value="normal_ratio" selected>Normal Ratio Method (NRM — Mean-Adjusted Scaling, Recommended)</option>
+                    <option value="quadrant">U.S. NWS Quadrant Method (Nearest per NE/SE/SW/NW, 1/d²)</option>
+                    <option value="idw">Inverse Distance Weighting (IDW — All Reference Stations, 1/d²)</option>
+                    <option value="arithmetic">Arithmetic Mean (Simple Average of Reference Stations)</option>
+                </select>
+                <div id="wizPreviewSummary" class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11.5px] font-semibold text-slate-700 dark:text-slate-300">
+                    Calculating reconstruction preview...
+                </div>
+            </div>
+
+            <!-- POST-APPLY QUICK EXPORT BAR -->
+            <div id="wizPostApplyBar" class="hidden p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-extrabold text-emerald-800 dark:text-emerald-300">
+                    <i class="fa-solid fa-circle-check mr-1"></i> Reconstruction applied to all graphs, tables &amp; exports!
+                </span>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="closeMissingWizardModal(); openPdfConfigModal(_missingWizardMode, 'grid');" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[11px] font-extrabold shadow">
+                        <i class="fa-solid fa-file-pdf mr-1"></i> Export 3×3 PDF
+                    </button>
+                    <button type="button" onclick="exportMissingStationExcel(_missingWizardMode)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-extrabold shadow">
+                        <i class="fa-solid fa-file-excel mr-1"></i> Station Excel (.xlsx)
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex justify-end items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="closeMissingWizardModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300">Close</button>
+                <button type="button" onclick="applyMissingWizard()" class="px-5 py-2 rounded-lg text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white shadow-lg flex items-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Apply Reconstruction Now
                 </button>
             </div>
         </div>
@@ -6540,7 +7117,7 @@
                     ? `<span class="w-2 h-2 rounded-full ${isEcoDemo ? 'bg-amber-500' : 'bg-emerald-500'}"></span> ${isEcoDemo ? 'Ecowitt Demo' : (activeSource === 'ecowitt' ? 'Ecowitt Online' : 'WU Online')} (${globalDataset.length.toLocaleString()} pts)`
                     : `<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> No Data / Check Key`;
 
-                updateKPIs(); updateChart(); updateWindRose(); updateTable(); renderScientificPanel('dashboard');
+                updateKPIs(); updateChart(); updateWindRose(); updateTable(); renderScientificPanel('dashboard'); checkAndShowMissingDataBanner('dashboard');
             } finally { setTimeout(() => progWrap.classList.add("hidden"), 300); }
         }
 
@@ -8040,6 +8617,7 @@
             offlineRenderMatrix();
             offlineRenderLogTable();
             renderScientificPanel('offline');
+            checkAndShowMissingDataBanner('offline');
         }
 
         function offlineRenderKPIs() {
@@ -9591,8 +10169,9 @@
             return results;
         }
 
-        function sciRowHtml(label, valueHtml) {
-            return `<div class="flex items-start justify-between gap-3 py-0.5 leading-snug"><span class="text-slate-600 dark:text-slate-300">${label}</span><span class="text-right font-bold text-slate-900 dark:text-white shrink-0">${valueHtml}</span></div>`;
+        function sciRowHtml(label, valueHtml, docKey = null) {
+            const iconHtml = docKey ? renderSciInfoIconHtml(docKey) : "";
+            return `<div class="flex items-start justify-between gap-2 py-0.5 leading-snug"><span class="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300"><span>${label}</span>${iconHtml}</span><span class="text-right font-bold text-slate-900 dark:text-white shrink-0">${valueHtml}</span></div>`;
         }
 
         function renderScientificPanel(mode = "dashboard") {
@@ -9634,15 +10213,15 @@
                         <span class="truncate"><i class="fa-solid fa-droplet mr-1.5"></i>Hydro-Climate &amp; Water Balance</span>
                         <span class="text-[10px] font-mono text-slate-400 truncate max-w-[110px]">${escapeHtml(f.stationName)}</span>
                     </div>
-                    ${sciRowHtml("Complete Days Used:", `${f.strictCompleteDays} (${f.completePct}%) • ${f.count} pts`)}
-                    ${sciRowHtml("Suspect Records (QC):", `${f.qc.suspectCount} (${f.qc.pct}%)${qcPill}`)}
-                    ${sciRowHtml("Mean VPD:", f.meanVpd !== null ? `${f.meanVpd} kPa <span class="text-[10px] text-slate-400">[${f.vpdClass}]</span>` : "--")}
-                    ${sciRowHtml("Mean Daily Temp Range (DTR):", f.meanDtr !== null ? `${f.meanDtr} °C` : "--")}
-                    ${sciRowHtml(`Rainfall (${f.includePartial ? "Period" : "Complete"}):`, `<span class="text-blue-600 dark:text-blue-400">${f.totalRainUsed !== null ? f.totalRainUsed + " mm" : "--"}</span>`)}
-                    ${sciRowHtml("ET₀ (FAO-56 Hargreaves):", f.totalEt0HS !== null ? `${f.totalEt0HS} mm` : "--")}
-                    ${sciRowHtml("ET₀ (FAO-56 Penman–Monteith):", f.totalEt0PM !== null ? `${f.totalEt0PM} mm` : "--")}
-                    ${sciRowHtml("Water Balance (P − ET₀):", (f.waterBalance !== null ? `${f.waterBalance >= 0 ? "+" : ""}${f.waterBalance} mm` : "--") + wbBadge)}
-                    ${sciRowHtml("Aridity Index (P / ET₀):", f.aridityIndex !== null ? `${f.aridityIndex} (${f.aridityClass})` : "--")}
+                    ${sciRowHtml("Complete Days Used:", `${f.strictCompleteDays} (${f.completePct}%) • ${f.count} pts`, "Complete days used (WMO ≥75%)")}
+                    ${sciRowHtml("Suspect Records (QC):", `${f.qc.suspectCount} (${f.qc.pct}%)${qcPill}`, "Suspect records (QC)")}
+                    ${sciRowHtml("Mean VPD:", f.meanVpd !== null ? `${f.meanVpd} kPa <span class="text-[10px] text-slate-400">[${f.vpdClass}]</span>` : "--", "Mean vapour pressure deficit (kPa)")}
+                    ${sciRowHtml("Mean Daily Temp Range (DTR):", f.meanDtr !== null ? `${f.meanDtr} °C` : "--", "Mean daily temperature range (°C)")}
+                    ${sciRowHtml(`Rainfall (${f.includePartial ? "Period" : "Complete"}):`, `<span class="text-blue-600 dark:text-blue-400">${f.totalRainUsed !== null ? f.totalRainUsed + " mm" : "--"}</span>`, "Rainfall, analyzed period (mm)")}
+                    ${sciRowHtml("ET₀ (FAO-56 Hargreaves):", f.totalEt0HS !== null ? `${f.totalEt0HS} mm` : "--", "Reference ET₀ — Hargreaves (mm)")}
+                    ${sciRowHtml("ET₀ (FAO-56 Penman–Monteith):", f.totalEt0PM !== null ? `${f.totalEt0PM} mm` : "--", "Reference ET₀ — Penman–Monteith (mm)")}
+                    ${sciRowHtml("Water Balance (P − ET₀):", (f.waterBalance !== null ? `${f.waterBalance >= 0 ? "+" : ""}${f.waterBalance} mm` : "--") + wbBadge, "Water balance P − ET₀ (mm)")}
+                    ${sciRowHtml("Aridity Index (P / ET₀):", f.aridityIndex !== null ? `${f.aridityIndex} (${f.aridityClass})` : "--", "UNEP Aridity Index (P / ET₀)")}
                 </div>
 
                 <!-- CARD 2: EXTREME WEATHER & AGRO-CLIMATIC INDICES -->
@@ -9650,15 +10229,15 @@
                     <div class="font-extrabold text-amber-700 dark:text-amber-400 border-b border-slate-200 dark:border-slate-700 pb-1.5 truncate">
                         <i class="fa-solid fa-temperature-high mr-1.5"></i>Extreme Weather &amp; Agro-Climatic Indices
                     </div>
-                    ${sciRowHtml("Wet Days (≥1 mm) / Heavy (≥10):", `${f.wetDays} / ${f.heavyRainDays} d`)}
-                    ${sciRowHtml("Wettest Day:", f.wettestDayMm !== null ? `${f.wettestDayMm} mm (${f.wettestDayDate})` : "--")}
-                    ${sciRowHtml("Longest Dry / Wet Spell:", `${f.longestDrySpell} / ${f.longestWetSpell} d`)}
-                    ${sciRowHtml("Summer Days (Tmax &gt; 25°C):", `${f.summerDays} d`)}
-                    ${sciRowHtml("Very Hot Days (Tmax ≥ 40°C):", `<span class="${f.veryHotDays > 0 ? "text-rose-500" : ""}">${f.veryHotDays} d</span>`)}
-                    ${sciRowHtml("Tropical Nights (Tmin &gt; 20°C):", `${f.tropicalNights} d`)}
-                    ${sciRowHtml("Frost Days (Tmin &lt; 0°C):", `<span class="${f.frostDays > 0 ? "text-cyan-500" : ""}">${f.frostDays} d</span>`)}
-                    ${sciRowHtml("Growing Degree Days (GDD₁₀):", `${f.totalGDD10} °C·d`)}
-                    ${sciRowHtml("Chilling Hours (T &lt; 7.2°C):", `${f.chillingHours} hrs`)}
+                    ${sciRowHtml("Wet Days (≥1 mm) / Heavy (≥10):", `${f.wetDays} / ${f.heavyRainDays} d`, "Wet days (≥1 mm) / Heavy (≥10 mm)")}
+                    ${sciRowHtml("Wettest Day:", f.wettestDayMm !== null ? `${f.wettestDayMm} mm (${f.wettestDayDate})` : "--", "Wettest day (mm)")}
+                    ${sciRowHtml("Longest Dry / Wet Spell:", `${f.longestDrySpell} / ${f.longestWetSpell} d`, "Longest dry / wet spell (days)")}
+                    ${sciRowHtml("Summer Days (Tmax &gt; 25°C):", `${f.summerDays} d`, "Summer days (Tmax >25 °C)")}
+                    ${sciRowHtml("Very Hot Days (Tmax ≥ 40°C):", `<span class="${f.veryHotDays > 0 ? "text-rose-500" : ""}">${f.veryHotDays} d</span>`, "Very hot days (Tmax ≥40 °C)")}
+                    ${sciRowHtml("Tropical Nights (Tmin &gt; 20°C):", `${f.tropicalNights} d`, "Tropical nights (Tmin >20 °C)")}
+                    ${sciRowHtml("Frost Days (Tmin &lt; 0°C):", `<span class="${f.frostDays > 0 ? "text-cyan-500" : ""}">${f.frostDays} d</span>`, "Frost days (Tmin <0 °C)")}
+                    ${sciRowHtml("Growing Degree Days (GDD₁₀):", `${f.totalGDD10} °C·d`, "Growing Degree Days (GDD base 10°C)")}
+                    ${sciRowHtml("Chilling Hours (T &lt; 7.2°C):", `${f.chillingHours} hrs`, "Chilling hours (T <7.2 °C)")}
                 </div>
 
                 <!-- CARD 3: SUNSHINE, AGRO-MET ANALYTICS & ADVISORY -->
@@ -9667,11 +10246,11 @@
                         <div class="font-extrabold text-emerald-700 dark:text-emerald-400 border-b border-slate-200 dark:border-slate-700 pb-1.5 truncate">
                             <i class="fa-solid fa-sun mr-1.5 text-amber-500"></i>Sunshine, Agro-Met &amp; Advisory
                         </div>
-                        ${sciRowHtml("Cumulative Sunshine (≥120 W/m²):", `<span class="text-amber-600 dark:text-amber-400">${f.totalSunshineHrs !== null ? f.totalSunshineHrs + " hrs" : "--"}</span>`)}
-                        ${sciRowHtml("Mean Daily Sunshine / % Daylight:", f.meanDailySunshineHrs !== null ? `${f.meanDailySunshineHrs} h/d (${f.sunshinePctPossible}%)` : "--")}
-                        ${sciRowHtml("Dew Point / Depression (T−Td):", `${f.meanDew ?? "--"}° / ${f.meanDep ?? "--"}°C`)}
-                        ${sciRowHtml("Apparent Temp (Comfort):", f.meanAppT !== null ? `${f.meanAppT} °C` : "--")}
-                        ${sciRowHtml("Mean RH / Vapour (ea/es):", `${f.meanHum ?? "--"}% (${f.meanEa ?? "--"}/${f.meanEs ?? "--"} kPa)`)}
+                        ${sciRowHtml("Cumulative Sunshine (≥120 W/m²):", `<span class="text-amber-600 dark:text-amber-400">${f.totalSunshineHrs !== null ? f.totalSunshineHrs + " hrs" : "--"}</span>`, "Cumulative sunshine duration (hrs)")}
+                        ${sciRowHtml("Mean Daily Sunshine / % Daylight:", f.meanDailySunshineHrs !== null ? `${f.meanDailySunshineHrs} h/d (${f.sunshinePctPossible}%)` : "--", "Mean daily sunshine (hrs/day)")}
+                        ${sciRowHtml("Dew Point / Depression (T−Td):", `${f.meanDew ?? "--"}° / ${f.meanDep ?? "--"}°C`, "Dew point / Depression (°C)")}
+                        ${sciRowHtml("Apparent Temp (Comfort):", f.meanAppT !== null ? `${f.meanAppT} °C` : "--", "Apparent temperature (°C)")}
+                        ${sciRowHtml("Mean RH / Vapour (ea/es):", `${f.meanHum ?? "--"}% (${f.meanEa ?? "--"}/${f.meanEs ?? "--"} kPa)`, "Mean RH / Vapour (ea/es)")}
                     </div>
                     <div class="p-2.5 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed break-words">
                         <div class="font-extrabold text-indigo-700 dark:text-indigo-300 mb-0.5"><i class="fa-solid fa-clipboard-check mr-1"></i>Automated Scientific Advisory</div>
@@ -9695,7 +10274,12 @@
             const metricRows = getScientificMatrixRows(results);
             tbody.innerHTML = metricRows.map(row => `
                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td class="p-2.5 font-semibold text-slate-700 dark:text-slate-200">${row[0]}</td>
+                    <td class="p-2.5 font-semibold text-slate-700 dark:text-slate-200">
+                        <div class="inline-flex items-center gap-1.5">
+                            <span>${escapeHtml(row[0])}</span>
+                            ${renderSciInfoIconHtml(row[0])}
+                        </div>
+                    </td>
                     ${row.slice(1).map((val, i) => `<td class="p-2.5 text-right font-mono font-bold ${results.length >= 2 && i === row.length - 2 ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-500/5' : ''}">${escapeHtml(val)}</td>`).join("")}
                 </tr>
             `).join("");
@@ -9735,8 +10319,8 @@
 
         function getScientificMatrixRows(results) {
             const baseRows = [
-                ["Complete days used (WMO ≥75%)", ...results.map(r => `${r.strictCompleteDays} (${r.completePct}%)`)],
-                ["Days analyzed (incl. partial)", ...results.map(r => `${r.usedDaysCount} (${r.count} pts)`)],
+                ["Complete days used (WMO ≥75%)", ...results.map(r => `${r.strictCompleteDays ?? 0} (${r.completePct ?? 0}%)`)],
+                ["Days analyzed (incl. partial)", ...results.map(r => `${r.usedDaysCount ?? 0} (${r.count ?? 0} pts)`)],
                 ["Suspect records (QC)", ...results.map(r => `${r.qc.suspectCount} (${r.qc.pct}%)`)],
                 ["Cumulative sunshine duration (hrs)", ...results.map(r => r.totalSunshineHrs !== null ? `${r.totalSunshineHrs} hrs` : "--")],
                 ["Mean daily sunshine (hrs/day)", ...results.map(r => r.meanDailySunshineHrs !== null ? `${r.meanDailySunshineHrs} h/d (${r.sunshinePctPossible}%)` : "--")],
@@ -15981,6 +16565,557 @@
             }
         }
 
+    
+        // ============================================================================
+        // AUTO-DETECT MISSING DATA BANNER (15s AUTO-HIDE) & RECONSTRUCTION WIZARD
+        // ============================================================================
+        const _missingBannerTimers = { dashboard: null, offline: null };
+        const _missingBannerRemaining = { dashboard: 0, offline: 0 };
+        const _missingBannerPaused = { dashboard: false, offline: false };
+        let _missingWizardMode = "dashboard";
+
+        function detectGappedStationsForMode(mode) {
+            const candidates = getMissingCandidateStations(mode);
+            if (candidates.length < 2) return { gapped: [], hasDmcSpike: false, totalTimeline: 0 };
+
+            const allTimesSet = new Set();
+            let hasDmcSpike = false;
+            candidates.forEach(c => {
+                (c.records || []).forEach(r => {
+                    if (r.timeLocal) allTimesSet.add(r.timeLocal);
+                    if (!r._missingFilled && !r._dmcFixed && (Number(r.precipTotal || 0) > 15 || Number(r.precipRate || 0) > 15)) {
+                        hasDmcSpike = true;
+                    }
+                });
+            });
+            const totalTimeline = allTimesSet.size;
+            if (!totalTimeline) return { gapped: [], hasDmcSpike, totalTimeline: 0 };
+
+            const gapped = [];
+            candidates.forEach(c => {
+                const stTimes = new Set((c.records || []).map(r => r.timeLocal));
+                const missingTimes = [...allTimesSet].filter(t => !stTimes.has(t)).sort();
+                if (missingTimes.length >= 1) {
+                    gapped.push({
+                        id: c.id,
+                        name: c.name,
+                        observedCount: (c.records || []).filter(r => !r._missingFilled).length,
+                        missingCount: missingTimes.length,
+                        firstMissing: missingTimes[0],
+                        lastMissing: missingTimes[missingTimes.length - 1],
+                        pctMissing: Number(((missingTimes.length / totalTimeline) * 100).toFixed(1))
+                    });
+                }
+            });
+            return { gapped, hasDmcSpike, totalTimeline };
+        }
+
+        function clearMissingBannerTimer(mode) {
+            if (_missingBannerTimers[mode]) {
+                clearInterval(_missingBannerTimers[mode]);
+                _missingBannerTimers[mode] = null;
+            }
+        }
+
+        function startMissingBannerTimer(mode, seconds = 15) {
+            clearMissingBannerTimer(mode);
+            _missingBannerRemaining[mode] = seconds;
+            _missingBannerPaused[mode] = false;
+            const prefix = mode === "offline" ? "off" : "live";
+            const badgeEl = document.getElementById(`${prefix}MissingBannerCountdown`);
+            if (badgeEl) badgeEl.textContent = `Auto-hides in ${seconds}s`;
+
+            _missingBannerTimers[mode] = setInterval(() => {
+                if (_missingBannerPaused[mode]) return;
+                _missingBannerRemaining[mode]--;
+                if (badgeEl) {
+                    badgeEl.textContent = _missingBannerRemaining[mode] > 0
+                        ? `Auto-hides in ${_missingBannerRemaining[mode]}s`
+                        : "Hiding...";
+                }
+                if (_missingBannerRemaining[mode] <= 0) {
+                    dismissMissingBanner(mode);
+                }
+            }, 1000);
+        }
+
+        function pauseMissingBannerTimer(mode) {
+            _missingBannerPaused[mode] = true;
+            const prefix = mode === "offline" ? "off" : "live";
+            const badgeEl = document.getElementById(`${prefix}MissingBannerCountdown`);
+            if (badgeEl && _missingBannerRemaining[mode] > 0) {
+                badgeEl.textContent = `Paused (${_missingBannerRemaining[mode]}s)`;
+            }
+        }
+
+        function resumeMissingBannerTimer(mode) {
+            _missingBannerPaused[mode] = false;
+        }
+
+        function dismissMissingBanner(mode) {
+            clearMissingBannerTimer(mode);
+            const prefix = mode === "offline" ? "off" : "live";
+            document.getElementById(`${prefix}MissingAlertBanner`)?.classList.add("hidden");
+        }
+
+        function checkAndShowMissingDataBanner(mode) {
+            const prefix = mode === "offline" ? "off" : "live";
+            const banner = document.getElementById(`${prefix}MissingAlertBanner`);
+            const textEl = document.getElementById(`${prefix}MissingBannerText`);
+            const dmcBadge = document.getElementById(`${prefix}MissingDmcBadge`);
+            const dmcBtn = document.getElementById(`${prefix}BannerDmcBtn`);
+            if (!banner || !textEl) return;
+
+            const { gapped, hasDmcSpike } = detectGappedStationsForMode(mode);
+            if (!gapped.length) {
+                dismissMissingBanner(mode);
+                return;
+            }
+
+            const summaryHtml = gapped.map(g =>
+                `<strong class="text-amber-900 dark:text-amber-200">${escapeHtml(g.name)}</strong> is missing <strong>${g.missingCount}</strong> interval${g.missingCount > 1 ? "s" : ""} (${g.pctMissing}% — ${escapeHtml(g.firstMissing)} → ${escapeHtml(g.lastMissing)})`
+            ).join(" &nbsp;•&nbsp; ");
+
+            textEl.innerHTML = summaryHtml;
+            if (dmcBadge) dmcBadge.classList.toggle("hidden", !hasDmcSpike);
+            if (dmcBtn) dmcBtn.classList.toggle("hidden", !hasDmcSpike);
+
+            banner.classList.remove("hidden");
+            startMissingBannerTimer(mode, 15);
+        }
+
+        function jumpToDmcFromBanner(mode) {
+            dismissMissingBanner(mode);
+            switchSciTab(mode, "hydro");
+            const panelId = mode === "offline" ? "offSciPanel" : "liveSciPanel";
+            document.getElementById(panelId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function autoFillAllMissingFromBanner(mode) {
+            const { gapped } = detectGappedStationsForMode(mode);
+            if (!gapped.length) {
+                dismissMissingBanner(mode);
+                return;
+            }
+            const prefix = mode === "offline" ? "off" : "live";
+            const tgtSel = document.getElementById(`${prefix}MissTarget`);
+            const methSel = document.getElementById(`${prefix}MissMethod`);
+            if (methSel) methSel.value = "normal_ratio";
+
+            let totalFilled = 0;
+            gapped.forEach(g => {
+                if (tgtSel) {
+                    populateMissingStationControls(mode);
+                    tgtSel.value = g.id;
+                    onMissingTargetChange(mode);
+                }
+                const est = computeMissingDataEstimate(mode);
+                if (est && est.reconstructed && est.reconstructed.length) {
+                    totalFilled += est.reconstructed.length;
+                    if (mode === "offline") {
+                        const ds = offlineDatasets.find(d => d.id === est.target.id);
+                        if (ds) {
+                            ds.records = ds.records.filter(r => !r._missingFilled).concat(est.reconstructed);
+                            ds.records.sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                        }
+                    } else {
+                        globalDataset = globalDataset.filter(r => !(r.stationId === est.target.id && r._missingFilled));
+                        globalDataset = globalDataset.concat(est.reconstructed);
+                        globalDataset.sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                    }
+                }
+            });
+
+            dismissMissingBanner(mode);
+            if (mode === "offline") {
+                offlineRenderAll();
+            } else {
+                updateKPIs(); updateChart(); updateWindRose(); updateTable(); renderScientificPanel("dashboard");
+            }
+            showToast(`Auto-filled ${totalFilled} missing interval(s) across ${gapped.length} station(s) using Normal Ratio Method!`, "success");
+        }
+
+        function openMissingWizardModal(mode) {
+            _missingWizardMode = mode;
+            dismissMissingBanner(mode);
+            const { gapped, hasDmcSpike } = detectGappedStationsForMode(mode);
+            const listEl = document.getElementById("wizTargetList");
+            const dmcNotice = document.getElementById("wizDmcNotice");
+            const postBar = document.getElementById("wizPostApplyBar");
+            if (postBar) postBar.classList.add("hidden");
+            if (dmcNotice) dmcNotice.classList.toggle("hidden", !hasDmcSpike);
+
+            if (!gapped.length) {
+                listEl.innerHTML = `<div class="text-xs text-slate-500 p-2">All selected stations have complete timelines — no missing intervals detected.</div>`;
+            } else {
+                listEl.innerHTML = gapped.map(g => `
+                    <label class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer text-xs">
+                        <span class="flex items-center gap-2 font-bold text-slate-800 dark:text-white">
+                            <input type="checkbox" value="${escapeHtml(g.id)}" checked onchange="updateMissingWizardPreview()" class="wiz-target-chk rounded text-teal-600">
+                            ${escapeHtml(g.name)}
+                        </span>
+                        <span class="text-[11px] font-mono text-amber-700 dark:text-amber-300 font-bold">
+                            -${g.missingCount} intervals (${g.pctMissing}%)
+                        </span>
+                    </label>
+                `).join("");
+            }
+
+            updateMissingWizardPreview();
+            document.getElementById("missingWizardModal")?.classList.remove("hidden");
+        }
+
+        function closeMissingWizardModal() {
+            document.getElementById("missingWizardModal")?.classList.add("hidden");
+        }
+
+        function updateMissingWizardPreview() {
+            const mode = _missingWizardMode;
+            const prevEl = document.getElementById("wizPreviewSummary");
+            if (!prevEl) return;
+            const checkedIds = [...document.querySelectorAll(".wiz-target-chk:checked")].map(cb => cb.value);
+            if (!checkedIds.length) {
+                prevEl.textContent = "Select at least one station above to preview reconstruction.";
+                return;
+            }
+            const method = document.getElementById("wizMethodSelect")?.value || "normal_ratio";
+            const { gapped } = detectGappedStationsForMode(mode);
+            const selected = gapped.filter(g => checkedIds.includes(g.id));
+            const totalMiss = selected.reduce((s, g) => s + g.missingCount, 0);
+            const methodNames = {
+                normal_ratio: "Normal Ratio Method (NRM)",
+                quadrant: "U.S. NWS Quadrant (1/d²)",
+                idw: "Inverse Distance Weighting (IDW)",
+                arithmetic: "Arithmetic Mean"
+            };
+            prevEl.innerHTML = `Ready to reconstruct <strong class="text-teal-700 dark:text-teal-300">${totalMiss} missing interval(s)</strong> across <strong>${selected.length} station(s)</strong> using <strong>${methodNames[method] || method}</strong>. Reconstructed points will appear as teal dashed segments/bars in all graphs and be flagged in PDF &amp; Excel reports.`;
+        }
+
+        function applyMissingWizard() {
+            const mode = _missingWizardMode;
+            const checkedIds = [...document.querySelectorAll(".wiz-target-chk:checked")].map(cb => cb.value);
+            if (!checkedIds.length) {
+                showToast("Select at least one station to reconstruct.", "warn");
+                return;
+            }
+            const method = document.getElementById("wizMethodSelect")?.value || "normal_ratio";
+            const prefix = mode === "offline" ? "off" : "live";
+            const tgtSel = document.getElementById(`${prefix}MissTarget`);
+            const methSel = document.getElementById(`${prefix}MissMethod`);
+            if (methSel) methSel.value = method;
+
+            let totalFilled = 0;
+            checkedIds.forEach(stId => {
+                if (tgtSel) {
+                    populateMissingStationControls(mode);
+                    tgtSel.value = stId;
+                    onMissingTargetChange(mode);
+                }
+                const est = computeMissingDataEstimate(mode);
+                if (est && est.reconstructed && est.reconstructed.length) {
+                    totalFilled += est.reconstructed.length;
+                    if (mode === "offline") {
+                        const ds = offlineDatasets.find(d => d.id === est.target.id);
+                        if (ds) {
+                            ds.records = ds.records.filter(r => !r._missingFilled).concat(est.reconstructed);
+                            ds.records.sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                        }
+                    } else {
+                        globalDataset = globalDataset.filter(r => !(r.stationId === est.target.id && r._missingFilled));
+                        globalDataset = globalDataset.concat(est.reconstructed);
+                        globalDataset.sort((a, b) => (a.timeLocal || "").localeCompare(b.timeLocal || ""));
+                    }
+                }
+            });
+
+            if (mode === "offline") {
+                offlineRenderAll();
+            } else {
+                updateKPIs(); updateChart(); updateWindRose(); updateTable(); renderScientificPanel("dashboard");
+            }
+            document.getElementById("wizPostApplyBar")?.classList.remove("hidden");
+            showToast(`Wizard reconstructed ${totalFilled} missing interval(s) successfully!`, "success");
+        }
+
+    
+        // ============================================================================
+        // SCIENTIFIC MATRIX PARAMETER DOCUMENTATION & INTERACTIVE HOVER POPOVER
+        // ============================================================================
+        const SCI_INDEX_DOCS = {
+            "Complete days used (WMO ≥75%)": {
+                cat: "Data Quality",
+                desc: "Number and percentage of calendar days that meet the World Meteorological Organization (WMO) completeness rule (at least 75% of expected observations recorded).",
+                formula: "Complete Day: Observed Intervals ≥ 75% of Expected Daily Intervals",
+                guide: "Higher completeness means stronger statistical reliability for climate indices and daily extremes."
+            },
+            "Days analyzed (incl. partial)": {
+                cat: "Data Quality",
+                desc: "Total number of calendar days and telemetry data points included in the calculations (including today or partially recorded days when 'Include Partial / Today' is checked).",
+                formula: "Analyzed Days = Complete Days + Partial Days (if enabled)",
+                guide: "Uncheck 'Include Partial / Today' if you want strict full-day statistics only."
+            },
+            "Suspect records (QC)": {
+                cat: "Data Quality",
+                desc: "Number of sensor readings flagged by automated Quality Control checks (impossible temperature/humidity jumps, negative rainfall, or out-of-range spikes).",
+                formula: "QC Flags: T ∈ [-40, 60]°C, RH ∈ [1, 100]%, P ∈ [850, 1080] hPa, etc.",
+                guide: "Keep 'Exclude QC-Flagged' enabled so faulty sensor spikes do not distort ET₀ or climate averages."
+            },
+            "Cumulative sunshine duration (hrs)": {
+                cat: "Solar & Radiation",
+                desc: "Estimated total hours of bright sunshine across the selected period, derived from sub-daily global horizontal solar irradiance reaching the WMO threshold.",
+                formula: "Sunshine Interval: Global Solar Radiation ≥ 120 W/m²",
+                guide: "Available for sub-daily logs (5-Min / 1-Hour). Higher totals indicate predominantly clear skies."
+            },
+            "Mean daily sunshine (hrs/day)": {
+                cat: "Solar & Radiation",
+                desc: "Average hours of bright sunshine per day, alongside the percentage of astronomically possible daylight hours (from sunrise to sunset at your station's latitude).",
+                formula: "Mean = Total Sunshine / Days  |  % Possible = (Observed / Daylight Length) × 100",
+                guide: "Values above 75% indicate mostly sunny weather; values below 40% indicate overcast or rainy periods."
+            },
+            "Mean vapour pressure deficit (kPa)": {
+                cat: "Atmospheric Moisture",
+                desc: "Difference between the moisture air can hold at saturation (eₛ) and the actual moisture currently in the air (eₐ). Measures atmospheric drying power.",
+                formula: "VPD = eₛ(T) − eₐ  (in kPa)",
+                guide: "0.4–1.2 kPa: ideal plant growth; >2.0 kPa: high evaporative demand & plant water stress; <0.4 kPa: humid/fungal risk."
+            },
+            "Mean daily temperature range (°C)": {
+                cat: "Thermal",
+                desc: "Average difference between the daily maximum temperature (Tmax) and daily minimum temperature (Tmin).",
+                formula: "DTR = Mean(Tmax − Tmin)",
+                guide: "Large DTR (>14°C) signals clear, dry skies and strong radiative cooling; small DTR (<7°C) signals clouds, humidity, or rain."
+            },
+            "Rainfall, analyzed period (mm)": {
+                cat: "Hydrology",
+                desc: "Total accumulated precipitation depth recorded over the analyzed period (reflecting any Tab 2 DMC corrections or Tab 6 missing-data reconstructions).",
+                formula: "P = Σ Interval Precipitation (mm)",
+                guide: "1 mm of rain equals 1 liter of water per square meter (10 m³ per hectare)."
+            },
+            "Reference ET₀ — Hargreaves (mm)": {
+                cat: "Evapotranspiration",
+                desc: "Temperature- and extraterrestrial-radiation-based reference evapotranspiration estimate for a well-watered grass surface (FAO-56 Eq. 52).",
+                formula: "ET₀ = 0.0023 · (Tmean + 17.8) · (Tmax − Tmin)^0.5 · Rₐ",
+                guide: "Useful fallback when wind speed or solar radiation sensors are missing; compare with Penman–Monteith for full physical accuracy."
+            },
+            "Reference ET₀ — Penman–Monteith (mm)": {
+                cat: "Evapotranspiration",
+                desc: "Gold-standard FAO-56 physical reference evapotranspiration combining net radiation, air temperature, humidity, elevation-adjusted pressure, and 2 m wind speed.",
+                formula: "FAO-56 Eq. 6 (Penman–Monteith) with Eq. 7 Pressure & Eq. 47 Wind",
+                guide: "Represents total water lost by evaporation + crop transpiration (mm). Used directly for irrigation scheduling and basin water budgets."
+            },
+            "Water balance P − ET₀ (mm)": {
+                cat: "Hydrology",
+                desc: "Net climatic water surplus or deficit, calculated as total precipitation minus FAO-56 reference evapotranspiration.",
+                formula: "Water Balance = P − ET₀  (mm)",
+                guide: "Positive (+): water surplus (soil recharge / runoff potential). Negative (−): water deficit (irrigation required for crops)."
+            },
+            "Temp anomaly vs 1991–2020 ERA5 (°C)": {
+                cat: "Climate Anomaly",
+                desc: "Departure of your station's observed mean temperature from the 30-year (1991–2020) ERA5 climate normal for the exact same calendar days and coordinates.",
+                formula: "ΔT = Observed Mean T − ERA5 1991–2020 Normal T",
+                guide: "Positive (+°C) = warmer than the 30-year historical normal; Negative (−°C) = cooler than normal. Click 'Load ERA5 Normal' to populate."
+            },
+            "Precip anomaly vs 1991–2020 ERA5 (mm)": {
+                cat: "Climate Anomaly",
+                desc: "Difference between observed rainfall and the 30-year (1991–2020) ERA5 normal rainfall for the same dates, plus percentage of normal.",
+                formula: "ΔP = Observed P − ERA5 Normal P  |  % = (Obs / Normal) × 100",
+                guide: "Above 100% indicates wetter-than-normal conditions; below 75% signals dry or drought-leaning conditions."
+            },
+            "UNEP Aridity Index (P / ET₀)": {
+                cat: "Hydro-Climate",
+                desc: "Ratio of precipitation (P) to potential evapotranspiration (ET₀) used by the UN Environment Programme to classify regional climate dryness.",
+                formula: "AI = P / ET₀  (Requires ≥90 days for formal climate class)",
+                guide: "<0.05 Hyper-Arid • 0.05–0.20 Arid • 0.20–0.50 Semi-Arid • 0.50–0.65 Dry Sub-Humid • >0.65 Humid."
+            },
+            "Effective Rainfall USDA-SCS (mm)": {
+                cat: "Hydrology & Irrigation",
+                desc: "Portion of total rainfall actually stored in the crop root zone and available to plants (excluding deep percolation and surface runoff), via the USDA-SCS method.",
+                formula: "USDA-SCS: P_eff = P·(125 − 0.2·P)/125  (for P ≤ 250 mm/mo)",
+                guide: "Always less than or equal to total rainfall. Essential for calculating net irrigation requirements."
+            },
+            "Clear-Sky Solar Index (Rs / Rso)": {
+                cat: "Solar & Radiation",
+                desc: "Ratio of observed daily solar radiation (Rₛ) to theoretical maximum clear-sky solar radiation (Rₛₒ, FAO-56 Eq. 37) for your exact latitude, elevation, and day of year.",
+                formula: "Clear-Sky Index = Rₛ / Rₛₒ  (shown as % and decimal)",
+                guide: "90–100% (0.90–1.00): clear sunny sky • 60–85%: partly cloudy/haze • <50%: overcast, rainstorm, or heavy dust. (>105% may signal sensor calibration drift.)"
+            },
+            "Heating / Cooling Degree Days (18°C)": {
+                cat: "Energy & Comfort",
+                desc: "Cumulative thermal demand for building heating (HDD, left) and air-conditioning cooling (CDD, right), measured against an 18°C indoor comfort baseline.",
+                formula: "HDD = Σ max(0, 18 − Tmean)  |  CDD = Σ max(0, Tmean − 18)",
+                guide: "Example: '65 / 0' over 7 days means 65 °C·days of heating demand (avg ~9.3°C below 18°C) and 0 cooling demand."
+            },
+            "Wet-Bulb Temp Mean / Max (°C)": {
+                cat: "Human Comfort & Heat Stress",
+                desc: "Lowest temperature air can reach by evaporative cooling alone (Stull's formula using air temperature and relative humidity). Shown as Mean / Max.",
+                formula: "T_w = f(T, RH)  — Stull (2011) empirical wet-bulb equation",
+                guide: "Measures human heat-stress risk: >26°C is strenuous outdoors; >30°C is dangerous heat stress; near 0°C signals rain-to-snow transition."
+            },
+            "Wettest day (mm)": {
+                cat: "Hydrology Extremes",
+                desc: "Highest single-day rainfall accumulation recorded during the analyzed period and the exact calendar date it occurred.",
+                formula: "Rx1day = max(Daily Precipitation)",
+                guide: "Key WMO extreme-precipitation indicator (Rx1day) for flash-flood and urban drainage assessment."
+            },
+            "Wet days (≥1 mm) / Heavy (≥10 mm)": {
+                cat: "Hydrology Extremes",
+                desc: "Count of days with measurable rain (≥1.0 mm, WMO R1mm) on the left, and days with heavy rain (≥10.0 mm, WMO R10mm) on the right.",
+                formula: "Wet: P_day ≥ 1 mm  |  Heavy: P_day ≥ 10 mm",
+                guide: "Shows whether total rainfall came from frequent light showers or a few intense storm events."
+            },
+            "Longest dry / wet spell (days)": {
+                cat: "Hydrology Extremes",
+                desc: "Maximum number of consecutive dry days (<1 mm, WMO CDD) on the left, and consecutive wet days (≥1 mm, WMO CWD) on the right.",
+                formula: "Max consecutive days with P < 1 mm  /  P ≥ 1 mm",
+                guide: "Long dry spells highlight drought/fire risk; long wet spells highlight soil saturation and landslide/flood risk."
+            },
+            "Summer days (Tmax >25 °C)": {
+                cat: "Thermal Extremes",
+                desc: "Count of days where the daily maximum air temperature exceeded 25°C (WMO ETCCDI SU25 index).",
+                formula: "Count of days with Tmax > 25.0 °C",
+                guide: "Tracks warm-season onset, duration, and year-over-year warming trends."
+            },
+            "Very hot days (Tmax ≥40 °C)": {
+                cat: "Thermal Extremes",
+                desc: "Count of extreme heat days where daily maximum temperature reached or exceeded 40°C.",
+                formula: "Count of days with Tmax ≥ 40.0 °C",
+                guide: "Critical threshold for heatwave alerts, power grid peak load, and crop heat-shock in Kurdistan/Iraq."
+            },
+            "Tropical nights (Tmin >20 °C)": {
+                cat: "Thermal Extremes",
+                desc: "Count of nights where the minimum temperature never dropped below 20°C (WMO ETCCDI TR20 index).",
+                formula: "Count of days with Tmin > 20.0 °C",
+                guide: "Indicates poor nighttime cooling, increased urban heat-island stress, and higher overnight AC demand."
+            },
+            "Frost days (Tmin <0 °C)": {
+                cat: "Thermal Extremes",
+                desc: "Count of days where the daily minimum temperature fell below freezing (0°C, WMO ETCCDI FD0 index).",
+                formula: "Count of days with Tmin < 0.0 °C",
+                guide: "Crucial for winter freeze warnings, orchard frost protection, and road-icing risk."
+            },
+            "Growing Degree Days (GDD base 10°C)": {
+                cat: "Agriculture",
+                desc: "Cumulative heat units above a 10°C biological base temperature that drive crop growth, phenology, and insect development.",
+                formula: "GDD₁₀ = Σ max(0, Tmean − 10)",
+                guide: "Stays 0 in winter when daily means are below 10°C; rises steadily in spring/summer to track crop maturity."
+            },
+            "Chilling hours (T <7.2 °C)": {
+                cat: "Agriculture",
+                desc: "Total hours during which air temperature remained below 7.2°C (45°F), required by deciduous fruit trees (apples, peaches, cherries, pistachios) to break winter dormancy.",
+                formula: "Chilling Hours = Σ Duration(h) where T < 7.2 °C",
+                guide: "Most temperate orchards need 400–1,000 chilling hours over winter for healthy spring bud break and fruit set."
+            },
+            "Apparent temperature (°C)": {
+                cat: "Human Comfort",
+                desc: "Steadman 'feels-like' temperature combining air temperature, relative humidity, and wind speed to estimate perceived thermal comfort on human skin.",
+                formula: "AT = T + 0.33·eₐ − 0.70·v − 4.00  (eₐ in hPa, v in m/s)",
+                guide: "Lower than air temperature on windy winter days (wind chill); higher than air temperature on humid summer days (muggy heat)."
+            },
+            "Dew point / Depression (°C)": {
+                cat: "Atmospheric Moisture",
+                desc: "Mean dew point temperature (Td, left) and Dew Point Depression (T − Td, right). Dew point is the temperature at which air reaches 100% saturation.",
+                formula: "Depression = Tmean − Td  (°C)",
+                guide: "Small depression (<2°C) signals high fog, dew, or frost risk; large depression (>10°C) indicates dry air."
+            },
+            "Mean RH / Vapour (ea/es)": {
+                cat: "Atmospheric Moisture",
+                desc: "Mean Relative Humidity (%) alongside Actual Vapour Pressure (eₐ) and Saturation Vapour Pressure (eₛ) in kilopascals (kPa).",
+                formula: "RH = (eₐ / eₛ) × 100%  |  VPD = eₛ − eₐ",
+                guide: "eₐ shows the absolute amount of water vapour in the air; eₛ is the maximum capacity at the current air temperature."
+            }
+        };
+
+        let _sciTipHideTimer = null;
+        let _sciTipActiveKey = null;
+
+        function renderSciInfoIconHtml(metricKey) {
+            const doc = SCI_INDEX_DOCS[metricKey];
+            if (!doc) return "";
+            const safeKey = escapeHtml(metricKey).replace(/'/g, "&#39;");
+            return `<button type="button" class="sci-info-btn inline-flex items-center justify-center w-4 h-4 rounded-full text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-200 hover:bg-blue-500/15 transition cursor-help flex-shrink-0" aria-label="Info about ${safeKey}" onmouseenter="showSciInfoTooltip(this, '${safeKey}')" onmouseleave="scheduleHideSciInfoTooltip()" onclick="event.stopPropagation(); toggleSciInfoTooltip(this, '${safeKey}')"><i class="fa-solid fa-circle-info text-[11px]"></i></button>`;
+        }
+
+        function showSciInfoTooltip(anchorEl, metricKey) {
+            const doc = SCI_INDEX_DOCS[metricKey];
+            const tip = document.getElementById("sciInfoTooltip");
+            if (!doc || !tip || !anchorEl) return;
+
+            if (_sciTipHideTimer) { clearTimeout(_sciTipHideTimer); _sciTipHideTimer = null; }
+            _sciTipActiveKey = metricKey;
+
+            document.getElementById("sciTipCat").textContent = doc.cat || "Scientific Index";
+            document.getElementById("sciTipTitle").textContent = metricKey;
+            document.getElementById("sciTipDesc").textContent = doc.desc || "";
+            const fWrap = document.getElementById("sciTipFormulaWrap");
+            if (doc.formula) {
+                fWrap.textContent = doc.formula;
+                fWrap.classList.remove("hidden");
+            } else {
+                fWrap.classList.add("hidden");
+            }
+            document.getElementById("sciTipGuide").innerHTML = `<strong class="text-emerald-700 dark:text-emerald-300">How to read:</strong> ${escapeHtml(doc.guide || "")}`;
+
+            tip.classList.remove("hidden");
+            // Smart viewport positioning (never clipped by table overflow-x-auto)
+            const rect = anchorEl.getBoundingClientRect();
+            const tipW = tip.offsetWidth || 350;
+            const tipH = tip.offsetHeight || 160;
+            const pad = 10;
+
+            let left = rect.right + 10;
+            if (left + tipW > window.innerWidth - pad) {
+                left = Math.max(pad, rect.left - tipW - 10);
+            }
+            if (left + tipW > window.innerWidth - pad) {
+                left = Math.max(pad, window.innerWidth - tipW - pad);
+            }
+
+            let top = rect.top - 12;
+            if (top + tipH > window.innerHeight - pad) {
+                top = Math.max(pad, window.innerHeight - tipH - pad);
+            }
+            if (top < pad) top = pad;
+
+            tip.style.left = `${Math.round(left)}px`;
+            tip.style.top = `${Math.round(top)}px`;
+        }
+
+        function toggleSciInfoTooltip(anchorEl, metricKey) {
+            const tip = document.getElementById("sciInfoTooltip");
+            if (tip && !tip.classList.contains("hidden") && _sciTipActiveKey === metricKey) {
+                hideSciInfoTooltipNow();
+            } else {
+                showSciInfoTooltip(anchorEl, metricKey);
+            }
+        }
+
+        function keepSciInfoTooltipOpen() {
+            if (_sciTipHideTimer) { clearTimeout(_sciTipHideTimer); _sciTipHideTimer = null; }
+        }
+
+        function scheduleHideSciInfoTooltip() {
+            if (_sciTipHideTimer) clearTimeout(_sciTipHideTimer);
+            _sciTipHideTimer = setTimeout(() => hideSciInfoTooltipNow(), 180);
+        }
+
+        function hideSciInfoTooltipNow() {
+            if (_sciTipHideTimer) { clearTimeout(_sciTipHideTimer); _sciTipHideTimer = null; }
+            _sciTipActiveKey = null;
+            document.getElementById("sciInfoTooltip")?.classList.add("hidden");
+        }
+
+        document.addEventListener("click", (e) => {
+            const tip = document.getElementById("sciInfoTooltip");
+            if (!tip || tip.classList.contains("hidden")) return;
+            if (!tip.contains(e.target) && !e.target.closest(".sci-info-btn")) {
+                hideSciInfoTooltipNow();
+            }
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") hideSciInfoTooltipNow();
+        });
+
     </script>
 </body>
 </html>
+UOS_Meteorological_Center_Pro_Studio_v41.html
+Displaying UOS_Meteorological_Center_Pro_Studio_v41.html.
